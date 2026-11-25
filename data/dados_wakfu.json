@@ -1,0 +1,7962 @@
+{
+  "Precaução": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Furor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7557",
+    "tipo": "spell"
+  },
+  "Propagação": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "90% de Vivacidade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema de Sram": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Última Cura": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Tolerância": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema do Relojoeiro V": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Revigorada": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema de Enutrof": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Vontade Direta": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema de Steamer": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Telurismo Secundário": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema de Osamodas": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Brisa": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Anatomia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_630",
+    "tipo": "spell"
+  },
+  "Veemência": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Caos": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Estimular 33%": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Insígnia de Aboborino": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Furor Púrpura": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Impulsão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7552",
+    "tipo": "spell"
+  },
+  "Pacto Wakfu": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Constante II": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema de Ecaflip": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Mãozinha": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Diagnóstico": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Pacto de Anathar I": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Parada Única": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Berserk 75%": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Acumulação": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Distribuição": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Aprumo Natural": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Dofus Marfim": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8564",
+    "tipo": "spell"
+  },
+  "Tenacidade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Muralha": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6980",
+    "tipo": "spell"
+  },
+  "Roubo de Esquiva": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Especialista em Armas Leves": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Sentença": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8440",
+    "tipo": "spell"
+  },
+  "Vidro Meio Vajio": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Casco": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Além da Barreira": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Arte do Escondimento": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Loucura": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Esquiva Berserk": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Pacto de Anathar II": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Constante": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Volta PA": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Vivacidade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Ciclotimia": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Roubo de Bloqueio": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Integridade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Destruição": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Bônus de PA": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Robusto": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema de Feca": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Sangue do Talho": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Flamejante": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Ruína": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Peso-pena": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Carapaça Sanguínea": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Proveito": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema de Pandawa": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Aura do Amor": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Traje de Adal": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Leveza": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema de Eniripsa": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Lentidão Involuntária": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Excesso II": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Último Instante": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Salvaguarda do Wakfu": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Ruptura de PA": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Trancamento": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Queimadura Secundária": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Ventilação Secundária": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Calibragem II": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Insígnia de Mago": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Espanto": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Concentração Elementar": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Boa Ação": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Resistência": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1455",
+    "tipo": "state"
+  },
+  "Pilar": {
+    "classe": "Desconhecida",
+    "gfxId": "state_986",
+    "tipo": "state"
+  },
+  "Telurismo": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Renascimento": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Aura de Chamas": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Persistência": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Retirada de PW": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Assolação": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Pilar II": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Solidez": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7089",
+    "tipo": "spell"
+  },
+  "Nhé": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Dimensionalidade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema de Ladino": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Equilíbrio Crítico": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Força Hercúlea": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emboscada Afastada": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Preparo Secundário": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Altruísmo": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Coragem": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Escudo Crítico": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Topologia": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Manejo: Adaga": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Couraça Singular": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Saúde de Ferro": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Especialista em Golpes Críticos": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Elementalismo": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Frenesi": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Estasificação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5710",
+    "tipo": "spell"
+  },
+  "Berserk 50%": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Conservação": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Manejo: Escudo": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Extensão": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Modularidade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Teoria da Matéria": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Retorno das Chamas": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Afã": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Volta PM": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Temporização": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Armadura Pesada": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Segredo Crítico": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Insígnia de Festival de Água": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Pé Firme": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Engajamento": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Combate Aproximado": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Valor Adicionado": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Couraça Singular II": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Últimas Resistências": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Estimular 66%": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema do Zobal": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Fúria": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4641",
+    "tipo": "spell"
+  },
+  "Arte do posicionamento": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Traje de Wabbit": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Brutalidade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Calibragem": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Visibilidade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Preparo": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Lobo Solitário": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Consolação Crítica": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Selo de Wakfu": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema do Relojoeiro VI": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Insistência": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Medida III": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Braseiro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4635",
+    "tipo": "spell"
+  },
+  "Força Branda": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Alocentrismo": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Acribia": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Assolação Secundária": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Sentinela": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Hipermetrope": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Bloqueio Berserk": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Desenvoltura": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Loucura Vampírica": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Absolvição": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Fortificação": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Influência": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Estimular 25%": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Dofus Ébano": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8565",
+    "tipo": "spell"
+  },
+  "Lunático": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Influência Paradoxal": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Agilidade Vital": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Potência Bruta": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Bônus de PM": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Insígnia dos Meridas": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Influência Vital": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Evasão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4957",
+    "tipo": "spell"
+  },
+  "Cara a Cara": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema de Sadida": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Inflexibilidade II": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Controle do Espaço": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Ambição": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Longevidade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema de Iop": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Medida": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Crítico Técnico": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Extensão da Armadura": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Pernoquê?": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Escamas de Lua": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Muralha 50%": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Última Armadura": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Retorno da Armadura": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Lunático II": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Abnegação": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Vontade Indireta": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Barreira Curta Distância": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Alternância II": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Anel da Makabração": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emboscada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6920",
+    "tipo": "spell"
+  },
+  "Clamor": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Abandono": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Soca-Carapaça": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Presteza": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4827",
+    "tipo": "spell"
+  },
+  "Congelamento Secundário": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema de Sacrier": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Invólucro Rochoso": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Cicatrização": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Pacto de Anathar IV": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Reprovação": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Prosperidade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Evasão Contínua": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Inflexível": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Carapaça": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Represália": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Segredo da Vida": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Firmeza": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Crítico Estratégico": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Pacífico": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Preparação Crítica": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Salvaguarda Crítica": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Focalização": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Visão Intermediária": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Neutralidade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Transferência Telúrica": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Parada Ofensiva": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Wakfu Berserk": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Preciso": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Natural": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Meia-Volta": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Inversão": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Fúria II": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Interceptação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4958",
+    "tipo": "spell"
+  },
+  "Poço de Vitalidade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Dofushu": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Arma de Luz": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Barreira a Distância": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Desenlace": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Evasão Lenta": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema de Cra": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Excesso": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Dofus Turquesa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8563",
+    "tipo": "spell"
+  },
+  "Arma Incurável": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Último Suspiro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7322",
+    "tipo": "spell"
+  },
+  "Castigo": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Escudo Dorsal": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Temeridade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Medida II": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Kebra-Karkaça": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Força de Vontade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Ruptura Violenta": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Dofus Púrpura": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8562",
+    "tipo": "spell"
+  },
+  "Guarda Baixada": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Estimular 75%": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Eternidade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Diretivas": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Sensibilidade": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Raiva": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4686",
+    "tipo": "spell"
+  },
+  "Mania": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Parada Berserk": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Especialista em Paradas": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Fuga": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7076",
+    "tipo": "spell"
+  },
+  "Arrogância": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Insígnia de Passagem": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Volta Vital": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Espinhos": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1489",
+    "tipo": "state"
+  },
+  "Manejo: Duas mãos": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Queimadura": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6105",
+    "tipo": "spell"
+  },
+  "Dofus Prismático": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Arma Sólida": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Contra-Ataque": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Emblema de Xelor": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Relações Sociais": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Força Vital": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Traje de Carniçal": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Assimilação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7196",
+    "tipo": "spell"
+  },
+  "Controle do Tempo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4844",
+    "tipo": "spell"
+  },
+  "Pacto de Anathar V": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Contato": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Sanguinolência": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Estimular 50%": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Ruína Cíclica": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Força Púrpura": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Energia Ancestral": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Carnificina": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5144",
+    "tipo": "spell"
+  },
+  "Crítico Berserk": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Congelamento": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Influência Lenta": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Confiança": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Interposição": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Pretensão": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Pegando Fogo": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Desmesura": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Ventilação": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Alternância": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Influência Púrpura": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Muralha 75%": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Salvaguarda": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Brilhantismo": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Influência do Wakfu": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Determinação": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Arcanos": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Petulância": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Devastação": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Pacto de Anathar III": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Controle do Espaço II": {
+    "classe": "Desconhecida",
+    "gfxId": null,
+    "tipo": "state"
+  },
+  "Coli-mador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_623",
+    "tipo": "spell"
+  },
+  "Reconstituição": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_625",
+    "tipo": "spell"
+  },
+  "Defasagem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_627",
+    "tipo": "spell"
+  },
+  "Médicos sem Barreira": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_628",
+    "tipo": "spell"
+  },
+  "Corro-são": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_636",
+    "tipo": "spell"
+  },
+  "Fogo Guardião": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_638",
+    "tipo": "spell"
+  },
+  "Explo-são": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_645",
+    "tipo": "spell"
+  },
+  "Martel'hora": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_749",
+    "tipo": "spell"
+  },
+  "Perturbação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_750",
+    "tipo": "spell"
+  },
+  "Relâmpago Obscuro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_752",
+    "tipo": "spell"
+  },
+  "Poeira": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_753",
+    "tipo": "spell"
+  },
+  "Ponteiro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_754",
+    "tipo": "spell"
+  },
+  "Memória": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_756",
+    "tipo": "spell"
+  },
+  "Premonição": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_757",
+    "tipo": "spell"
+  },
+  "Mestre do Quadrante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_758",
+    "tipo": "spell"
+  },
+  "Relojoaria": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_761",
+    "tipo": "spell"
+  },
+  "Relógio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_763",
+    "tipo": "spell"
+  },
+  "Taque, Tique": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_764",
+    "tipo": "spell"
+  },
+  "Tempus Fugit": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_765",
+    "tipo": "spell"
+  },
+  "Roda Dentada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_766",
+    "tipo": "spell"
+  },
+  "Hora de Ponta": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_767",
+    "tipo": "spell"
+  },
+  "Retorno Espontâneo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_771",
+    "tipo": "spell"
+  },
+  "Simetria": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_772",
+    "tipo": "spell"
+  },
+  "Desaceleração": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_775",
+    "tipo": "spell"
+  },
+  "Contra o relógio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_776",
+    "tipo": "spell"
+  },
+  "Sinistro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_777",
+    "tipo": "spell"
+  },
+  "Palavra Curativa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_779",
+    "tipo": "spell"
+  },
+  "Revitalização": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_780",
+    "tipo": "spell"
+  },
+  "Laço de Amizade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_781",
+    "tipo": "spell"
+  },
+  "Juventude": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_782",
+    "tipo": "spell"
+  },
+  "Ampulheta": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4675",
+    "tipo": "spell"
+  },
+  "Passar do Tempo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_785",
+    "tipo": "spell"
+  },
+  "A Superpoderosa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_911",
+    "tipo": "spell"
+  },
+  "Sadida Solitário": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_912",
+    "tipo": "spell"
+  },
+  "Guarda Verde": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_913",
+    "tipo": "spell"
+  },
+  "Toxinas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_914",
+    "tipo": "spell"
+  },
+  "Árvore": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_915",
+    "tipo": "spell"
+  },
+  "Vínculo Bonecal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_916",
+    "tipo": "spell"
+  },
+  "Dom Silvestre": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_917",
+    "tipo": "spell"
+  },
+  "Lágrima do Sadida": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_918",
+    "tipo": "spell"
+  },
+  "Vento Envenenado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_919",
+    "tipo": "spell"
+  },
+  "Sacrifício Bonecal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_920",
+    "tipo": "spell"
+  },
+  "Vaporizar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_921",
+    "tipo": "spell"
+  },
+  "Drenagem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_922",
+    "tipo": "spell"
+  },
+  "Sarça": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_925",
+    "tipo": "spell"
+  },
+  "A Voodoll": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_926",
+    "tipo": "spell"
+  },
+  "Ervas Daninhas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_927",
+    "tipo": "spell"
+  },
+  "Arrepio Súbito": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_928",
+    "tipo": "spell"
+  },
+  "Adubo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_929",
+    "tipo": "spell"
+  },
+  "Lamoneca": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_930",
+    "tipo": "spell"
+  },
+  "Ferrugem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_931",
+    "tipo": "spell"
+  },
+  "Fedor do Bosque": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_932",
+    "tipo": "spell"
+  },
+  "Exploneca": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_933",
+    "tipo": "spell"
+  },
+  "Komhir": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_934",
+    "tipo": "spell"
+  },
+  "Tremor de Terra": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_935",
+    "tipo": "spell"
+  },
+  "Sarças Múltiplas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_937",
+    "tipo": "spell"
+  },
+  "Borrasca": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_938",
+    "tipo": "spell"
+  },
+  "Murmúrios de Cura": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_986",
+    "tipo": "spell"
+  },
+  "Sugador de Sangue": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1106",
+    "tipo": "spell"
+  },
+  "Ovosplosão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1152",
+    "tipo": "spell"
+  },
+  "Bicada Terrestre": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1372",
+    "tipo": "spell"
+  },
+  "Bicada Ardente": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1374",
+    "tipo": "spell"
+  },
+  "Cura Única": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1415",
+    "tipo": "spell"
+  },
+  "Dessincronização": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1417",
+    "tipo": "spell"
+  },
+  "Paradoxo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1418",
+    "tipo": "spell"
+  },
+  "Travesseiro de Plumas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1507",
+    "tipo": "spell"
+  },
+  "Corbico Azarado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1522",
+    "tipo": "spell"
+  },
+  "Corbico Sortudo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1523",
+    "tipo": "spell"
+  },
+  "Grito Estorvante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1527",
+    "tipo": "spell"
+  },
+  "Infusão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1532",
+    "tipo": "spell"
+  },
+  "Chama Purificadora": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1534",
+    "tipo": "spell"
+  },
+  "Marcador em Série": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1537",
+    "tipo": "spell"
+  },
+  "Proibição": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1538",
+    "tipo": "spell"
+  },
+  "Cura Alternativa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1539",
+    "tipo": "spell"
+  },
+  "Psicose": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1540",
+    "tipo": "spell"
+  },
+  "Torpor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1541",
+    "tipo": "spell"
+  },
+  "Frasco Infectado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1542",
+    "tipo": "spell"
+  },
+  "Bico Duplo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1602",
+    "tipo": "spell"
+  },
+  "Lamento Triste": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1786",
+    "tipo": "spell"
+  },
+  "Fogo Farpado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1800",
+    "tipo": "spell"
+  },
+  "Bomba Imolante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1801",
+    "tipo": "spell"
+  },
+  "Megabomba": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1803",
+    "tipo": "spell"
+  },
+  "Pulsar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1804",
+    "tipo": "spell"
+  },
+  "Tiro Penetrante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6467",
+    "tipo": "spell"
+  },
+  "Metralha": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1807",
+    "tipo": "spell"
+  },
+  "Tiro Cruzado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6466",
+    "tipo": "spell"
+  },
+  "Gancho Flamejante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1809",
+    "tipo": "spell"
+  },
+  "Ladinagem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1810",
+    "tipo": "spell"
+  },
+  "Golpe Rápido": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1811",
+    "tipo": "spell"
+  },
+  "Adaga Bumerangue": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6471",
+    "tipo": "spell"
+  },
+  "Lâmina Longa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1814",
+    "tipo": "spell"
+  },
+  "Detonador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1862",
+    "tipo": "spell"
+  },
+  "Bomber Fan": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1816",
+    "tipo": "spell"
+  },
+  "Ladinobot": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1819",
+    "tipo": "spell"
+  },
+  "Fumaça": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1820",
+    "tipo": "spell"
+  },
+  "Fuzilaria": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1823",
+    "tipo": "spell"
+  },
+  "Gancho Imantado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1824",
+    "tipo": "spell"
+  },
+  "Empurrão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7952",
+    "tipo": "spell"
+  },
+  "Imantação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1861",
+    "tipo": "spell"
+  },
+  "Esquadrão de Bomba": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1863",
+    "tipo": "spell"
+  },
+  "Bombardeio Carregado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1864",
+    "tipo": "spell"
+  },
+  "Tak Atake: Congelar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1976",
+    "tipo": "spell"
+  },
+  "Tak Atake: Pedra": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_1977",
+    "tipo": "spell"
+  },
+  "Geologia Avançada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2009",
+    "tipo": "spell"
+  },
+  "Pá Assassina": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2010",
+    "tipo": "spell"
+  },
+  "Pá Virada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2011",
+    "tipo": "spell"
+  },
+  "Pá Sombria": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2012",
+    "tipo": "spell"
+  },
+  "Pá Sísmica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2013",
+    "tipo": "spell"
+  },
+  "Cortes": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2014",
+    "tipo": "spell"
+  },
+  "Patifaria": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2015",
+    "tipo": "spell"
+  },
+  "Taxa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2016",
+    "tipo": "spell"
+  },
+  "Refinamento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2017",
+    "tipo": "spell"
+  },
+  "Fusão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2018",
+    "tipo": "spell"
+  },
+  "Meteoro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2019",
+    "tipo": "spell"
+  },
+  "Beijo do Sapo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2020",
+    "tipo": "spell"
+  },
+  "Brasas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2021",
+    "tipo": "spell"
+  },
+  "Torrente de Lava": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2022",
+    "tipo": "spell"
+  },
+  "Língua Ardente": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2023",
+    "tipo": "spell"
+  },
+  "Baba de Sapo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2025",
+    "tipo": "spell"
+  },
+  "Riqueza Sísmica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2026",
+    "tipo": "spell"
+  },
+  "Arte Improfética": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2028",
+    "tipo": "spell"
+  },
+  "Purgação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2032",
+    "tipo": "spell"
+  },
+  "Explosão de Grisu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2037",
+    "tipo": "spell"
+  },
+  "Perforzerker": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2038",
+    "tipo": "spell"
+  },
+  "Bênção de Enutrof": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2039",
+    "tipo": "spell"
+  },
+  "Cara ou Coroa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2041",
+    "tipo": "spell"
+  },
+  "Dado Seis": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2042",
+    "tipo": "spell"
+  },
+  "Tudo ou Nada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2043",
+    "tipo": "spell"
+  },
+  "Três Cartas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2044",
+    "tipo": "spell"
+  },
+  "Craps": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2045",
+    "tipo": "spell"
+  },
+  "Rugido Felino": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2046",
+    "tipo": "spell"
+  },
+  "All In": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2047",
+    "tipo": "spell"
+  },
+  "Roleta de Dados": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2048",
+    "tipo": "spell"
+  },
+  "Batalha Numérica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2049",
+    "tipo": "spell"
+  },
+  "Dados Adulterados": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2050",
+    "tipo": "spell"
+  },
+  "Tarô Sortudo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2059",
+    "tipo": "spell"
+  },
+  "Dobro ou Nada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2060",
+    "tipo": "spell"
+  },
+  "Felintuição": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2061",
+    "tipo": "spell"
+  },
+  "Pulsivo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2062",
+    "tipo": "spell"
+  },
+  "Escavadura": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2063",
+    "tipo": "spell"
+  },
+  "Flor da Idade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2064",
+    "tipo": "spell"
+  },
+  "Língua Áspera": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2065",
+    "tipo": "spell"
+  },
+  "Lacerações": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2066",
+    "tipo": "spell"
+  },
+  "Pulgarzinho": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2067",
+    "tipo": "spell"
+  },
+  "Desventura": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7948",
+    "tipo": "spell"
+  },
+  "Tira a Pata": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2072",
+    "tipo": "spell"
+  },
+  "Pupulga": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2073",
+    "tipo": "spell"
+  },
+  "Gelatinvocação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2086",
+    "tipo": "spell"
+  },
+  "Topkaj": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2075",
+    "tipo": "spell"
+  },
+  "Com Ventura": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2076",
+    "tipo": "spell"
+  },
+  "Escafuração": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2077",
+    "tipo": "spell"
+  },
+  "Ficha de Vida": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2078",
+    "tipo": "spell"
+  },
+  "Feitiço do Destino": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2079",
+    "tipo": "spell"
+  },
+  "Infortúnio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7949",
+    "tipo": "spell"
+  },
+  "Desaparecimento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2120",
+    "tipo": "spell"
+  },
+  "Costelas Grelhadas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2331",
+    "tipo": "spell"
+  },
+  "Tiro Surpresa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6688",
+    "tipo": "spell"
+  },
+  "Iniciador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2333",
+    "tipo": "spell"
+  },
+  "Fugitivo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2334",
+    "tipo": "spell"
+  },
+  "Mestre Ladino": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2335",
+    "tipo": "spell"
+  },
+  "Blam!!!": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2337",
+    "tipo": "spell"
+  },
+  "Carga Furiosa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2339",
+    "tipo": "spell"
+  },
+  "Carga Cornuda Selvagem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2341",
+    "tipo": "spell"
+  },
+  "Kralamari": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2487",
+    "tipo": "spell"
+  },
+  "Tornado Desorientador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2526",
+    "tipo": "spell"
+  },
+  "Inalo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2527",
+    "tipo": "spell"
+  },
+  "Raio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2528",
+    "tipo": "spell"
+  },
+  "Enjoo de Mar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2529",
+    "tipo": "spell"
+  },
+  "Garras": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2657",
+    "tipo": "spell"
+  },
+  "Atarracado Mágico": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2701",
+    "tipo": "spell"
+  },
+  "Roer": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2703",
+    "tipo": "spell"
+  },
+  "Ressurreição": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2745",
+    "tipo": "spell"
+  },
+  "Vampirismo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2798",
+    "tipo": "spell"
+  },
+  "Vampiranquilose": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2821",
+    "tipo": "spell"
+  },
+  "Carnificação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2822",
+    "tipo": "spell"
+  },
+  "Coquetel de Sangue": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2824",
+    "tipo": "spell"
+  },
+  "Mordida Celestial": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2837",
+    "tipo": "spell"
+  },
+  "Baba Branca": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5768",
+    "tipo": "spell"
+  },
+  "Devoção": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2839",
+    "tipo": "spell"
+  },
+  "Cusparada Enfurecida": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2841",
+    "tipo": "spell"
+  },
+  "Golpe de Cetro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2844",
+    "tipo": "spell"
+  },
+  "Faxina Boa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2851",
+    "tipo": "spell"
+  },
+  "Canastra": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2852",
+    "tipo": "spell"
+  },
+  "Flecha do Amor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2857",
+    "tipo": "spell"
+  },
+  "Flecha Fustigante do Amor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2858",
+    "tipo": "spell"
+  },
+  "Ao Alto e Avante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3686",
+    "tipo": "spell"
+  },
+  "Morfogolpe": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2965",
+    "tipo": "spell"
+  },
+  "Miloísamtudo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_2967",
+    "tipo": "spell"
+  },
+  "Lança-Abóbowas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3042",
+    "tipo": "spell"
+  },
+  "Torta de Abóbowa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3043",
+    "tipo": "spell"
+  },
+  "Fedor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3044",
+    "tipo": "spell"
+  },
+  "Cascos do Fogo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3046",
+    "tipo": "spell"
+  },
+  "Boca da Perdição": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3047",
+    "tipo": "spell"
+  },
+  "Estabilidade Defensiva": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3048",
+    "tipo": "spell"
+  },
+  "Mordida de Papatudo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3060",
+    "tipo": "spell"
+  },
+  "Abraço Bruto": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3061",
+    "tipo": "spell"
+  },
+  "Machado Nascido": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3067",
+    "tipo": "spell"
+  },
+  "Bola de Neve": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3101",
+    "tipo": "spell"
+  },
+  "Treme-Joelho": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3117",
+    "tipo": "spell"
+  },
+  "Castanha Cristalizada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3118",
+    "tipo": "spell"
+  },
+  "Tramontana": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3119",
+    "tipo": "spell"
+  },
+  "Disparo Aleatório": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3121",
+    "tipo": "spell"
+  },
+  "Pandedor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3128",
+    "tipo": "spell"
+  },
+  "Lacto-sobrecarga": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3129",
+    "tipo": "spell"
+  },
+  "Pólvora": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3131",
+    "tipo": "spell"
+  },
+  "Picador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3135",
+    "tipo": "spell"
+  },
+  "Cervo Dançante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3136",
+    "tipo": "spell"
+  },
+  "MoonBoots": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3137",
+    "tipo": "spell"
+  },
+  "Surpresa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3143",
+    "tipo": "spell"
+  },
+  "Térmica Lundauer": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3144",
+    "tipo": "spell"
+  },
+  "Frieiras": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3146",
+    "tipo": "spell"
+  },
+  "Araknataque": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3229",
+    "tipo": "spell"
+  },
+  "Mordida do Rolha de Poço": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3373",
+    "tipo": "spell"
+  },
+  "Frililiuí": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3430",
+    "tipo": "spell"
+  },
+  "Rachalagmite Espinhosa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3431",
+    "tipo": "spell"
+  },
+  "Espinho de Gelo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3438",
+    "tipo": "spell"
+  },
+  "Isofrio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3442",
+    "tipo": "spell"
+  },
+  "Proteção de Axe-Nôss": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3454",
+    "tipo": "spell"
+  },
+  "Apoio de Jiva": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3462",
+    "tipo": "spell"
+  },
+  "Tempestade de Jiva": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3463",
+    "tipo": "spell"
+  },
+  "Duplo Congelado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3466",
+    "tipo": "spell"
+  },
+  "Totalmente Carregado!": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3471",
+    "tipo": "spell"
+  },
+  "Totalmente carregado!": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3470",
+    "tipo": "spell"
+  },
+  "Meklash Aéreo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3472",
+    "tipo": "spell"
+  },
+  "Choque": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6916",
+    "tipo": "spell"
+  },
+  "Carga Frililífica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3492",
+    "tipo": "spell"
+  },
+  "Crias de Fritney": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3535",
+    "tipo": "spell"
+  },
+  "Escavação de Rubi": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3541",
+    "tipo": "spell"
+  },
+  "Vazamento de Ar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3546",
+    "tipo": "spell"
+  },
+  "Despressurização": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3547",
+    "tipo": "spell"
+  },
+  "Área de Stasis": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3548",
+    "tipo": "spell"
+  },
+  "Aeroportador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3551",
+    "tipo": "spell"
+  },
+  "Carga": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3552",
+    "tipo": "spell"
+  },
+  "Pressão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3564",
+    "tipo": "spell"
+  },
+  "Potência": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3565",
+    "tipo": "spell"
+  },
+  "Salto": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7974",
+    "tipo": "spell"
+  },
+  "Placa Extra": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3570",
+    "tipo": "spell"
+  },
+  "Carga de Energia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3571",
+    "tipo": "spell"
+  },
+  "Gatilho do Sistema de Segurança": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3574",
+    "tipo": "spell"
+  },
+  "Contade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3581",
+    "tipo": "spell"
+  },
+  "Pendultimato": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3582",
+    "tipo": "spell"
+  },
+  "Invocação de Girassol": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3622",
+    "tipo": "spell"
+  },
+  "Invocação de Atirervilha": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3623",
+    "tipo": "spell"
+  },
+  "Sequência Enfurecida": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3626",
+    "tipo": "spell"
+  },
+  "Imagens Espelhadas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3627",
+    "tipo": "spell"
+  },
+  "Ba dum tss!": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3644",
+    "tipo": "spell"
+  },
+  "Dança Teutônica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3652",
+    "tipo": "spell"
+  },
+  "Robertombar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3661",
+    "tipo": "spell"
+  },
+  "Bilbynhac": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3662",
+    "tipo": "spell"
+  },
+  "Bilborbulhante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3664",
+    "tipo": "spell"
+  },
+  "Emoxilhão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3665",
+    "tipo": "spell"
+  },
+  "Chuva de Perlozas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3666",
+    "tipo": "spell"
+  },
+  "Marisquívoro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3667",
+    "tipo": "spell"
+  },
+  "Espaço de Dança": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3671",
+    "tipo": "spell"
+  },
+  "Mitoborrifino": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3684",
+    "tipo": "spell"
+  },
+  "Sinta a Batida": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3700",
+    "tipo": "spell"
+  },
+  "Dança Flamejante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3701",
+    "tipo": "spell"
+  },
+  "Dança Aquática": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3702",
+    "tipo": "spell"
+  },
+  "Dança Rochosa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3703",
+    "tipo": "spell"
+  },
+  "Dança Aérea": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3704",
+    "tipo": "spell"
+  },
+  "Beatbox Flamejante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3713",
+    "tipo": "spell"
+  },
+  "Beatbox Aquático": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3714",
+    "tipo": "spell"
+  },
+  "Beatbox Rochoso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3715",
+    "tipo": "spell"
+  },
+  "Beatbox Aéreo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3716",
+    "tipo": "spell"
+  },
+  "Invocação de Bulbo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3722",
+    "tipo": "spell"
+  },
+  "Quebra-Gelatina": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3723",
+    "tipo": "spell"
+  },
+  "Raio Sombrio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3727",
+    "tipo": "spell"
+  },
+  "Pá": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3736",
+    "tipo": "spell"
+  },
+  "Especial: Bloco de Gelo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3759",
+    "tipo": "spell"
+  },
+  "Chakwa do Black Pekewabbit": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3765",
+    "tipo": "spell"
+  },
+  "Ploteção Plóxima": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3769",
+    "tipo": "spell"
+  },
+  "Invocação de Black Wabbit": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3771",
+    "tipo": "spell"
+  },
+  "Cenoulização": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3773",
+    "tipo": "spell"
+  },
+  "Wabmikaze": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3774",
+    "tipo": "spell"
+  },
+  "Cenourumbra": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3776",
+    "tipo": "spell"
+  },
+  "Cenouwabum": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3777",
+    "tipo": "spell"
+  },
+  "Vitanoula": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3778",
+    "tipo": "spell"
+  },
+  "Golpe Encantado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3779",
+    "tipo": "spell"
+  },
+  "Awmaduwa de Black Wabbit": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3781",
+    "tipo": "spell"
+  },
+  "Cenouwa Cadente": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3783",
+    "tipo": "spell"
+  },
+  "Lemitus": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3784",
+    "tipo": "spell"
+  },
+  "Tambowilamento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8043",
+    "tipo": "spell"
+  },
+  "Cenouwa Pwensada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3793",
+    "tipo": "spell"
+  },
+  "Doutlina da Cenouwa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3795",
+    "tipo": "spell"
+  },
+  "Aparição Mortal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3799",
+    "tipo": "spell"
+  },
+  "Kameamea": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3802",
+    "tipo": "spell"
+  },
+  "Afeição": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3803",
+    "tipo": "spell"
+  },
+  "Agilidade Felina": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3804",
+    "tipo": "spell"
+  },
+  "Pwovisões": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3806",
+    "tipo": "spell"
+  },
+  "Cenouwa Flagmetada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3807",
+    "tipo": "spell"
+  },
+  "Estocada!": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3813",
+    "tipo": "spell"
+  },
+  "Finta!": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3815",
+    "tipo": "spell"
+  },
+  "Golpe Secweto!": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3816",
+    "tipo": "spell"
+  },
+  "As-Sal-to Físico": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3817",
+    "tipo": "spell"
+  },
+  "Vibração Subterrânea": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3818",
+    "tipo": "spell"
+  },
+  "Pelos Ales": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3821",
+    "tipo": "spell"
+  },
+  "Dardo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3822",
+    "tipo": "spell"
+  },
+  "Foxtrote Falsa-Dança": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3823",
+    "tipo": "spell"
+  },
+  "Pancada Lotatólia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3825",
+    "tipo": "spell"
+  },
+  "Dança Regenerativa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3826",
+    "tipo": "spell"
+  },
+  "Dança Rock 'n' Roll": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3827",
+    "tipo": "spell"
+  },
+  "Gelatina Real": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3830",
+    "tipo": "spell"
+  },
+  "Lambidinha": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3831",
+    "tipo": "spell"
+  },
+  "Teleno Álduo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3844",
+    "tipo": "spell"
+  },
+  "Hola do Jantal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3846",
+    "tipo": "spell"
+  },
+  "Lachadula": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3847",
+    "tipo": "spell"
+  },
+  "Cenouwa Clocante Pútlida": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3851",
+    "tipo": "spell"
+  },
+  "Auréola Jutsu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3863",
+    "tipo": "spell"
+  },
+  "Jutsu Vitalidade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3866",
+    "tipo": "spell"
+  },
+  "Davastação Jutsu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3868",
+    "tipo": "spell"
+  },
+  "Maça Jutsu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3870",
+    "tipo": "spell"
+  },
+  "Liberação Jutsu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3877",
+    "tipo": "spell"
+  },
+  "Rajada Jutsu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3879",
+    "tipo": "spell"
+  },
+  "Cataclismo Jutsu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3880",
+    "tipo": "spell"
+  },
+  "Espinho de Cenouwa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3886",
+    "tipo": "spell"
+  },
+  "Roubo de Tempo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3909",
+    "tipo": "spell"
+  },
+  "Chute Gelado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3911",
+    "tipo": "spell"
+  },
+  "Uppelcut Congelado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3913",
+    "tipo": "spell"
+  },
+  "WaWabehameha Libewtadow": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_3916",
+    "tipo": "spell"
+  },
+  "Sucção Shushu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4033",
+    "tipo": "spell"
+  },
+  "Entalho Shushu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4034",
+    "tipo": "spell"
+  },
+  "Choque Térmico": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4035",
+    "tipo": "spell"
+  },
+  "Totem Demoníaco": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4036",
+    "tipo": "spell"
+  },
+  "Vigor Shushu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4037",
+    "tipo": "spell"
+  },
+  "Assédio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4046",
+    "tipo": "spell"
+  },
+  "Arco Tangente": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4047",
+    "tipo": "spell"
+  },
+  "Hipnose Shushu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4048",
+    "tipo": "spell"
+  },
+  "Espinho Shushu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4049",
+    "tipo": "spell"
+  },
+  "Captura de Alma": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4063",
+    "tipo": "spell"
+  },
+  "Golfada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4067",
+    "tipo": "spell"
+  },
+  "Brasas em Fusão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4073",
+    "tipo": "spell"
+  },
+  "Erupção": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4074",
+    "tipo": "spell"
+  },
+  "Jato de Magma": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4075",
+    "tipo": "spell"
+  },
+  "Piroclasta": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4076",
+    "tipo": "spell"
+  },
+  "Fornalha": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4077",
+    "tipo": "spell"
+  },
+  "Fleiberto": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4078",
+    "tipo": "spell"
+  },
+  "Espada Funesta": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4079",
+    "tipo": "spell"
+  },
+  "Explosão Sombria": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4080",
+    "tipo": "spell"
+  },
+  "Sombras Asfixiantes": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4081",
+    "tipo": "spell"
+  },
+  "Sequência Sombria": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4082",
+    "tipo": "spell"
+  },
+  "Assimilação das Sombras": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4083",
+    "tipo": "spell"
+  },
+  "Ameaça Fantasma": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4084",
+    "tipo": "spell"
+  },
+  "Clarão Ofuscante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4085",
+    "tipo": "spell"
+  },
+  "Última Esperança": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4086",
+    "tipo": "spell"
+  },
+  "Explosão Brilhante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4087",
+    "tipo": "spell"
+  },
+  "Brilho Suave": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4088",
+    "tipo": "spell"
+  },
+  "Luz Noturna": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4089",
+    "tipo": "spell"
+  },
+  "Assimilação da Luz": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4090",
+    "tipo": "spell"
+  },
+  "Suitch": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4091",
+    "tipo": "spell"
+  },
+  "Ciclone": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4092",
+    "tipo": "spell"
+  },
+  "Turblo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4093",
+    "tipo": "spell"
+  },
+  "Siroco": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4094",
+    "tipo": "spell"
+  },
+  "Zéfiro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4095",
+    "tipo": "spell"
+  },
+  "Explosão de Vento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4096",
+    "tipo": "spell"
+  },
+  "Aqualacridade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4097",
+    "tipo": "spell"
+  },
+  "Apaziguamento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6288",
+    "tipo": "spell"
+  },
+  "Ativos Líquidos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4099",
+    "tipo": "spell"
+  },
+  "Ataque Gélido": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4100",
+    "tipo": "spell"
+  },
+  "Maremoto": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4101",
+    "tipo": "spell"
+  },
+  "Ventos Marítimos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4102",
+    "tipo": "spell"
+  },
+  "Gavinhas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4103",
+    "tipo": "spell"
+  },
+  "Simbiose Silvestre": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4104",
+    "tipo": "spell"
+  },
+  "Excedente de Seiva": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4105",
+    "tipo": "spell"
+  },
+  "Enraizamento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4106",
+    "tipo": "spell"
+  },
+  "Jato de Seiva": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4107",
+    "tipo": "spell"
+  },
+  "Terreno Movediço": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4108",
+    "tipo": "spell"
+  },
+  "Sangue de Kralamor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4111",
+    "tipo": "spell"
+  },
+  "Sangue do Scarafolha": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4112",
+    "tipo": "spell"
+  },
+  "Sangue Sombrio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4113",
+    "tipo": "spell"
+  },
+  "Sangue de Arvraknídeo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4114",
+    "tipo": "spell"
+  },
+  "Sangue de Fogofox": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4115",
+    "tipo": "spell"
+  },
+  "Sangue de Corvoc": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4116",
+    "tipo": "spell"
+  },
+  "Apontar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4117",
+    "tipo": "spell"
+  },
+  "Lâmina": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4118",
+    "tipo": "spell"
+  },
+  "Golpe de Ferro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4119",
+    "tipo": "spell"
+  },
+  "Protetor de Astrub": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4120",
+    "tipo": "spell"
+  },
+  "Foguete de Atribulação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4121",
+    "tipo": "spell"
+  },
+  "Bombinha Acesa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4122",
+    "tipo": "spell"
+  },
+  "Habilidade de Skalo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4125",
+    "tipo": "spell"
+  },
+  "Habilidade de Skoria": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4126",
+    "tipo": "spell"
+  },
+  "Pic": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4172",
+    "tipo": "spell"
+  },
+  "Pic Piiic": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4173",
+    "tipo": "spell"
+  },
+  "Pak": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4177",
+    "tipo": "spell"
+  },
+  "Pikipik": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4178",
+    "tipo": "spell"
+  },
+  "Piqui Piqui": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4180",
+    "tipo": "spell"
+  },
+  "Nada Contente!!!": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4184",
+    "tipo": "spell"
+  },
+  "Coleta": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4186",
+    "tipo": "spell"
+  },
+  "Criar o Inibidor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4187",
+    "tipo": "spell"
+  },
+  "Chama Moria": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4208",
+    "tipo": "spell"
+  },
+  "Tentalongo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4211",
+    "tipo": "spell"
+  },
+  "Fura Onda": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4217",
+    "tipo": "spell"
+  },
+  "Golpe Poderoso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4226",
+    "tipo": "spell"
+  },
+  "Beliscão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4229",
+    "tipo": "spell"
+  },
+  "Flexibilizar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4243",
+    "tipo": "spell"
+  },
+  "Descarga": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4244",
+    "tipo": "spell"
+  },
+  "Escudo Flexível": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4245",
+    "tipo": "spell"
+  },
+  "Guarda-Costas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4246",
+    "tipo": "spell"
+  },
+  "Projeção": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4247",
+    "tipo": "spell"
+  },
+  "Inversão dos Motores": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4248",
+    "tipo": "spell"
+  },
+  "Sobrecarga de Energia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4249",
+    "tipo": "spell"
+  },
+  "Castigo Fúngico": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4253",
+    "tipo": "spell"
+  },
+  "Fenda Temporal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4293",
+    "tipo": "spell"
+  },
+  "Vórtice Krósmico": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4294",
+    "tipo": "spell"
+  },
+  "Ventos Krósmicos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4295",
+    "tipo": "spell"
+  },
+  "Impulso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4296",
+    "tipo": "spell"
+  },
+  "Buraco de Minhoca": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4297",
+    "tipo": "spell"
+  },
+  "Fluxo de Gravidade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4298",
+    "tipo": "spell"
+  },
+  "Energia Bipolar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4299",
+    "tipo": "spell"
+  },
+  "Inversão de Gravidade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4300",
+    "tipo": "spell"
+  },
+  "Chicote Venenoso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4312",
+    "tipo": "spell"
+  },
+  "Jato de Espinhos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4314",
+    "tipo": "spell"
+  },
+  "Jardim de Rosas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4306",
+    "tipo": "spell"
+  },
+  "Vinha Espinhosa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4307",
+    "tipo": "spell"
+  },
+  "Toxinas da Fúria": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4308",
+    "tipo": "spell"
+  },
+  "Corrente de Rosas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4309",
+    "tipo": "spell"
+  },
+  "Seiva ou Veneno": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4310",
+    "tipo": "spell"
+  },
+  "Sangue Venenoso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4311",
+    "tipo": "spell"
+  },
+  "Prisão de Rosas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4313",
+    "tipo": "spell"
+  },
+  "Concha de Latido Tóxico": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4315",
+    "tipo": "spell"
+  },
+  "Descarga Dimensional": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4329",
+    "tipo": "spell"
+  },
+  "Briza Equilidiana": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4330",
+    "tipo": "spell"
+  },
+  "Transposição Coplanar Revivida": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4331",
+    "tipo": "spell"
+  },
+  "Fluxo de Mobeius": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4332",
+    "tipo": "spell"
+  },
+  "Posta": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4347",
+    "tipo": "spell"
+  },
+  "Inversor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4390",
+    "tipo": "spell"
+  },
+  "Escravizar / Trocar de equipe": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4391",
+    "tipo": "spell"
+  },
+  "Puxar/Empurrar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4567",
+    "tipo": "spell"
+  },
+  "Água/Ar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4393",
+    "tipo": "spell"
+  },
+  "Reconstrução": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4473",
+    "tipo": "spell"
+  },
+  "Arrancada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4476",
+    "tipo": "spell"
+  },
+  "Conciliação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4477",
+    "tipo": "spell"
+  },
+  "Capturado!": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4478",
+    "tipo": "spell"
+  },
+  "Arreios": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4479",
+    "tipo": "spell"
+  },
+  "Amarra": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4480",
+    "tipo": "spell"
+  },
+  "Shin Tsu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4488",
+    "tipo": "spell"
+  },
+  "Onda de Ossos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4491",
+    "tipo": "spell"
+  },
+  "Chram": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4496",
+    "tipo": "spell"
+  },
+  "Drenagem Sombria": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4500",
+    "tipo": "spell"
+  },
+  "Aniquilação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4502",
+    "tipo": "spell"
+  },
+  "Suborno": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4515",
+    "tipo": "spell"
+  },
+  "Rico-laço": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4516",
+    "tipo": "spell"
+  },
+  "Chuva de Chaves": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4523",
+    "tipo": "spell"
+  },
+  "Corrupção": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8242",
+    "tipo": "spell"
+  },
+  "Immo/Mobile": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4568",
+    "tipo": "spell"
+  },
+  "Escravizar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4569",
+    "tipo": "spell"
+  },
+  "Invocação/Trocar o Time": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4570",
+    "tipo": "spell"
+  },
+  "Corrupção da Putrefação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4577",
+    "tipo": "spell"
+  },
+  "Alma Vinculada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4578",
+    "tipo": "spell"
+  },
+  "Ataque Letal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4583",
+    "tipo": "spell"
+  },
+  "Golpe Enérgico": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4594",
+    "tipo": "spell"
+  },
+  "Perfídia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4595",
+    "tipo": "spell"
+  },
+  "Terror": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4596",
+    "tipo": "spell"
+  },
+  "Invisibilidade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4604",
+    "tipo": "spell"
+  },
+  "Agressão Brutal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4606",
+    "tipo": "spell"
+  },
+  "Passe de Mágica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4607",
+    "tipo": "spell"
+  },
+  "Assassino": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4608",
+    "tipo": "spell"
+  },
+  "Armadilha de Repulsão II": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4609",
+    "tipo": "spell"
+  },
+  "Execução": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6465",
+    "tipo": "spell"
+  },
+  "Pião de Lâminas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4616",
+    "tipo": "spell"
+  },
+  "Ancoragem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4630",
+    "tipo": "spell"
+  },
+  "Liberação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4631",
+    "tipo": "spell"
+  },
+  "Meditação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4632",
+    "tipo": "spell"
+  },
+  "Entusiasmo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4633",
+    "tipo": "spell"
+  },
+  "Prevenção": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4634",
+    "tipo": "spell"
+  },
+  "Interferência": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4642",
+    "tipo": "spell"
+  },
+  "Hora Lada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4645",
+    "tipo": "spell"
+  },
+  "Égide Ardente": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4668",
+    "tipo": "spell"
+  },
+  "Escudo Devastador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4669",
+    "tipo": "spell"
+  },
+  "Terremoto": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5860",
+    "tipo": "spell"
+  },
+  "Surra": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4671",
+    "tipo": "spell"
+  },
+  "Portal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4678",
+    "tipo": "spell"
+  },
+  "Turbilhão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4680",
+    "tipo": "spell"
+  },
+  "Exaltação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4682",
+    "tipo": "spell"
+  },
+  "Brecha Temporária": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4683",
+    "tipo": "spell"
+  },
+  "Êxodo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4684",
+    "tipo": "spell"
+  },
+  "Incandescência": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4685",
+    "tipo": "spell"
+  },
+  "Cilada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4687",
+    "tipo": "spell"
+  },
+  "Efervescência": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4688",
+    "tipo": "spell"
+  },
+  "Intermediário": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4689",
+    "tipo": "spell"
+  },
+  "Resiliência": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4690",
+    "tipo": "spell"
+  },
+  "Wakmeha": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4691",
+    "tipo": "spell"
+  },
+  "Pulsação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4692",
+    "tipo": "spell"
+  },
+  "Dilúvio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4693",
+    "tipo": "spell"
+  },
+  "Cataclismo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4694",
+    "tipo": "spell"
+  },
+  "Conflito": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4695",
+    "tipo": "spell"
+  },
+  "Fluxo Torrencial": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4697",
+    "tipo": "spell"
+  },
+  "Sifão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4698",
+    "tipo": "spell"
+  },
+  "Salva Etérea": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4699",
+    "tipo": "spell"
+  },
+  "Tempestade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4700",
+    "tipo": "spell"
+  },
+  "Lâmina Desenfreada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4701",
+    "tipo": "spell"
+  },
+  "Ressaca": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4720",
+    "tipo": "spell"
+  },
+  "Espinhada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4739",
+    "tipo": "spell"
+  },
+  "Choque Espinhoso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4740",
+    "tipo": "spell"
+  },
+  "Condenação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4756",
+    "tipo": "spell"
+  },
+  "Seivirrim": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4757",
+    "tipo": "spell"
+  },
+  "Gaiola": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4758",
+    "tipo": "spell"
+  },
+  "Flap": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4759",
+    "tipo": "spell"
+  },
+  "Tempurge": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4760",
+    "tipo": "spell"
+  },
+  "Garras Envenenadas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4765",
+    "tipo": "spell"
+  },
+  "Pancada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4787",
+    "tipo": "spell"
+  },
+  "Zurzidela": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4788",
+    "tipo": "spell"
+  },
+  "Espada de Iop": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4789",
+    "tipo": "spell"
+  },
+  "Virtude": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4791",
+    "tipo": "spell"
+  },
+  "Amplificação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4793",
+    "tipo": "spell"
+  },
+  "Duelo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4794",
+    "tipo": "spell"
+  },
+  "Duelista": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4798",
+    "tipo": "spell"
+  },
+  "Rei da Colina": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4799",
+    "tipo": "spell"
+  },
+  "Retirada Balizada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4805",
+    "tipo": "spell"
+  },
+  "Explorador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4806",
+    "tipo": "spell"
+  },
+  "Golpe Incisivo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4808",
+    "tipo": "spell"
+  },
+  "Flecha Fulminante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4820",
+    "tipo": "spell"
+  },
+  "Flecha Flamejante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4821",
+    "tipo": "spell"
+  },
+  "Flecha de Imolação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4822",
+    "tipo": "spell"
+  },
+  "Tiro Nebuloso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4823",
+    "tipo": "spell"
+  },
+  "Tiro da Borda": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4824",
+    "tipo": "spell"
+  },
+  "Tiro de Saverne": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4825",
+    "tipo": "spell"
+  },
+  "Tiro de Desaparecimento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4826",
+    "tipo": "spell"
+  },
+  "Visão Distante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4828",
+    "tipo": "spell"
+  },
+  "Reflexos-Relâmpago": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4829",
+    "tipo": "spell"
+  },
+  "Conflagração": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4831",
+    "tipo": "spell"
+  },
+  "Tiro Calcinante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4832",
+    "tipo": "spell"
+  },
+  "Cauterização": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4833",
+    "tipo": "spell"
+  },
+  "Lâmina Flamejante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4834",
+    "tipo": "spell"
+  },
+  "Combustão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4835",
+    "tipo": "spell"
+  },
+  "Cabeça-quente": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4836",
+    "tipo": "spell"
+  },
+  "Esplendor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7987",
+    "tipo": "spell"
+  },
+  "Lerdeza": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4839",
+    "tipo": "spell"
+  },
+  "Restauração": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4840",
+    "tipo": "spell"
+  },
+  "Contratempo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4841",
+    "tipo": "spell"
+  },
+  "Afluxo Vital": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4842",
+    "tipo": "spell"
+  },
+  "Transferência Vital": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4843",
+    "tipo": "spell"
+  },
+  "Carrapato Regenerativo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4845",
+    "tipo": "spell"
+  },
+  "Avanço": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4849",
+    "tipo": "spell"
+  },
+  "Game Over": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4850",
+    "tipo": "spell"
+  },
+  "Espeto Épico": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4855",
+    "tipo": "spell"
+  },
+  "Tiro de Corvoc": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4857",
+    "tipo": "spell"
+  },
+  "Explosão de Penas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4858",
+    "tipo": "spell"
+  },
+  "Tornado de Penas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7321",
+    "tipo": "spell"
+  },
+  "Aterrissagem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4869",
+    "tipo": "spell"
+  },
+  "Ventos Violentos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4870",
+    "tipo": "spell"
+  },
+  "Vento Emplumado Mecânico": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4884",
+    "tipo": "spell"
+  },
+  "Enxame Sanguinário": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4928",
+    "tipo": "spell"
+  },
+  "Fonte de Sangue": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4929",
+    "tipo": "spell"
+  },
+  "Turbilhão de Penas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4930",
+    "tipo": "spell"
+  },
+  "Gorgolejos Raivosos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4950",
+    "tipo": "spell"
+  },
+  "Sova": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4941",
+    "tipo": "spell"
+  },
+  "Atração Mórbida": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4947",
+    "tipo": "spell"
+  },
+  "Explosão Gargólica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4948",
+    "tipo": "spell"
+  },
+  "Inspiração": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4956",
+    "tipo": "spell"
+  },
+  "Oração Sadida": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_4959",
+    "tipo": "spell"
+  },
+  "Punição": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5032",
+    "tipo": "spell"
+  },
+  "Tempestade Espiritual": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5034",
+    "tipo": "spell"
+  },
+  "Demência": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5035",
+    "tipo": "spell"
+  },
+  "Punho Tatuado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5039",
+    "tipo": "spell"
+  },
+  "Banho de Sangue": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5047",
+    "tipo": "spell"
+  },
+  "Trono de Sangue": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5049",
+    "tipo": "spell"
+  },
+  "Placidez": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5050",
+    "tipo": "spell"
+  },
+  "Sangue Tatuado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5051",
+    "tipo": "spell"
+  },
+  "Pacto de Sangue": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5053",
+    "tipo": "spell"
+  },
+  "Transcendência": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5054",
+    "tipo": "spell"
+  },
+  "Terreno Infectado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5055",
+    "tipo": "spell"
+  },
+  "Murmúrios Selvagens": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5058",
+    "tipo": "spell"
+  },
+  "Posicionamentos Bolseiros": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5059",
+    "tipo": "spell"
+  },
+  "Cupidez": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5071",
+    "tipo": "spell"
+  },
+  "Perforzertanque": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5075",
+    "tipo": "spell"
+  },
+  "Cotação na Bolsa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5076",
+    "tipo": "spell"
+  },
+  "Bravura": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5100",
+    "tipo": "spell"
+  },
+  "Precipitação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5101",
+    "tipo": "spell"
+  },
+  "Aglomeração": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5102",
+    "tipo": "spell"
+  },
+  "Minissalto": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5103",
+    "tipo": "spell"
+  },
+  "Falha Sísmica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5104",
+    "tipo": "spell"
+  },
+  "Retenção": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5124",
+    "tipo": "spell"
+  },
+  "Treta": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5126",
+    "tipo": "spell"
+  },
+  "Hora da Glória": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5130",
+    "tipo": "spell"
+  },
+  "Transitório": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5131",
+    "tipo": "spell"
+  },
+  "Reminiscência": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5132",
+    "tipo": "spell"
+  },
+  "Portal Celeste": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7813",
+    "tipo": "spell"
+  },
+  "Rock": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5145",
+    "tipo": "spell"
+  },
+  "Medicina": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5146",
+    "tipo": "spell"
+  },
+  "Bamburrafa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5148",
+    "tipo": "spell"
+  },
+  "Cianose": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5149",
+    "tipo": "spell"
+  },
+  "Pandemia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5151",
+    "tipo": "spell"
+  },
+  "Barrilhante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5152",
+    "tipo": "spell"
+  },
+  "Armadilha de Repulsão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5182",
+    "tipo": "spell"
+  },
+  "Armadilha de Atração": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5183",
+    "tipo": "spell"
+  },
+  "Armadilha de Teletransporte": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5184",
+    "tipo": "spell"
+  },
+  "Mobilidade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5192",
+    "tipo": "spell"
+  },
+  "Libação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5193",
+    "tipo": "spell"
+  },
+  "Venturas de Wakfu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5194",
+    "tipo": "spell"
+  },
+  "Estilhaçador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5195",
+    "tipo": "spell"
+  },
+  "Raiva Seca do Grambo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5227",
+    "tipo": "spell"
+  },
+  "Absorção de Força Vital": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5229",
+    "tipo": "spell"
+  },
+  "Venenoso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5234",
+    "tipo": "spell"
+  },
+  "Motivação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5237",
+    "tipo": "spell"
+  },
+  "Tarô Divinatório": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5246",
+    "tipo": "spell"
+  },
+  "Impacto Felino": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5249",
+    "tipo": "spell"
+  },
+  "Destino de Ecaflip": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7950",
+    "tipo": "spell"
+  },
+  "Trapaça": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5612",
+    "tipo": "spell"
+  },
+  "Regulador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5344",
+    "tipo": "spell"
+  },
+  "Quadrante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5345",
+    "tipo": "spell"
+  },
+  "Astúcia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5346",
+    "tipo": "spell"
+  },
+  "Presságio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5351",
+    "tipo": "spell"
+  },
+  "Prontidão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5352",
+    "tipo": "spell"
+  },
+  "Tique, Taque": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5353",
+    "tipo": "spell"
+  },
+  "Caça-minas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5355",
+    "tipo": "spell"
+  },
+  "Ladinoboom": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5357",
+    "tipo": "spell"
+  },
+  "Intervalo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5451",
+    "tipo": "spell"
+  },
+  "Todos por Mim": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5453",
+    "tipo": "spell"
+  },
+  "Punção": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5454",
+    "tipo": "spell"
+  },
+  "Natureza Morta": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5455",
+    "tipo": "spell"
+  },
+  "Toelho Voracius": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5459",
+    "tipo": "spell"
+  },
+  "Vampiripsa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5463",
+    "tipo": "spell"
+  },
+  "Tiro de Culto": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5492",
+    "tipo": "spell"
+  },
+  "Abraço do Grambo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5494",
+    "tipo": "spell"
+  },
+  "Araknismo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5499",
+    "tipo": "spell"
+  },
+  "Pedra rolante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5501",
+    "tipo": "spell"
+  },
+  "Ataque terrestre rápido": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5504",
+    "tipo": "spell"
+  },
+  "Carga Instintiva": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5507",
+    "tipo": "spell"
+  },
+  "Nô Kiprokoko": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5520",
+    "tipo": "spell"
+  },
+  "Campos do Lexikoko": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5524",
+    "tipo": "spell"
+  },
+  "Kokosto Biskokoto": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5535",
+    "tipo": "spell"
+  },
+  "Bankoko": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5537",
+    "tipo": "spell"
+  },
+  "Golpe Radikokol": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5538",
+    "tipo": "spell"
+  },
+  "Kanhão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5541",
+    "tipo": "spell"
+  },
+  "Mau": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5544",
+    "tipo": "spell"
+  },
+  "Pinoteio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5547",
+    "tipo": "spell"
+  },
+  "Kanibum": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5550",
+    "tipo": "spell"
+  },
+  "Armadilha de Kanibola": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5552",
+    "tipo": "spell"
+  },
+  "Ressonância": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5561",
+    "tipo": "spell"
+  },
+  "Fluxo de Energia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5562",
+    "tipo": "spell"
+  },
+  "Luz da Alvorada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5563",
+    "tipo": "spell"
+  },
+  "Aguaceiro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5564",
+    "tipo": "spell"
+  },
+  "Vertedouro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5565",
+    "tipo": "spell"
+  },
+  "Vestígio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5566",
+    "tipo": "spell"
+  },
+  "Desmoronamento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5567",
+    "tipo": "spell"
+  },
+  "Entalhe": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5568",
+    "tipo": "spell"
+  },
+  "Falha": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5569",
+    "tipo": "spell"
+  },
+  "Borboletas Diurnas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5570",
+    "tipo": "spell"
+  },
+  "Disco Luminescente": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5571",
+    "tipo": "spell"
+  },
+  "Sombras Dançantes": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5572",
+    "tipo": "spell"
+  },
+  "Coração de Luz": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5573",
+    "tipo": "spell"
+  },
+  "Fogo-Fátuo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5574",
+    "tipo": "spell"
+  },
+  "Fortaleza Solar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5575",
+    "tipo": "spell"
+  },
+  "Muro de Energia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5576",
+    "tipo": "spell"
+  },
+  "Principio Valere": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5577",
+    "tipo": "spell"
+  },
+  "Ciclo Elementar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5578",
+    "tipo": "spell"
+  },
+  "Dínamo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5579",
+    "tipo": "spell"
+  },
+  "Alongamento Elementar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5581",
+    "tipo": "spell"
+  },
+  "Ligação Luminosa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5582",
+    "tipo": "spell"
+  },
+  "Universalidade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5583",
+    "tipo": "spell"
+  },
+  "Salvaguarda Rúnica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5584",
+    "tipo": "spell"
+  },
+  "Plenitude": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5585",
+    "tipo": "spell"
+  },
+  "Profusão Rúnica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5586",
+    "tipo": "spell"
+  },
+  "Absorção Quadramental": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5587",
+    "tipo": "spell"
+  },
+  "Refração Elementar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5588",
+    "tipo": "spell"
+  },
+  "Orbes Brilhantes": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5590",
+    "tipo": "spell"
+  },
+  "Raio Crepuscular": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5591",
+    "tipo": "spell"
+  },
+  "Halo Cintilante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5592",
+    "tipo": "spell"
+  },
+  "Lágrimas Cintilantes": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5593",
+    "tipo": "spell"
+  },
+  "Flecha de Luz": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5594",
+    "tipo": "spell"
+  },
+  "Espada de Luz": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5595",
+    "tipo": "spell"
+  },
+  "Miragem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5596",
+    "tipo": "spell"
+  },
+  "Feixe de Lua": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5597",
+    "tipo": "spell"
+  },
+  "Recolher": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5822",
+    "tipo": "spell"
+  },
+  "Passe Trespassante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5604",
+    "tipo": "spell"
+  },
+  "Golpe de Escudo Poderoso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5605",
+    "tipo": "spell"
+  },
+  "Ativação da Carga de Escudo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5606",
+    "tipo": "spell"
+  },
+  "Atropelamento de cortar o fôlego": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5610",
+    "tipo": "spell"
+  },
+  "Flutuação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5621",
+    "tipo": "spell"
+  },
+  "Domínio das Armas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5622",
+    "tipo": "spell"
+  },
+  "Charme em Massa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5623",
+    "tipo": "spell"
+  },
+  "Sopro Oculto": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5634",
+    "tipo": "spell"
+  },
+  "Descarga Vaporosa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5635",
+    "tipo": "spell"
+  },
+  "Melodia Calmante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5636",
+    "tipo": "spell"
+  },
+  "Splash": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5639",
+    "tipo": "spell"
+  },
+  "Dionapoiabeça": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5644",
+    "tipo": "spell"
+  },
+  "Dionaparte": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5645",
+    "tipo": "spell"
+  },
+  "Lianestesia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5647",
+    "tipo": "spell"
+  },
+  "Toxipiko": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5650",
+    "tipo": "spell"
+  },
+  "Anquilose": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5651",
+    "tipo": "spell"
+  },
+  "Jato Estimado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5653",
+    "tipo": "spell"
+  },
+  "Propagação Urticante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5654",
+    "tipo": "spell"
+  },
+  "Arremesso de Redes": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5656",
+    "tipo": "spell"
+  },
+  "Caça em Grupo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5657",
+    "tipo": "spell"
+  },
+  "Estripação Cruel": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5660",
+    "tipo": "spell"
+  },
+  "Medo Implacável": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5661",
+    "tipo": "spell"
+  },
+  "Doação de Almas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5663",
+    "tipo": "spell"
+  },
+  "Maldição dos Pântanos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5665",
+    "tipo": "spell"
+  },
+  "Torrente Violenta": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5670",
+    "tipo": "spell"
+  },
+  "Cetrificação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5671",
+    "tipo": "spell"
+  },
+  "Kisplash": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5673",
+    "tipo": "spell"
+  },
+  "Localidado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5675",
+    "tipo": "spell"
+  },
+  "Bitoca Selvagem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5676",
+    "tipo": "spell"
+  },
+  "Bicada Selvagem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5677",
+    "tipo": "spell"
+  },
+  "Bigorna": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5690",
+    "tipo": "spell"
+  },
+  "Armadilha Totêmica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5692",
+    "tipo": "spell"
+  },
+  "Martelo Mortal de Moon": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5694",
+    "tipo": "spell"
+  },
+  "Martheulo de Moon": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5695",
+    "tipo": "spell"
+  },
+  "Terra": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5699",
+    "tipo": "spell"
+  },
+  "Martelo de Darkli Moon": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6168",
+    "tipo": "spell"
+  },
+  "Bitoca Estasificada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5732",
+    "tipo": "spell"
+  },
+  "HRAAARGH": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5712",
+    "tipo": "spell"
+  },
+  "GRRROOOOH": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5713",
+    "tipo": "spell"
+  },
+  "Chora Bäldis": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5715",
+    "tipo": "spell"
+  },
+  "Fogo Interior": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5748",
+    "tipo": "spell"
+  },
+  "Passage P3 Foul Moon": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5766",
+    "tipo": "spell"
+  },
+  "Mordida do Papatudo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5767",
+    "tipo": "spell"
+  },
+  "Posição Defensiva": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5824",
+    "tipo": "spell"
+  },
+  "Arpoar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5825",
+    "tipo": "spell"
+  },
+  "Malacofobia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5838",
+    "tipo": "spell"
+  },
+  "Sopro do Dragão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7311",
+    "tipo": "spell"
+  },
+  "Furacão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5859",
+    "tipo": "spell"
+  },
+  "Vulcão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5861",
+    "tipo": "spell"
+  },
+  "Tsunami": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8471",
+    "tipo": "spell"
+  },
+  "Rabo-Chicote": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5877",
+    "tipo": "spell"
+  },
+  "Perseguição Mortal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5891",
+    "tipo": "spell"
+  },
+  "Golpe de Ovo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5913",
+    "tipo": "spell"
+  },
+  "Reabilitação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5915",
+    "tipo": "spell"
+  },
+  "Golpe de Asa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5917",
+    "tipo": "spell"
+  },
+  "N'Ovinho em Folha": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5920",
+    "tipo": "spell"
+  },
+  "Ancinho": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5922",
+    "tipo": "spell"
+  },
+  "Grito do Mexilhão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5966",
+    "tipo": "spell"
+  },
+  "Gastro-rastro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_5968",
+    "tipo": "spell"
+  },
+  "Serra-Serra": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6080",
+    "tipo": "spell"
+  },
+  "Debandada Espinhenta": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6062",
+    "tipo": "spell"
+  },
+  "Coração Sanguíneo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6065",
+    "tipo": "spell"
+  },
+  "Atolamento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6067",
+    "tipo": "spell"
+  },
+  "Golpe Feroz": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6068",
+    "tipo": "spell"
+  },
+  "Espetamento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6078",
+    "tipo": "spell"
+  },
+  "Túnel": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6079",
+    "tipo": "spell"
+  },
+  "Mordida Envenenada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6091",
+    "tipo": "spell"
+  },
+  "Esmagamento Venenoso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6092",
+    "tipo": "spell"
+  },
+  "Garras Perfuradoras": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6103",
+    "tipo": "spell"
+  },
+  "Bola de Fogo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6116",
+    "tipo": "spell"
+  },
+  "Muro de Fogo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6118",
+    "tipo": "spell"
+  },
+  "Melodia Entusiasmante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6130",
+    "tipo": "spell"
+  },
+  "Melodia Suave": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6133",
+    "tipo": "spell"
+  },
+  "Melodia de Apoio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6135",
+    "tipo": "spell"
+  },
+  "Deslumbramento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6137",
+    "tipo": "spell"
+  },
+  "Grande Jogo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6138",
+    "tipo": "spell"
+  },
+  "Patinhas de Ecaflip": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6158",
+    "tipo": "spell"
+  },
+  "S.D.I.": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6159",
+    "tipo": "spell"
+  },
+  "Bússola da Travessia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6160",
+    "tipo": "spell"
+  },
+  "Ocarina Dragontina": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6161",
+    "tipo": "spell"
+  },
+  "Varinha Miúda": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6162",
+    "tipo": "spell"
+  },
+  "Amuleto Luminescente": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6163",
+    "tipo": "spell"
+  },
+  "Cetro Escarnado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6164",
+    "tipo": "spell"
+  },
+  "Ampulheta de Xelor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6165",
+    "tipo": "spell"
+  },
+  "Botas Pula-Pula": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6166",
+    "tipo": "spell"
+  },
+  "Awco de Apwoximação Weal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6167",
+    "tipo": "spell"
+  },
+  "Última Dança": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6169",
+    "tipo": "spell"
+  },
+  "Esquiva de Riktus": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6175",
+    "tipo": "spell"
+  },
+  "Rebaixamento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6256",
+    "tipo": "spell"
+  },
+  "Flagelo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6257",
+    "tipo": "spell"
+  },
+  "Ruptura": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6258",
+    "tipo": "spell"
+  },
+  "Cutilada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6259",
+    "tipo": "spell"
+  },
+  "Motim": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6260",
+    "tipo": "spell"
+  },
+  "Presa Rasteira": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6261",
+    "tipo": "spell"
+  },
+  "Hachura": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6262",
+    "tipo": "spell"
+  },
+  "Quebra-Quebra": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6263",
+    "tipo": "spell"
+  },
+  "Tranco": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6264",
+    "tipo": "spell"
+  },
+  "Molosso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6265",
+    "tipo": "spell"
+  },
+  "Varredura": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6266",
+    "tipo": "spell"
+  },
+  "Contusão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6267",
+    "tipo": "spell"
+  },
+  "Maioral": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6268",
+    "tipo": "spell"
+  },
+  "Quebra-Osso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6269",
+    "tipo": "spell"
+  },
+  "Briga Feia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6270",
+    "tipo": "spell"
+  },
+  "Toca": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6271",
+    "tipo": "spell"
+  },
+  "Arte Canina": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6272",
+    "tipo": "spell"
+  },
+  "Mestre Cão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6273",
+    "tipo": "spell"
+  },
+  "Companheiro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6274",
+    "tipo": "spell"
+  },
+  "Ímpeto": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6275",
+    "tipo": "spell"
+  },
+  "Exaustão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6276",
+    "tipo": "spell"
+  },
+  "Saque": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6277",
+    "tipo": "spell"
+  },
+  "Presa Esperta": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6278",
+    "tipo": "spell"
+  },
+  "Faro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6279",
+    "tipo": "spell"
+  },
+  "Negociação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6280",
+    "tipo": "spell"
+  },
+  "Presa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6283",
+    "tipo": "spell"
+  },
+  "Caçador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6284",
+    "tipo": "spell"
+  },
+  "Perseguição": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6285",
+    "tipo": "spell"
+  },
+  "Awaw": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6286",
+    "tipo": "spell"
+  },
+  "Canino": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6287",
+    "tipo": "spell"
+  },
+  "Lambida": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6291",
+    "tipo": "spell"
+  },
+  "Coceira": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6292",
+    "tipo": "spell"
+  },
+  "Ossinho": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6293",
+    "tipo": "spell"
+  },
+  "Fungada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6294",
+    "tipo": "spell"
+  },
+  "Juros dos Credores": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6326",
+    "tipo": "spell"
+  },
+  "Tutano": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6327",
+    "tipo": "spell"
+  },
+  "Arvraknação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6347",
+    "tipo": "spell"
+  },
+  "Desbalizagem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6349",
+    "tipo": "spell"
+  },
+  "Arvragalho": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6352",
+    "tipo": "spell"
+  },
+  "Aturdido": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6355",
+    "tipo": "spell"
+  },
+  "Coração de Nantamorto": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6356",
+    "tipo": "spell"
+  },
+  "Esmeraldim Splash": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6357",
+    "tipo": "spell"
+  },
+  "Fortaleza": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6359",
+    "tipo": "spell"
+  },
+  "Desdobramento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6360",
+    "tipo": "spell"
+  },
+  "Sopro Petrificador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6381",
+    "tipo": "spell"
+  },
+  "Golpe de Clava": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6383",
+    "tipo": "spell"
+  },
+  "Golpe de Raio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6386",
+    "tipo": "spell"
+  },
+  "Glória aos Nantamortos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6387",
+    "tipo": "spell"
+  },
+  "Avascularidade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6389",
+    "tipo": "spell"
+  },
+  "Eclipse": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6400",
+    "tipo": "spell"
+  },
+  "Golpe de Espada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6403",
+    "tipo": "spell"
+  },
+  "Bomba Ofuscante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6464",
+    "tipo": "spell"
+  },
+  "Bomba Paralisante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6470",
+    "tipo": "spell"
+  },
+  "Gancho": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6475",
+    "tipo": "spell"
+  },
+  "Bomba Asfixiante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6476",
+    "tipo": "spell"
+  },
+  "Bugigangas Evoluídas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6480",
+    "tipo": "spell"
+  },
+  "Especialista em Explosivos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6482",
+    "tipo": "spell"
+  },
+  "Mira Telescópica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6485",
+    "tipo": "spell"
+  },
+  "Dinamite": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6493",
+    "tipo": "spell"
+  },
+  "Sobrecarga": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6520",
+    "tipo": "spell"
+  },
+  "Bônus de Velocidade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6538",
+    "tipo": "spell"
+  },
+  "Sopro Ardente": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6580",
+    "tipo": "spell"
+  },
+  "Desmembramento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6583",
+    "tipo": "spell"
+  },
+  "Perfurações Capilares": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6585",
+    "tipo": "spell"
+  },
+  "Fissura Dimensional": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6588",
+    "tipo": "spell"
+  },
+  "Arremesso de Areia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6611",
+    "tipo": "spell"
+  },
+  "Ofuscante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6612",
+    "tipo": "spell"
+  },
+  "Esterco": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6613",
+    "tipo": "spell"
+  },
+  "Pedra Rolante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6681",
+    "tipo": "spell"
+  },
+  "Tumba Lacatumba": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6690",
+    "tipo": "spell"
+  },
+  "Tumba Lança": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6691",
+    "tipo": "spell"
+  },
+  "Lâmina Expediadora": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6692",
+    "tipo": "spell"
+  },
+  "Desfazer": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6744",
+    "tipo": "spell"
+  },
+  "Estalabalu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6745",
+    "tipo": "spell"
+  },
+  "Estalassurra": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6746",
+    "tipo": "spell"
+  },
+  "Latido de Estalagmove": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6751",
+    "tipo": "spell"
+  },
+  "Pikopiko": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6754",
+    "tipo": "spell"
+  },
+  "Bulbabalo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6756",
+    "tipo": "spell"
+  },
+  "Rufar de Tambores": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6769",
+    "tipo": "spell"
+  },
+  "Relâmpago Ancestral": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6774",
+    "tipo": "spell"
+  },
+  "Pistoleite de Bambu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6841",
+    "tipo": "spell"
+  },
+  "Kilorfisomem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6855",
+    "tipo": "spell"
+  },
+  "Perseguidor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6856",
+    "tipo": "spell"
+  },
+  "Strigibum": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6871",
+    "tipo": "spell"
+  },
+  "Lança-Castanha": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6876",
+    "tipo": "spell"
+  },
+  "Ameaça": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6892",
+    "tipo": "spell"
+  },
+  "Golpe de Arquifrent": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6897",
+    "tipo": "spell"
+  },
+  "Transformação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6898",
+    "tipo": "spell"
+  },
+  "Aguataque": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6899",
+    "tipo": "spell"
+  },
+  "Fogo Ardente": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6902",
+    "tipo": "spell"
+  },
+  "Cospe-Fogo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6903",
+    "tipo": "spell"
+  },
+  "Calcinação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6904",
+    "tipo": "spell"
+  },
+  "Flambado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6905",
+    "tipo": "spell"
+  },
+  "Sabotagem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6906",
+    "tipo": "spell"
+  },
+  "Corrente": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6907",
+    "tipo": "spell"
+  },
+  "Evaporação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6908",
+    "tipo": "spell"
+  },
+  "Espuma": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6909",
+    "tipo": "spell"
+  },
+  "Pirataria": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6910",
+    "tipo": "spell"
+  },
+  "Dissolução": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6911",
+    "tipo": "spell"
+  },
+  "Steamarreta": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6912",
+    "tipo": "spell"
+  },
+  "Espezinhamento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6913",
+    "tipo": "spell"
+  },
+  "Bombardeio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6914",
+    "tipo": "spell"
+  },
+  "Martelo Ímã": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6915",
+    "tipo": "spell"
+  },
+  "Blindagem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6917",
+    "tipo": "spell"
+  },
+  "Sobretensão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6918",
+    "tipo": "spell"
+  },
+  "Maquinário": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6919",
+    "tipo": "spell"
+  },
+  "Transição": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6921",
+    "tipo": "spell"
+  },
+  "Fluxo de Stasis": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6922",
+    "tipo": "spell"
+  },
+  "Moderador de Energia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6925",
+    "tipo": "spell"
+  },
+  "Tecnologia de Transportes": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6930",
+    "tipo": "spell"
+  },
+  "Assistência Telúrica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6931",
+    "tipo": "spell"
+  },
+  "Paciência": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6933",
+    "tipo": "spell"
+  },
+  "Proteção Estasificada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6939",
+    "tipo": "spell"
+  },
+  "Onda": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6973",
+    "tipo": "spell"
+  },
+  "Tormenta": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6975",
+    "tipo": "spell"
+  },
+  "Bastião": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6979",
+    "tipo": "spell"
+  },
+  "Linha": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6989",
+    "tipo": "spell"
+  },
+  "Pele Rochosa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6997",
+    "tipo": "spell"
+  },
+  "Olho por Olho": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6998",
+    "tipo": "spell"
+  },
+  "Glifos Persistentes": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_6999",
+    "tipo": "spell"
+  },
+  "Pastor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7000",
+    "tipo": "spell"
+  },
+  "Escudos Elementares": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7002",
+    "tipo": "spell"
+  },
+  "Compreensão do Wakfu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7004",
+    "tipo": "spell"
+  },
+  "Protetor do Rebanho": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7005",
+    "tipo": "spell"
+  },
+  "Jato de Areia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7011",
+    "tipo": "spell"
+  },
+  "Golpe de Cervofante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7012",
+    "tipo": "spell"
+  },
+  "Tromba Pegajosa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7013",
+    "tipo": "spell"
+  },
+  "Espinho Torvo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7014",
+    "tipo": "spell"
+  },
+  "Empurrassassímio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7015",
+    "tipo": "spell"
+  },
+  "Ataque Brutal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7016",
+    "tipo": "spell"
+  },
+  "Reverso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7018",
+    "tipo": "spell"
+  },
+  "Golpe de Presas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7019",
+    "tipo": "spell"
+  },
+  "Tempestade de Areia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7312",
+    "tipo": "spell"
+  },
+  "Tatormento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7021",
+    "tipo": "spell"
+  },
+  "Carabatido": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7022",
+    "tipo": "spell"
+  },
+  "Caraquítico": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7023",
+    "tipo": "spell"
+  },
+  "Discorpisoteio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7024",
+    "tipo": "spell"
+  },
+  "Jato de Lava": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7025",
+    "tipo": "spell"
+  },
+  "Terreno de Entendimento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7053",
+    "tipo": "spell"
+  },
+  "Fertilizante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7054",
+    "tipo": "spell"
+  },
+  "Gravitonelada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7061",
+    "tipo": "spell"
+  },
+  "Barril": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7063",
+    "tipo": "spell"
+  },
+  "Kaboom": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7064",
+    "tipo": "spell"
+  },
+  "Explobomba": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7065",
+    "tipo": "spell"
+  },
+  "Chuticote": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7066",
+    "tipo": "spell"
+  },
+  "Neurose": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7069",
+    "tipo": "spell"
+  },
+  "Sinal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7071",
+    "tipo": "spell"
+  },
+  "Sarabanda": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7075",
+    "tipo": "spell"
+  },
+  "Máscara de Psicopata": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7081",
+    "tipo": "spell"
+  },
+  "Máscara de Covarde": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7082",
+    "tipo": "spell"
+  },
+  "Máscara de Classe": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7083",
+    "tipo": "spell"
+  },
+  "Entrechocamento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7084",
+    "tipo": "spell"
+  },
+  "Dança Motivadora": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7085",
+    "tipo": "spell"
+  },
+  "Dança Macabra": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7086",
+    "tipo": "spell"
+  },
+  "Acrobacia": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7087",
+    "tipo": "spell"
+  },
+  "Aura de Brutalidade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7088",
+    "tipo": "spell"
+  },
+  "Bombas Elementares": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7090",
+    "tipo": "spell"
+  },
+  "Sorte Grande": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7092",
+    "tipo": "spell"
+  },
+  "Jogo de Cintura": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7093",
+    "tipo": "spell"
+  },
+  "Empurrões Violentos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7095",
+    "tipo": "spell"
+  },
+  "Arte da Vingança": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7096",
+    "tipo": "spell"
+  },
+  "Máscara de Vida": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7097",
+    "tipo": "spell"
+  },
+  "Armadura Única": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7099",
+    "tipo": "spell"
+  },
+  "Colisões de Suporte": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7103",
+    "tipo": "spell"
+  },
+  "Erosão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7104",
+    "tipo": "spell"
+  },
+  "Cambalhota": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7105",
+    "tipo": "spell"
+  },
+  "Colisões Regenerativas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7106",
+    "tipo": "spell"
+  },
+  "Espelhos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7107",
+    "tipo": "spell"
+  },
+  "Arte da Fuga": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7111",
+    "tipo": "spell"
+  },
+  "Empurrões de Entrave": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7113",
+    "tipo": "spell"
+  },
+  "Ócio Vingativo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7131",
+    "tipo": "spell"
+  },
+  "Saideira": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7132",
+    "tipo": "spell"
+  },
+  "Pingwardente": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7133",
+    "tipo": "spell"
+  },
+  "Anti-horário": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7184",
+    "tipo": "spell"
+  },
+  "Déjà Vu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7185",
+    "tipo": "spell"
+  },
+  "Conhecimento do Passado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7186",
+    "tipo": "spell"
+  },
+  "Presságios Violentos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7187",
+    "tipo": "spell"
+  },
+  "Dimensão Sombria": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7188",
+    "tipo": "spell"
+  },
+  "Desaceleração do Tempo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7189",
+    "tipo": "spell"
+  },
+  "Remanência": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7190",
+    "tipo": "spell"
+  },
+  "Mecanismos Especializados": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7191",
+    "tipo": "spell"
+  },
+  "Permutação Momentânea": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7192",
+    "tipo": "spell"
+  },
+  "Mago de Combate": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7193",
+    "tipo": "spell"
+  },
+  "Murchidão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7195",
+    "tipo": "spell"
+  },
+  "Coalizão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7199",
+    "tipo": "spell"
+  },
+  "Barreira": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7200",
+    "tipo": "spell"
+  },
+  "Portalidade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7206",
+    "tipo": "spell"
+  },
+  "Escudo do Fim": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7207",
+    "tipo": "spell"
+  },
+  "Espada do Início": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7208",
+    "tipo": "spell"
+  },
+  "Coagulação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7211",
+    "tipo": "spell"
+  },
+  "Transfusão Sanguínea": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7212",
+    "tipo": "spell"
+  },
+  "Circulação Sanguínea": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7213",
+    "tipo": "spell"
+  },
+  "Jogo Perigoso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7214",
+    "tipo": "spell"
+  },
+  "Visão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7215",
+    "tipo": "spell"
+  },
+  "Armadura Ardente": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7216",
+    "tipo": "spell"
+  },
+  "Coração de Sacrier": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7218",
+    "tipo": "spell"
+  },
+  "Enjoo de Movimento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7219",
+    "tipo": "spell"
+  },
+  "Imolação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7224",
+    "tipo": "spell"
+  },
+  "Jogar de Novo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7227",
+    "tipo": "spell"
+  },
+  "Estrondo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7819",
+    "tipo": "spell"
+  },
+  "Confusão Mortal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7289",
+    "tipo": "spell"
+  },
+  "Voo Final": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7290",
+    "tipo": "spell"
+  },
+  "Laceração": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7291",
+    "tipo": "spell"
+  },
+  "Pacto de Demolição": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7292",
+    "tipo": "spell"
+  },
+  "Pacto de Interrupção": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7293",
+    "tipo": "spell"
+  },
+  "Pacto Incendiário": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7294",
+    "tipo": "spell"
+  },
+  "Corvo Incendiário": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7307",
+    "tipo": "spell"
+  },
+  "Chicote Flamejante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7308",
+    "tipo": "spell"
+  },
+  "Tornado de Chamas": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7309",
+    "tipo": "spell"
+  },
+  "Atiçamento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7310",
+    "tipo": "spell"
+  },
+  "Gravidade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7313",
+    "tipo": "spell"
+  },
+  "Empalamento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7314",
+    "tipo": "spell"
+  },
+  "Rondada": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7315",
+    "tipo": "spell"
+  },
+  "Golpe do Smagador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7316",
+    "tipo": "spell"
+  },
+  "Chicote": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7317",
+    "tipo": "spell"
+  },
+  "Depenagem": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7318",
+    "tipo": "spell"
+  },
+  "Transferência": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7319",
+    "tipo": "spell"
+  },
+  "Sopro Repulsivo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7320",
+    "tipo": "spell"
+  },
+  "Picada Motivante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7323",
+    "tipo": "spell"
+  },
+  "Velocidade": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7324",
+    "tipo": "spell"
+  },
+  "Grito Enfraquecedor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7325",
+    "tipo": "spell"
+  },
+  "Transmissor": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7326",
+    "tipo": "spell"
+  },
+  "Elo Animal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7327",
+    "tipo": "spell"
+  },
+  "Fúria do Milobo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7328",
+    "tipo": "spell"
+  },
+  "Dádiva Animal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7329",
+    "tipo": "spell"
+  },
+  "Visão do Corvoc": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7330",
+    "tipo": "spell"
+  },
+  "Guerreiro Invocador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7331",
+    "tipo": "spell"
+  },
+  "Invocador Solitário": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7332",
+    "tipo": "spell"
+  },
+  "Transcendência Dragontina": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7333",
+    "tipo": "spell"
+  },
+  "Espírito da Fênix": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7334",
+    "tipo": "spell"
+  },
+  "Força de Tauro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7335",
+    "tipo": "spell"
+  },
+  "Sinergia Animal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7336",
+    "tipo": "spell"
+  },
+  "Simbiose": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7337",
+    "tipo": "spell"
+  },
+  "Potência Dragontina": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7338",
+    "tipo": "spell"
+  },
+  "Estrela do Sul": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7339",
+    "tipo": "spell"
+  },
+  "Sacrifício Animal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7340",
+    "tipo": "spell"
+  },
+  "Estrela do Leste": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7341",
+    "tipo": "spell"
+  },
+  "Devoção Animal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7342",
+    "tipo": "spell"
+  },
+  "Arte do Adestramento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7343",
+    "tipo": "spell"
+  },
+  "Partilha Animal": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7344",
+    "tipo": "spell"
+  },
+  "Mordida de Paparog": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7514",
+    "tipo": "spell"
+  },
+  "Meteorito": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7516",
+    "tipo": "spell"
+  },
+  "Caçada Aberta": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7554",
+    "tipo": "spell"
+  },
+  "Rastreador Canino": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7558",
+    "tipo": "spell"
+  },
+  "Caninosso": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7596",
+    "tipo": "spell"
+  },
+  "Olho de Toupeira": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7753",
+    "tipo": "spell"
+  },
+  "Visio Imperum": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7754",
+    "tipo": "spell"
+  },
+  "Sobrecarga Rúnica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7755",
+    "tipo": "spell"
+  },
+  "Distorção": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7794",
+    "tipo": "spell"
+  },
+  "Flecha Luminosa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7807",
+    "tipo": "spell"
+  },
+  "Runificação": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7809",
+    "tipo": "spell"
+  },
+  "Domínios Cíclicos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7817",
+    "tipo": "spell"
+  },
+  "O Petisco": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7938",
+    "tipo": "spell"
+  },
+  "O Deus Kilorf": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7939",
+    "tipo": "spell"
+  },
+  "Os Bebelinos de Ecaflip": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7940",
+    "tipo": "spell"
+  },
+  "O Eremita Peludo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7941",
+    "tipo": "spell"
+  },
+  "A Lua Peluda": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7942",
+    "tipo": "spell"
+  },
+  "Os Dados Caprichosos": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7943",
+    "tipo": "spell"
+  },
+  "Miaw Negro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7944",
+    "tipo": "spell"
+  },
+  "Roda da Fortuna": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7945",
+    "tipo": "spell"
+  },
+  "O Miawrtírio": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7946",
+    "tipo": "spell"
+  },
+  "Deus Ecaflip": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7947",
+    "tipo": "spell"
+  },
+  "Transposição": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7975",
+    "tipo": "spell"
+  },
+  "Antinatural": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7977",
+    "tipo": "spell"
+  },
+  "Toelho": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7978",
+    "tipo": "spell"
+  },
+  "Repulsão": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7979",
+    "tipo": "spell"
+  },
+  "Fonte Salvadora": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_7985",
+    "tipo": "spell"
+  },
+  "O Universo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8000",
+    "tipo": "spell"
+  },
+  "Awwemesso de Pedwa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8040",
+    "tipo": "spell"
+  },
+  "Cenouwa Cwocante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8041",
+    "tipo": "spell"
+  },
+  "Atiwa-Cenouwa": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8047",
+    "tipo": "spell"
+  },
+  "Força da Natureza": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8139",
+    "tipo": "spell"
+  },
+  "Tumulto": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8187",
+    "tipo": "spell"
+  },
+  "Estilhaçar": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8465",
+    "tipo": "spell"
+  },
+  "Atração de Esporo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8190",
+    "tipo": "spell"
+  },
+  "Enfraquecimento Necrômico": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8192",
+    "tipo": "spell"
+  },
+  "Mordida Necrômica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8193",
+    "tipo": "spell"
+  },
+  "Tiro Necrômico": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8194",
+    "tipo": "spell"
+  },
+  "Atração Necrômica": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8195",
+    "tipo": "spell"
+  },
+  "Flecha de Fogo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8237",
+    "tipo": "spell"
+  },
+  "Avareza": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8240",
+    "tipo": "spell"
+  },
+  "Escavação de Diamante": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8257",
+    "tipo": "spell"
+  },
+  "Escavação de Ouro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8258",
+    "tipo": "spell"
+  },
+  "Escavação de Safira": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8259",
+    "tipo": "spell"
+  },
+  "Fogo Sagrado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8337",
+    "tipo": "spell"
+  },
+  "Escudo de Wakfu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8338",
+    "tipo": "spell"
+  },
+  "Ventania": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8402",
+    "tipo": "spell"
+  },
+  "Uppercut": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8403",
+    "tipo": "spell"
+  },
+  "Inelutável": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8439",
+    "tipo": "spell"
+  },
+  "Amuleto Feca": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8451",
+    "tipo": "spell"
+  },
+  "Bloqueador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8452",
+    "tipo": "spell"
+  },
+  "Retardador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8453",
+    "tipo": "spell"
+  },
+  "Temporizador": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8454",
+    "tipo": "spell"
+  },
+  "Seixo": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8455",
+    "tipo": "spell"
+  },
+  "Chave Diboka": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8456",
+    "tipo": "spell"
+  },
+  "Espada Shushu": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8457",
+    "tipo": "spell"
+  },
+  "Pincel Savanastral": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8458",
+    "tipo": "spell"
+  },
+  "Talismã Savanastral": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8459",
+    "tipo": "spell"
+  },
+  "Talismã do Clã de Bworkana": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8461",
+    "tipo": "spell"
+  },
+  "Sopro": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8466",
+    "tipo": "spell"
+  },
+  "Flamejamento": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8467",
+    "tipo": "spell"
+  },
+  "Regeneração": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8469",
+    "tipo": "spell"
+  },
+  "Choque Telúrico": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8470",
+    "tipo": "spell"
+  },
+  "Auspício": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8472",
+    "tipo": "spell"
+  },
+  "Luz do Neo-Raid": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8473",
+    "tipo": "spell"
+  },
+  "Espírito Mascarado": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8559",
+    "tipo": "spell"
+  },
+  "Dofus Esmeralda": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8560",
+    "tipo": "spell"
+  },
+  "Dofus Ocre": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8561",
+    "tipo": "spell"
+  },
+  "Atração": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8578",
+    "tipo": "spell"
+  },
+  "Vingança": {
+    "classe": "Desconhecida",
+    "gfxId": "spell_8587",
+    "tipo": "spell"
+  },
+  "Hálito": {
+    "classe": "Desconhecida",
+    "gfxId": "state_45",
+    "tipo": "state"
+  },
+  "Pulgas": {
+    "classe": "Desconhecida",
+    "gfxId": "state_301",
+    "tipo": "state"
+  },
+  "Totem de Vida": {
+    "classe": "Desconhecida",
+    "gfxId": "state_306",
+    "tipo": "state"
+  },
+  "Estabilização": {
+    "classe": "Desconhecida",
+    "gfxId": "state_409",
+    "tipo": "state"
+  },
+  "Geleira Cornuda": {
+    "classe": "Desconhecida",
+    "gfxId": "state_477",
+    "tipo": "state"
+  },
+  "Estase": {
+    "classe": "Desconhecida",
+    "gfxId": "state_494",
+    "tipo": "state"
+  },
+  "Cordas": {
+    "classe": "Desconhecida",
+    "gfxId": "state_501",
+    "tipo": "state"
+  },
+  "Barril de Orvalus": {
+    "classe": "Desconhecida",
+    "gfxId": "state_505",
+    "tipo": "state"
+  },
+  "Provocação": {
+    "classe": "Desconhecida",
+    "gfxId": "state_508",
+    "tipo": "state"
+  },
+  "Vapor Sulfâmico": {
+    "classe": "Desconhecida",
+    "gfxId": "state_509",
+    "tipo": "state"
+  },
+  "Coreografia": {
+    "classe": "Desconhecida",
+    "gfxId": "state_513",
+    "tipo": "state"
+  },
+  "Peroloza de Framboesa": {
+    "classe": "Desconhecida",
+    "gfxId": "state_517",
+    "tipo": "state"
+  },
+  "Peroloza de Menta": {
+    "classe": "Desconhecida",
+    "gfxId": "state_518",
+    "tipo": "state"
+  },
+  "Peroloza de Morango": {
+    "classe": "Desconhecida",
+    "gfxId": "state_519",
+    "tipo": "state"
+  },
+  "Peroloza de Limão": {
+    "classe": "Desconhecida",
+    "gfxId": "state_520",
+    "tipo": "state"
+  },
+  "Nuvem de Gás": {
+    "classe": "Desconhecida",
+    "gfxId": "state_521",
+    "tipo": "state"
+  },
+  "Estatueta": {
+    "classe": "Desconhecida",
+    "gfxId": "state_522",
+    "tipo": "state"
+  },
+  "Zona de chegada dos Papatudos": {
+    "classe": "Desconhecida",
+    "gfxId": "state_523",
+    "tipo": "state"
+  },
+  "Bilbyalgas": {
+    "classe": "Desconhecida",
+    "gfxId": "state_525",
+    "tipo": "state"
+  },
+  "Célula Verde": {
+    "classe": "Desconhecida",
+    "gfxId": "state_529",
+    "tipo": "state"
+  },
+  "Invasão de Gelatina": {
+    "classe": "Desconhecida",
+    "gfxId": "state_542",
+    "tipo": "state"
+  },
+  "Gota de Gelatina": {
+    "classe": "Desconhecida",
+    "gfxId": "state_562",
+    "tipo": "state"
+  },
+  "Invocação de Django": {
+    "classe": "Desconhecida",
+    "gfxId": "state_565",
+    "tipo": "state"
+  },
+  "Bile pútwida": {
+    "classe": "Desconhecida",
+    "gfxId": "state_567",
+    "tipo": "state"
+  },
+  "Torção Temporal": {
+    "classe": "Desconhecida",
+    "gfxId": "state_574",
+    "tipo": "state"
+  },
+  "Vilania": {
+    "classe": "Desconhecida",
+    "gfxId": "state_581",
+    "tipo": "state"
+  },
+  "Sem Covaldes!": {
+    "classe": "Desconhecida",
+    "gfxId": "state_586",
+    "tipo": "state"
+  },
+  "Cenouwa": {
+    "classe": "Desconhecida",
+    "gfxId": "state_587",
+    "tipo": "state"
+  },
+  "Invocação de Le": {
+    "classe": "Desconhecida",
+    "gfxId": "state_593",
+    "tipo": "state"
+  },
+  "Jutsu da Cura": {
+    "classe": "Desconhecida",
+    "gfxId": "state_595",
+    "tipo": "state"
+  },
+  "Cenouwas podwe": {
+    "classe": "Desconhecida",
+    "gfxId": "state_596",
+    "tipo": "state"
+  },
+  "Espírito de Laposa": {
+    "classe": "Desconhecida",
+    "gfxId": "state_597",
+    "tipo": "state"
+  },
+  "Gêiser": {
+    "classe": "Desconhecida",
+    "gfxId": "state_599",
+    "tipo": "state"
+  },
+  "Artefato Azul": {
+    "classe": "Desconhecida",
+    "gfxId": "state_614",
+    "tipo": "state"
+  },
+  "Artefato Verde": {
+    "classe": "Desconhecida",
+    "gfxId": "state_616",
+    "tipo": "state"
+  },
+  "Artefato Vermelho": {
+    "classe": "Desconhecida",
+    "gfxId": "state_617",
+    "tipo": "state"
+  },
+  "Artefato Amarelo": {
+    "classe": "Desconhecida",
+    "gfxId": "state_618",
+    "tipo": "state"
+  },
+  "Pestilência de Bwork": {
+    "classe": "Desconhecida",
+    "gfxId": "state_619",
+    "tipo": "state"
+  },
+  "Totem de Transformação": {
+    "classe": "Desconhecida",
+    "gfxId": "state_623",
+    "tipo": "state"
+  },
+  "Arqueologia Improvisada": {
+    "classe": "Desconhecida",
+    "gfxId": "state_624",
+    "tipo": "state"
+  },
+  "Zona de testes vermelha": {
+    "classe": "Desconhecida",
+    "gfxId": "state_625",
+    "tipo": "state"
+  },
+  "Zona de testes azul": {
+    "classe": "Desconhecida",
+    "gfxId": "state_626",
+    "tipo": "state"
+  },
+  "Totem demoníaco": {
+    "classe": "Desconhecida",
+    "gfxId": "state_628",
+    "tipo": "state"
+  },
+  "Invocação do Bwork Assustado": {
+    "classe": "Desconhecida",
+    "gfxId": "state_629",
+    "tipo": "state"
+  },
+  "Barril de Cerveja Bwork: Destrua para forçar o Bwork a beber": {
+    "classe": "Desconhecida",
+    "gfxId": "state_630",
+    "tipo": "state"
+  },
+  "Saída do Templo": {
+    "classe": "Desconhecida",
+    "gfxId": "state_632",
+    "tipo": "state"
+  },
+  "Barril de Cerveja Bwork: Destrua para forçar os Bworks a beberem": {
+    "classe": "Desconhecida",
+    "gfxId": "state_633",
+    "tipo": "state"
+  },
+  "Esmagamento": {
+    "classe": "Desconhecida",
+    "gfxId": "state_634",
+    "tipo": "state"
+  },
+  "Portal do Encantamento": {
+    "classe": "Desconhecida",
+    "gfxId": "state_636",
+    "tipo": "state"
+  },
+  "Pintura de Grinch": {
+    "classe": "Desconhecida",
+    "gfxId": "state_638",
+    "tipo": "state"
+  },
+  "Muco mortal": {
+    "classe": "Desconhecida",
+    "gfxId": "state_660",
+    "tipo": "state"
+  },
+  "Vitória": {
+    "classe": "Desconhecida",
+    "gfxId": "state_661",
+    "tipo": "state"
+  },
+  "Aura de Paparog": {
+    "classe": "Desconhecida",
+    "gfxId": "state_669",
+    "tipo": "state"
+  },
+  "Espórulos explosivos": {
+    "classe": "Desconhecida",
+    "gfxId": "state_673",
+    "tipo": "state"
+  },
+  "Espórulo de fervor": {
+    "classe": "Desconhecida",
+    "gfxId": "state_674",
+    "tipo": "state"
+  },
+  "Tempestade de areia": {
+    "classe": "Desconhecida",
+    "gfxId": "state_676",
+    "tipo": "state"
+  },
+  "Veneno Fohrt": {
+    "classe": "Desconhecida",
+    "gfxId": "state_677",
+    "tipo": "state"
+  },
+  "Cristombra": {
+    "classe": "Desconhecida",
+    "gfxId": "state_679",
+    "tipo": "state"
+  },
+  "Deslizamento mortal": {
+    "classe": "Desconhecida",
+    "gfxId": "state_680",
+    "tipo": "state"
+  },
+  "Flexling": {
+    "classe": "Desconhecida",
+    "gfxId": "state_682",
+    "tipo": "state"
+  },
+  "Buraco de minhoca": {
+    "classe": "Desconhecida",
+    "gfxId": "state_683",
+    "tipo": "state"
+  },
+  "Corrente de Rosa": {
+    "classe": "Desconhecida",
+    "gfxId": "state_693",
+    "tipo": "state"
+  },
+  "Osso de Bulldaga": {
+    "classe": "Desconhecida",
+    "gfxId": "state_695",
+    "tipo": "state"
+  },
+  "Muro de ossos": {
+    "classe": "Desconhecida",
+    "gfxId": "state_696",
+    "tipo": "state"
+  },
+  "Boticário Macabrasivo": {
+    "classe": "Desconhecida",
+    "gfxId": "state_697",
+    "tipo": "state"
+  },
+  "Item muito precioso": {
+    "classe": "Desconhecida",
+    "gfxId": "state_727",
+    "tipo": "state"
+  },
+  "Item caríssimo": {
+    "classe": "Desconhecida",
+    "gfxId": "state_728",
+    "tipo": "state"
+  },
+  "Torre de detecção": {
+    "classe": "Desconhecida",
+    "gfxId": "state_746",
+    "tipo": "state"
+  },
+  "Ativação de Torre": {
+    "classe": "Desconhecida",
+    "gfxId": "state_749",
+    "tipo": "state"
+  },
+  "Torre de defesa": {
+    "classe": "Desconhecida",
+    "gfxId": "state_757",
+    "tipo": "state"
+  },
+  "Glifo Diamante": {
+    "classe": "Desconhecida",
+    "gfxId": "state_758",
+    "tipo": "state"
+  },
+  "Glifo Esmeralda": {
+    "classe": "Desconhecida",
+    "gfxId": "state_760",
+    "tipo": "state"
+  },
+  "Glifo Rubi": {
+    "classe": "Desconhecida",
+    "gfxId": "state_761",
+    "tipo": "state"
+  },
+  "Chave-agulha": {
+    "classe": "Desconhecida",
+    "gfxId": "state_763",
+    "tipo": "state"
+  },
+  "Barril de Pimentas": {
+    "classe": "Desconhecida",
+    "gfxId": "state_771",
+    "tipo": "state"
+  },
+  "Forno": {
+    "classe": "Desconhecida",
+    "gfxId": "state_772",
+    "tipo": "state"
+  },
+  "Branco": {
+    "classe": "Desconhecida",
+    "gfxId": "state_776",
+    "tipo": "state"
+  },
+  "Preto": {
+    "classe": "Desconhecida",
+    "gfxId": "state_777",
+    "tipo": "state"
+  },
+  "Armas de cano": {
+    "classe": "Desconhecida",
+    "gfxId": "state_789",
+    "tipo": "state"
+  },
+  "Armadilha": {
+    "classe": "Desconhecida",
+    "gfxId": "state_790",
+    "tipo": "state"
+  },
+  "Barragem": {
+    "classe": "Desconhecida",
+    "gfxId": "state_796",
+    "tipo": "state"
+  },
+  "Rollback": {
+    "classe": "Desconhecida",
+    "gfxId": "state_807",
+    "tipo": "state"
+  },
+  "Zona": {
+    "classe": "Desconhecida",
+    "gfxId": "state_814",
+    "tipo": "state"
+  },
+  "Rastro de Wakfu": {
+    "classe": "Desconhecida",
+    "gfxId": "state_826",
+    "tipo": "state"
+  },
+  "Orbe temporal": {
+    "classe": "Desconhecida",
+    "gfxId": "state_840",
+    "tipo": "state"
+  },
+  "Ativação de luzes": {
+    "classe": "Desconhecida",
+    "gfxId": "state_841",
+    "tipo": "state"
+  },
+  "Luzes": {
+    "classe": "Desconhecida",
+    "gfxId": "state_842",
+    "tipo": "state"
+  },
+  "Morto": {
+    "classe": "Desconhecida",
+    "gfxId": "state_844",
+    "tipo": "state"
+  },
+  "Hora": {
+    "classe": "Desconhecida",
+    "gfxId": "state_846",
+    "tipo": "state"
+  },
+  "Glifo de descarga": {
+    "classe": "Desconhecida",
+    "gfxId": "state_847",
+    "tipo": "state"
+  },
+  "Quebra-água": {
+    "classe": "Desconhecida",
+    "gfxId": "state_852",
+    "tipo": "state"
+  },
+  "Declínio": {
+    "classe": "Desconhecida",
+    "gfxId": "state_879",
+    "tipo": "state"
+  },
+  "Carregamento": {
+    "classe": "Desconhecida",
+    "gfxId": "state_884",
+    "tipo": "state"
+  },
+  "Reboque de carregamento": {
+    "classe": "Desconhecida",
+    "gfxId": "state_885",
+    "tipo": "state"
+  },
+  "Ativação de luz": {
+    "classe": "Desconhecida",
+    "gfxId": "state_887",
+    "tipo": "state"
+  },
+  "Estandarte": {
+    "classe": "Desconhecida",
+    "gfxId": "state_888",
+    "tipo": "state"
+  },
+  "Aura de Bravura": {
+    "classe": "Desconhecida",
+    "gfxId": "state_889",
+    "tipo": "state"
+  },
+  "Baliza": {
+    "classe": "Desconhecida",
+    "gfxId": "state_900",
+    "tipo": "state"
+  },
+  "Barril Explosivo": {
+    "classe": "Desconhecida",
+    "gfxId": "state_903",
+    "tipo": "state"
+  },
+  "Armadilha do Corvo": {
+    "classe": "Desconhecida",
+    "gfxId": "state_913",
+    "tipo": "state"
+  },
+  "Mapa de Armadilhas": {
+    "classe": "Desconhecida",
+    "gfxId": "state_914",
+    "tipo": "state"
+  },
+  "Tornado de Cartas": {
+    "classe": "Desconhecida",
+    "gfxId": "state_916",
+    "tipo": "state"
+  },
+  "Vento Ferino": {
+    "classe": "Desconhecida",
+    "gfxId": "state_928",
+    "tipo": "state"
+  },
+  "Exploplumas": {
+    "classe": "Desconhecida",
+    "gfxId": "state_929",
+    "tipo": "state"
+  },
+  "Potência de Orrok": {
+    "classe": "Desconhecida",
+    "gfxId": "state_931",
+    "tipo": "state"
+  },
+  "Engano de Orrok": {
+    "classe": "Desconhecida",
+    "gfxId": "state_933",
+    "tipo": "state"
+  },
+  "Paralisia Temporária": {
+    "classe": "Desconhecida",
+    "gfxId": "state_935",
+    "tipo": "state"
+  },
+  "Alongamento Muscular": {
+    "classe": "Desconhecida",
+    "gfxId": "state_943",
+    "tipo": "state"
+  },
+  "Totem de Invulnerabilidade": {
+    "classe": "Desconhecida",
+    "gfxId": "state_944",
+    "tipo": "state"
+  },
+  "Kralamolha": {
+    "classe": "Desconhecida",
+    "gfxId": "state_953",
+    "tipo": "state"
+  },
+  "Invocação de Bichano Turno": {
+    "classe": "Desconhecida",
+    "gfxId": "state_954",
+    "tipo": "state"
+  },
+  "Microbot": {
+    "classe": "Desconhecida",
+    "gfxId": "state_978",
+    "tipo": "state"
+  },
+  "Invulnerabilidade Sedosa": {
+    "classe": "Desconhecida",
+    "gfxId": "state_984",
+    "tipo": "state"
+  },
+  "Totem mortal": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1002",
+    "tipo": "state"
+  },
+  "Início - Branco": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1082",
+    "tipo": "state"
+  },
+  "Chegada": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1083",
+    "tipo": "state"
+  },
+  "Muro Totêmico": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1089",
+    "tipo": "state"
+  },
+  "Espírito de Moon": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1090",
+    "tipo": "state"
+  },
+  "Invasão de Gelatinas": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1095",
+    "tipo": "state"
+  },
+  "Vinho Vagabundo": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1106",
+    "tipo": "state"
+  },
+  "Irradiação": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1144",
+    "tipo": "state"
+  },
+  "Oricalco": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1151",
+    "tipo": "state"
+  },
+  "Aura Paralisante": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1162",
+    "tipo": "state"
+  },
+  "Casca de Ovo": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1164",
+    "tipo": "state"
+  },
+  "Furor Sanguinário": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1174",
+    "tipo": "state"
+  },
+  "Torrão": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1175",
+    "tipo": "state"
+  },
+  "Fumarelinha": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1178",
+    "tipo": "state"
+  },
+  "Nuvem Tóxica": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1182",
+    "tipo": "state"
+  },
+  "Vapores Vulcânicos": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1188",
+    "tipo": "state"
+  },
+  "Aura Magmática": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1193",
+    "tipo": "state"
+  },
+  "Rocha": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1197",
+    "tipo": "state"
+  },
+  "Lava": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1202",
+    "tipo": "state"
+  },
+  "Queda": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1233",
+    "tipo": "state"
+  },
+  "Paralisia": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1236",
+    "tipo": "state"
+  },
+  "Aponta Arco": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1261",
+    "tipo": "state"
+  },
+  "Muro de Ar": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1290",
+    "tipo": "state"
+  },
+  "Zona de Irradiação": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1293",
+    "tipo": "state"
+  },
+  "Vórtex": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1328",
+    "tipo": "state"
+  },
+  "Abstração": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1329",
+    "tipo": "state"
+  },
+  "Agitação": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1330",
+    "tipo": "state"
+  },
+  "Caixa de Chifres Pequenos": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1363",
+    "tipo": "state"
+  },
+  "Caixa de Chifres Médios": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1364",
+    "tipo": "state"
+  },
+  "Pote de Tinta Scaramelo": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1368",
+    "tipo": "state"
+  },
+  "Armadilha dos Riktus": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1372",
+    "tipo": "state"
+  },
+  "Muro de Bawo": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1374",
+    "tipo": "state"
+  },
+  "Vaga-lume vermelho": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1375",
+    "tipo": "state"
+  },
+  "Vaga-lume verde": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1377",
+    "tipo": "state"
+  },
+  "Glifo Bambu": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1411",
+    "tipo": "state"
+  },
+  "Flarreira": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1417",
+    "tipo": "state"
+  },
+  "Muro Aéreo": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1418",
+    "tipo": "state"
+  },
+  "Flafelobelisco": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1420",
+    "tipo": "state"
+  },
+  "Glifo Flamejante": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1474",
+    "tipo": "state"
+  },
+  "Glifo Fluvial": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1475",
+    "tipo": "state"
+  },
+  "Glifo Terrestre": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1476",
+    "tipo": "state"
+  },
+  "Hélice Pequena": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1493",
+    "tipo": "state"
+  },
+  "Ácida": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1495",
+    "tipo": "state"
+  },
+  "Posição": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1504",
+    "tipo": "state"
+  },
+  "Morte": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1521",
+    "tipo": "state"
+  },
+  "Gelo Preto": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1530",
+    "tipo": "state"
+  },
+  "Mel": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1531",
+    "tipo": "state"
+  },
+  "Espada de Wakfu": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1561",
+    "tipo": "state"
+  },
+  "Machado de Wakfu": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1562",
+    "tipo": "state"
+  },
+  "Globo de vida": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1575",
+    "tipo": "state"
+  },
+  "Globo de Potência": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1576",
+    "tipo": "state"
+  },
+  "Globo de Armadura Supremo": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1579",
+    "tipo": "state"
+  },
+  "Varinha de Stasis": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1587",
+    "tipo": "state"
+  },
+  "Botas Shushu": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1601",
+    "tipo": "state"
+  },
+  "Bastão Shushu": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1602",
+    "tipo": "state"
+  },
+  "Portal Temporário": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1606",
+    "tipo": "state"
+  },
+  "Botas de Ulgrude": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1626",
+    "tipo": "state"
+  },
+  "Machado de Brakmar": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1628",
+    "tipo": "state"
+  },
+  "Cetro de Dayatsu": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1635",
+    "tipo": "state"
+  },
+  "Botas de Amakna": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1636",
+    "tipo": "state"
+  },
+  "Pilhagem": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1658",
+    "tipo": "state"
+  },
+  "Vazio": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1672",
+    "tipo": "state"
+  },
+  "Aura Lunar": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1689",
+    "tipo": "state"
+  },
+  "Aura Solar": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1690",
+    "tipo": "state"
+  },
+  "Tornado Emplumado": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1693",
+    "tipo": "state"
+  },
+  "Trovoada": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1695",
+    "tipo": "state"
+  },
+  "Reforço": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1699",
+    "tipo": "state"
+  },
+  "Vigilância Porca": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1706",
+    "tipo": "state"
+  },
+  "Totem Terrestre Maligno": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1714",
+    "tipo": "state"
+  },
+  "Totem Macabro": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1715",
+    "tipo": "state"
+  },
+  "Fogo das Trevas": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1721",
+    "tipo": "state"
+  },
+  "Totem de FOGO": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1728",
+    "tipo": "state"
+  },
+  "Raiz Urticante": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1731",
+    "tipo": "state"
+  },
+  "Cristal Urticante": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1732",
+    "tipo": "state"
+  },
+  "Flor Misteriosa": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1733",
+    "tipo": "state"
+  },
+  "Muro de Pólvora": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1734",
+    "tipo": "state"
+  },
+  "Bruma": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1746",
+    "tipo": "state"
+  },
+  "Cortes Reais": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1747",
+    "tipo": "state"
+  },
+  "Aura de Resiliência": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1748",
+    "tipo": "state"
+  },
+  "Gelo Polar": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1749",
+    "tipo": "state"
+  },
+  "Maldição": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1754",
+    "tipo": "state"
+  },
+  "Prisão de Água": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1755",
+    "tipo": "state"
+  },
+  "Mina de Stasis": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1762",
+    "tipo": "state"
+  },
+  "Incêndio": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1796",
+    "tipo": "state"
+  },
+  "Célula verde": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1807",
+    "tipo": "state"
+  },
+  "Bomba-Relógio Imolante": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1809",
+    "tipo": "state"
+  },
+  "Bomba-Relógio Paralisante": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1810",
+    "tipo": "state"
+  },
+  "Bomba-Relógio Ofuscante": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1811",
+    "tipo": "state"
+  },
+  "Zona contaminada": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1823",
+    "tipo": "state"
+  },
+  "Fraqueza de frente": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1825",
+    "tipo": "state"
+  },
+  "Semente de Sadida (Germinado nível 4)": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1854",
+    "tipo": "state"
+  },
+  "Miotoxina Sempiterna": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1862",
+    "tipo": "state"
+  },
+  "Réplica de Estilhaçar": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1865",
+    "tipo": "state"
+  },
+  "Aura do Cristal Necrômico": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1883",
+    "tipo": "state"
+  },
+  "Entalhe Necrômico": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1888",
+    "tipo": "state"
+  },
+  "Chamas Pretas": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1932",
+    "tipo": "state"
+  },
+  "Chamas": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1934",
+    "tipo": "state"
+  },
+  "Prisão Bwork": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1935",
+    "tipo": "state"
+  },
+  "Partida do tiro de Wakfu": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1958",
+    "tipo": "state"
+  },
+  "Constelação": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1961",
+    "tipo": "state"
+  },
+  "Energia Flamejante": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1964",
+    "tipo": "state"
+  },
+  "Energia Aquosa": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1965",
+    "tipo": "state"
+  },
+  "Goleminó O": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1982",
+    "tipo": "state"
+  },
+  "Zona de chegada": {
+    "classe": "Desconhecida",
+    "gfxId": "state_1990",
+    "tipo": "state"
+  },
+  "Caixa": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2002",
+    "tipo": "state"
+  },
+  "Energia Aquosa Corrompida": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2005",
+    "tipo": "state"
+  },
+  "Energia Corrompida": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2014",
+    "tipo": "state"
+  },
+  "Hora 1": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2017",
+    "tipo": "state"
+  },
+  "Hora 2": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2018",
+    "tipo": "state"
+  },
+  "Hora 3": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2019",
+    "tipo": "state"
+  },
+  "Hora 4": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2020",
+    "tipo": "state"
+  },
+  "Hora 5": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2021",
+    "tipo": "state"
+  },
+  "Hora 6": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2022",
+    "tipo": "state"
+  },
+  "Hora 7": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2023",
+    "tipo": "state"
+  },
+  "Hora 9": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2025",
+    "tipo": "state"
+  },
+  "Hora 10": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2026",
+    "tipo": "state"
+  },
+  "Hora 12": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2028",
+    "tipo": "state"
+  },
+  "Fissura Temporal": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2034",
+    "tipo": "state"
+  },
+  "Impacto dragontino": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2040",
+    "tipo": "state"
+  },
+  "Aura do Destino": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2042",
+    "tipo": "state"
+  },
+  "Conquista": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2047",
+    "tipo": "state"
+  },
+  "Desfocado Temporal": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2083",
+    "tipo": "state"
+  },
+  "Fumaça Congelante": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2126",
+    "tipo": "state"
+  },
+  "Bolsa": {
+    "classe": "Desconhecida",
+    "gfxId": "state_2157",
+    "tipo": "state"
+  }
+}

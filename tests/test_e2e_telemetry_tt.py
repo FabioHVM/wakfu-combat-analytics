@@ -1,0 +1,198 @@
+import os
+import unittest
+
+from parser.combat_parser import extrair_combates_do_log
+from services.data_quality import analisar_integridade
+from services.score_tt import SCORE_TT_VERSION, calcular_score_tt
+
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FIXTURE = os.path.join(BASE_DIR, "tests", "fixtures", "combat_anonimizado.txt")
+
+
+class EndToEndTelemetryTTTest(unittest.TestCase):
+    def test_pipeline_fixture_anonimizado(self):
+        with open(FIXTURE, "r", encoding="utf-8") as f:
+            linhas = f.readlines()
+
+        combates = extrair_combates_do_log(linhas)
+
+        self.assertEqual(len(combates), 1)
+        combate = combates[0]
+        self.assertGreaterEqual(len(combate.participantes), 2)
+        self.assertIsNotNone(combate.match_id)
+        self.assertEqual(combate.parser_version, "1.0")
+
+        quality = analisar_integridade(combate)
+        self.assertTrue(quality.valid)
+        self.assertGreaterEqual(quality.confidence, 0.0)
+
+        notas, papeis, breakdown = calcular_score_tt(
+            combate.df,
+            combate.participantes,
+            combate.nocauteados,
+        )
+
+        self.assertEqual(SCORE_TT_VERSION, "1.0")
+        self.assertEqual(set(notas), set(combate.participantes))
+        self.assertEqual(set(papeis), set(combate.participantes))
+        self.assertEqual(set(breakdown), set(combate.participantes))
+        self.assertAlmostEqual(sum(notas.values()), 100.0, places=2)
+
+    def test_score_tt_soma_100_em_partida_simples(self):
+        import pandas as pd
+
+        df = pd.DataFrame([
+            {"Turno": 1, "Atacante": "Azul 1", "Alvo": "Vermelho 1", "Tipo": "Dano", "Valor": 100, "Magia": "Ataque", "Detalhe": "Neutro"},
+            {"Turno": 1, "Atacante": "Azul 2", "Alvo": "Azul 2", "Tipo": "Cura", "Valor": 50, "Magia": "Cura", "Detalhe": "PV"},
+        ])
+        notas, _, _ = calcular_score_tt(df, ["Azul 1", "Azul 2", "Vermelho 1"], set())
+
+        self.assertAlmostEqual(sum(notas.values()), 100.0, places=2)
+        self.assertTrue(all(0.0 <= nota <= 100.0 for nota in notas.values()))
+
+    def test_curacao_propria_nao_conta_como_cura_aliada(self):
+        import pandas as pd
+        from services.score_tt import calcular_score_tt
+
+        df = pd.DataFrame([
+            {"Turno": 1, "Atacante": "Azul 1", "Alvo": "Azul 1", "Tipo": "Cura", "Valor": 1000, "Magia": "Cura", "Detalhe": "PV"}
+        ])
+        _, _, breakdown = calcular_score_tt(
+            df,
+            ["Azul 1", "Vermelho 1"],
+            set(),
+            config_times={"Azul 1": "Azul", "Vermelho 1": "Vermelho"},
+        )
+
+        self.assertGreater(breakdown["Azul 1"].cura_propria_sobrevivencia, 0.0)
+        self.assertEqual(breakdown["Azul 1"].cura_aliada, 0.0)
+
+    def test_pa_pm_concedido_nao_inflaciona_score_tt(self):
+        import pandas as pd
+        from services.score_tt import calcular_score_tt
+
+        df = pd.DataFrame([
+            {"Turno": 1, "Atacante": "Azul 1", "Alvo": "Azul 2", "Tipo": "PA_PM_Concedido", "Valor": 1000, "Magia": "Recurso", "Detalhe": "PA"}
+        ])
+        notas, _, breakdown = calcular_score_tt(
+            df,
+            ["Azul 1", "Azul 2", "Vermelho 1"],
+            set(),
+            config_times={"Azul 1": "Azul", "Azul 2": "Azul", "Vermelho 1": "Vermelho"},
+        )
+
+        self.assertEqual(breakdown["Azul 1"].total_bruto, 0.0)
+        self.assertEqual(sum(notas.values()), 0.0)
+
+    def test_dano_somente_em_inimigo(self):
+        import pandas as pd
+        from services.score_tt import calcular_score_tt
+
+        df = pd.DataFrame([
+            {"Turno": 1, "Atacante": "Azul 1", "Alvo": "Azul 2", "Tipo": "Dano", "Valor": 500, "Magia": "Ataque", "Detalhe": "Neutro"},
+            {"Turno": 1, "Atacante": "Azul 1", "Alvo": "Vermelho 1", "Tipo": "Dano", "Valor": 500, "Magia": "Ataque", "Detalhe": "Neutro"},
+        ])
+        _, _, breakdown = calcular_score_tt(
+            df,
+            ["Azul 1", "Azul 2", "Vermelho 1"],
+            set(),
+            config_times={"Azul 1": "Azul", "Azul 2": "Azul", "Vermelho 1": "Vermelho"},
+        )
+
+        self.assertGreater(breakdown["Azul 1"].dano, 0.0)
+        self.assertEqual(round(breakdown["Azul 1"].dano, 2), 4.0)
+
+    def test_duelo_com_classe_conhecida_e_outra_desconhecida_e_pvp(self):
+        from services.class_detector import classificar_tipo_combate
+
+        tipo = classificar_tipo_combate({
+            "Jogador Azul": "Iop",
+            "Jogador Vermelho": "Desconhecida",
+        })
+        self.assertEqual(tipo, "PvP")
+
+    def test_sem_vencedor_confirmado_nao_define_mvp_ou_svp(self):
+        from services.mvp import identificar_mvp_e_svp
+
+        mvp, svp = identificar_mvp_e_svp(
+            participantes=["Azul 1", "Vermelho 1"],
+            config_times={"Azul 1": "Azul", "Vermelho 1": "Vermelho"},
+            scores_mvp={"Azul 1": 60.0, "Vermelho 1": 40.0},
+            time_vencedor=None,
+            nocauteados={"Vermelho 1"},
+        )
+
+        self.assertIsNone(mvp)
+        self.assertIsNone(svp)
+
+    def test_mvp_exclui_jogador_nocauteado_do_time_vencedor(self):
+        from services.mvp import identificar_mvp_e_svp
+
+        mvp, svp = identificar_mvp_e_svp(
+            participantes=["Azul 1", "Azul 2", "Vermelho 1"],
+            config_times={"Azul 1": "Azul", "Azul 2": "Azul", "Vermelho 1": "Vermelho"},
+            scores_mvp={"Azul 1": 30.0, "Azul 2": 50.0, "Vermelho 1": 20.0},
+            time_vencedor="Azul",
+            nocauteados={"Azul 2"},
+        )
+
+        self.assertEqual(mvp, "Azul 1")
+        self.assertEqual(svp, "Vermelho 1")
+
+    def test_rolha_de_poco_e_mob_comum_sao_ignorados(self):
+        from services.class_detector import classificar_tipo_combate
+
+        self.assertEqual(classificar_tipo_combate({
+            "Caius Vinius": "Sram",
+            "Rolha de Poço": "Desconhecida",
+        }), "Ignorado")
+
+        self.assertEqual(classificar_tipo_combate({
+            "Caius Vinius": "Sram",
+            "Tofu Bebê": "Desconhecida",
+        }), "Ignorado")
+
+    def test_chefe_com_alcunha_e_pvm(self):
+        from services.class_detector import classificar_tipo_combate
+
+        self.assertEqual(classificar_tipo_combate({
+            "Cephora": "Iop",
+            "Spectrex, o Atormentador": "Desconhecida",
+        }), "PvM")
+
+    def test_pvp_real_sem_mob_permanece_pvp(self):
+        from services.class_detector import classificar_tipo_combate
+
+        self.assertEqual(classificar_tipo_combate({
+            "Curing": "Eniripsa",
+            "Reficul": "Eniripsa",
+        }), "PvP")
+
+    def test_classes_reais_por_feiticos(self):
+        from services.class_detector import descobrir_classe_magia
+
+        casos = {
+            "Espada de Iop": "Iop",
+            "Uppercut": "Iop",
+            "Dado Seis": "Ecaflip",
+            "Wakmeha": "Eliotrope",
+            "Cataclismo": "Eliotrope",
+            "Coração de Luz": "Huppermago",
+            "Aguaceiro": "Huppermago",
+            "Ampulheta": "Xelor",
+            "Corvo Incendiário": "Osamodas",
+        }
+        for feitico, classe in casos.items():
+            self.assertEqual(descobrir_classe_magia(feitico), classe)
+
+    def test_normalizacao_de_aliases_de_classe(self):
+        from services.class_detector import normalizar_classe
+
+        self.assertEqual(normalizar_classe("eliotrop"), "Eliotrope")
+        self.assertEqual(normalizar_classe("kilorf"), "Ouginak")
+        self.assertEqual(normalizar_classe("sacrieur"), "Sacrier")
+
+
+if __name__ == "__main__":
+    unittest.main()

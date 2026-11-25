@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <style>
+        /* __CSS_PLACAR__ */
+        /* __CSS_PERFIL_GPI__ */
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <div class="tabs" id="tabs-container"></div>
+        <div class="titulo-placar" id="titulo-metrica">Ranking MVP</div>
+        <div class="hint-clique">💡 Clique no nome ou ícone de um jogador para abrir o perfil GPI e impacto de magias
+        </div>
+        <div class="scoreboard-stage" id="stage"></div>
+    </div>
+
+    <div class="modal-overlay" id="spell-modal" onclick="fecharModalFora(event)">
+        <div class="modal-box" id="modal-capture-area">
+            <div class="modal-header">
+                <div class="modal-player-title" id="modal-header-info"></div>
+                <div class="modal-actions" data-html2canvas-ignore="true">
+                    <button class="btn-download-png" id="btn-baixar-gpi" onclick="baixarPerfilPng()">📸 Baixar
+                        PNG</button>
+                    <button class="modal-close" onclick="fecharModal()">✕</button>
+                </div>
+            </div>
+            <div id="modal-profile-body"></div>
+        </div>
+    </div>
+
+    <script>
+        const payload = /* __PAYLOAD_JSON__ */ {};
+        const ROW_HEIGHT = /* __ROW_HEIGHT__ */ 92;
+        /* __JS_PLACAR__ */
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,11 @@
+[12:00:01][Registro de Lutas] Jogador Azul lança Espada Flamejante.
+[12:00:02][Registro de Lutas] Jogador Vermelho: -250 PV (Fogo)
+[12:00:03][Registro de Lutas] Jogador Azul: +80 PV (Curativo)
+[12:00:04][Registro de Lutas] Jogador Azul: +120 Armadura (Escudo)
+[12:00:05][Registro de Lutas] Jogador Vermelho: -1 PA (Abalo)
+[12:00:06][Registro de Lutas] 3 segundos adiados para o turno seguinte
+[12:00:07][Registro de Lutas] Jogador Vermelho lança Rajada.
+[12:00:08][Registro de Lutas] Jogador Azul: -180 PV (Agua)
+[12:00:09][Registro de Lutas] Jogador Azul: -40 Armadura (Impacto)
+[12:00:10][Registro de Lutas] Jogador Vermelho foi nocauteado!
+[12:00:11][Registro de Lutas] O combate terminou

@@ -1,0 +1,399 @@
+/* Ajustes das linhas do placar */
+.row {
+    align-items: center;
+    overflow: hidden;
+}
+
+.player-info {
+    width: 245px !important;
+    min-width: 245px !important;
+    align-items: center;
+}
+
+.player-text {
+    max-width: 185px;
+    overflow: hidden;
+}
+
+.player-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.badges-strip {
+    display: flex;
+    gap: 3px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    margin-top: 3px;
+    line-height: 1.1;
+}
+
+.opgg-pill {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(1, 10, 19, 0.9);
+    border: 1px solid currentColor;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
+    cursor: help;
+}
+
+/* === PERFIL ESTILO MOBALYTICS + OP.GG === */
+.modal-box {
+    width: 96% !important;
+    max-width: 1080px !important;
+    background: #0F141F !important;
+    border: 1px solid #2D364B !important;
+    border-radius: 14px !important;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.9) !important;
+    overflow: hidden !important;
+}
+
+.modal-header {
+    background: linear-gradient(180deg, #1A2132 0%, #141A27 100%) !important;
+    border-bottom: 1px solid #2A3347 !important;
+    padding: 13px 22px !important;
+    border-radius: 14px 14px 0 0 !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 12px !important;
+    flex-wrap: wrap !important;
+}
+
+.modal-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+
+.vs-select-wrap {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    background: #101520 !important;
+    border: 1px solid #323D54 !important;
+    border-radius: 7px !important;
+    padding: 4px 10px !important;
+    font-size: 11.5px !important;
+    color: #CBD3E6 !important;
+    font-weight: 700 !important;
+}
+
+.vs-select-wrap select {
+    background: transparent !important;
+    color: #F0E6D2 !important;
+    border: none !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    outline: none !important;
+    cursor: pointer !important;
+}
+
+.vs-select-wrap select option {
+    background: #101520 !important;
+    color: #F0E6D2 !important;
+}
+
+.btn-download-png {
+    background: linear-gradient(135deg, #D4B475 0%, #A68342 100%) !important;
+    color: #0B0E14 !important;
+    border: 1px solid #F0E6D2 !important;
+    border-radius: 7px !important;
+    padding: 7px 14px !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    box-shadow: 0 4px 12px rgba(200, 170, 110, 0.25) !important;
+    white-space: nowrap !important;
+}
+
+.btn-download-png:hover {
+    filter: brightness(1.1) !important;
+    transform: translateY(-1px) !important;
+}
+
+.btn-download-png:disabled {
+    opacity: 0.65 !important;
+    cursor: wait !important;
+}
+
+.modal-close {
+    background: #1F2739 !important;
+    color: #CBD3E6 !important;
+    border: 1px solid #323D54 !important;
+    border-radius: 7px !important;
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 14px !important;
+    cursor: pointer !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.modal-close:hover {
+    background: #E84057 !important;
+    color: #FFFFFF !important;
+    border-color: #E84057 !important;
+}
+
+.moba-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1.12fr !important;
+    gap: 18px !important;
+    padding: 18px 22px !important;
+    max-height: 84vh !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+}
+
+@media (max-width: 780px) {
+    .moba-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+.moba-col-left,
+.moba-col-right {
+    display: flex !important;
+    flex-direction: column !important;
+    background: #161C2A !important;
+    border: 1px solid #283145 !important;
+    border-radius: 12px !important;
+    padding: 16px !important;
+    box-sizing: border-box !important;
+}
+
+.moba-col-left {
+    justify-content: space-between !important;
+    gap: 12px !important;
+}
+
+.moba-identity-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px !important;
+    border-bottom: 1px solid #252E42 !important;
+    padding-bottom: 12px !important;
+}
+
+.moba-avatar-ring {
+    width: 60px !important;
+    height: 60px !important;
+    min-width: 60px !important;
+    border-radius: 50% !important;
+    padding: 3px !important;
+    background: linear-gradient(135deg, #F0E6D2, #C8AA6E, #785A28) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.moba-avatar-ring img,
+.moba-avatar-ring div {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    background: #0D111A !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 25px !important;
+}
+
+.moba-player-title {
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    color: #F0E6D2 !important;
+    line-height: 1.2 !important;
+}
+
+.moba-role-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    margin-top: 5px !important;
+    padding: 3px 9px !important;
+    border-radius: 6px !important;
+    background: rgba(200, 170, 110, 0.14) !important;
+    border: 1px solid rgba(200, 170, 110, 0.45) !important;
+    color: #E6C88B !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+}
+
+.moba-radar-wrap {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    gap: 8px !important;
+}
+
+.moba-vs-legend {
+    display: flex !important;
+    gap: 14px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+}
+
+.moba-badges-wrap {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 6px !important;
+}
+
+.moba-badge-pill {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    padding: 3px 10px !important;
+    border-radius: 6px !important;
+    border: 1px solid currentColor !important;
+    cursor: help !important;
+}
+
+/* Coach Insights (Mobalytics) */
+.moba-insights-box {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    background: #101520 !important;
+    border: 1px solid #242D40 !important;
+    border-radius: 8px !important;
+    padding: 9px 12px !important;
+    font-size: 11.5px !important;
+    color: #CBD3E6 !important;
+}
+
+.moba-insight-row {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 7px !important;
+    line-height: 1.35 !important;
+}
+
+/* Grid 3x2 de Estatísticas (OP.GG + Mobalytics) */
+.moba-gpi-stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 7px !important;
+    border-top: 1px solid #252E42 !important;
+    padding-top: 10px !important;
+    width: 100% !important;
+}
+
+.moba-gpi-stat {
+    background: #101520 !important;
+    border: 1px solid #242D40 !important;
+    border-radius: 8px !important;
+    padding: 7px 10px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+}
+
+.moba-gpi-stat span:first-child {
+    color: #8E98B0 !important;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+}
+
+.moba-gpi-stat span:last-child {
+    color: #F0F3FA !important;
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+}
+
+.moba-section-title {
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    color: #CBD3E6 !important;
+    margin-bottom: 10px !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+}
+
+.moba-spells-scroll {
+    flex: 1 !important;
+    overflow-y: auto !important;
+    max-height: 500px !important;
+    padding-right: 6px !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: #354059 #101520 !important;
+}
+
+.moba-spell-item {
+    background: #101520 !important;
+    border: 1px solid #242D40 !important;
+    border-radius: 9px !important;
+    padding: 10px 13px !important;
+    margin-bottom: 8px !important;
+}
+
+.moba-spell-top {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+.moba-spell-rank {
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    color: #C8AA6E !important;
+    background: rgba(200, 170, 110, 0.14) !important;
+    border: 1px solid rgba(200, 170, 110, 0.35) !important;
+    border-radius: 5px !important;
+    padding: 2px 7px !important;
+}
+
+.moba-spell-name {
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: #F0F3FA !important;
+}
+
+.moba-spell-impact {
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    color: #E6C88B !important;
+    white-space: nowrap !important;
+}
+
+.moba-progress-bg {
+    width: 100% !important;
+    height: 5px !important;
+    background: #1E2536 !important;
+    border-radius: 3px !important;
+    margin: 7px 0 !important;
+    overflow: hidden !important;
+}
+
+.moba-progress-fill {
+    height: 100% !important;
+    background: linear-gradient(90deg, #C8AA6E, #F0E6D2) !important;
+    border-radius: 3px !important;
+}
+
+.moba-spell-metrics {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    font-size: 11.5px !important;
+    color: #9AA3B8 !important;
+}

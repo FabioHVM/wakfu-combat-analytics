@@ -1,0 +1,557 @@
+# Relatório Técnico e Executivo — Wakfu Combat Analytics
+
+## 1. Visão Geral e Proposta de Valor
+
+O Wakfu Combat Analytics transforma o log local do cliente em uma plataforma de inteligência competitiva para jogadores, equipes e organizadores.
+
+### Problema
+
+A Ankama não oferece uma API pública adequada para aquisição contínua de telemetria detalhada de combate. Sem essa API:
+
+- Estatísticas individuais não ficam disponíveis em uma plataforma central.
+- Jogadores não conseguem comparar partidas de forma padronizada.
+- Organizadores precisam coletar evidências manualmente.
+- Insights táticos ficam limitados à memória ou à gravação de vídeo.
+- Não existe um histórico comunitário confiável de partidas.
+
+### Solução
+
+A plataforma combina:
+
+1. **Telemetria local:** o Companion Agent lê `wakfu_chat.log` e identifica eventos relevantes.
+2. **Processamento padronizado:** o motor transforma textos não estruturados em métricas de combate.
+3. **Crowdsourcing:** usuários enviam partidas validadas para um repositório comunitário.
+4. **Identificação assistida:** partidas observadas podem ser vinculadas automaticamente aos perfis cadastrados.
+5. **Análise pública:** o dashboard apresenta resultados, comparação de personagens e evolução.
+6. **Deduplicação:** o hash SHA-256 impede que uma mesma partida seja enviada mais de uma vez.
+
+### Proposta de valor
+
+| Público | Valor entregue |
+|---|---|
+| Jogadores casuais | Entendimento simples de desempenho e evolução |
+| Jogadores competitivos | Identificação de pontos fortes, erros e matchups |
+| Líderes de equipes | Análise comparativa e planejamento de composição |
+| Organizadores | Base de dados padronizada para torneios e scouting |
+| Comunidade | Histórico público, perfis e rankings |
+
+---
+
+## 2. Arquitetura Técnica
+
+### 2.1. Componentes principais
+
+```mermaid
+flowchart LR
+    A[Cliente Wakfu] --> B[Arquivo wakfu_chat.log]
+    B --> C[Companion Agent Desktop]
+    C --> D[Parser de Eventos]
+    D --> E[Pandas / Estado de Combate]
+    E --> F[REST API Supabase]
+    F --> G[PostgreSQL]
+    G --> H[Dashboard Streamlit]
+    H --> I[Usuários e Organizadores]
+```
+
+### 2.2. Companion Agent Desktop
+
+Stack: Python, Tkinter e Pystray.
+
+Responsabilidades:
+
+- Monitoramento periódico do log.
+- Detecção de início e encerramento de partidas.
+- Classificação dos tipos PvP, PvM e Spectator.
+- Parsing incremental sem reiniciar a leitura a cada atualização.
+- Geração de identificador único com SHA-256.
+- Persistência local de partidas pendentes.
+- Retry de sincronização com backoff.
+- Interface de status do agente.
+
+A operação de fila offline evita perda de dados durante indisponibilidade da internet ou da plataforma.
+
+### 2.3. Motor de Parsing e Telemetria
+
+O parser transforma o log em eventos estruturados por turno e personagem.
+
+Métricas suportadas:
+
+- Dano causado e recebido.
+- Cura realizada.
+- Escudos e armadura.
+- Dano efetivamente tanqueado.
+- Uso e controle de PA e PM.
+- Remoção de resistência.
+- Invocações.
+- Venenos e dano periódico.
+- Nocautes por turno.
+- Performance individual e coletiva.
+- Score OP para MVP e SVP.
+
+O estado da partida é representado como uma sequência temporal, permitindo reconstruir:
+
+- Entrada e saída de jogadores.
+- Troca de turnos.
+- Sequência de ações.
+- Evolução de recursos.
+- Momentos decisivos.
+- Resultado final.
+
+### 2.4. Modelo de dados
+
+O repositório comunitário pode ser organizado em entidades como:
+
+```text
+profiles
+├── id
+├── nome
+├── avatar
+└── personagens
+
+characters
+├── id
+├── profile_id
+├── nome
+├── classe
+└── servidor
+
+matches
+├── hash
+├── tipo
+├── vencedor
+├── duração
+├── timestamp
+└── dados_telemetricos JSONB
+
+match_participants
+├── match_hash
+├── profile_id
+├── character_id
+├── equipe
+├── kda
+├── score_op
+└── estatísticas agregadas
+```
+
+Cada partida deve possuir uma chave SHA-256 determinada por atributos estáveis. O uso dessa chave como chave primária ou índice único impede duplicações independentes do número de clientes.
+
+### 2.5. Fluxo de dados
+
+1. O jogador inicia o Wakfu.
+2. O cliente escreve eventos em `wakfu_chat.log`.
+3. O agent detecta mudanças no arquivo.
+4. Novas linhas passam por expressões regulares e regras de parsing.
+5. O parser gera eventos normalizados.
+6. O estado da partida agrega eventos por turno e participante.
+7. Ao detectar o fim da partida, o resultado é validado.
+8. Uma representação padronizada é persistida localmente.
+9. O agente envia os dados ao Supabase por REST.
+10. A API aplica autenticação, RLS e deduplicação.
+11. O dashboard consulta os dados para perfis, partidas e rankings.
+12. Plotly constrói gráficos, timelines e indicadores.
+
+### 2.6. Banco comunitário
+
+Supabase fornece:
+
+- PostgreSQL relacional.
+- Auth para contas.
+- RLS para controle de propriedade e visualização.
+- Storage futuro para exports e assets.
+- REST/API automática.
+- Edge Functions opcionais para processamento pesado.
+
+Políticas essenciais:
+
+- Apenas o usuário autenticado altera seu perfil.
+- Participantes vinculados podem ser associados pelo agente.
+- Partidas duplicadas não podem ser inseridas.
+- Dados públicos são somente leitura para visitantes.
+- Informações privadas são bloqueadas por RLS.
+
+---
+
+## 3. Funcionalidades Entregues no MVP
+
+### Companion Agent
+
+- Monitoramento em tempo real.
+- Detecção automática de partidas.
+- Suporte a PvP, PvM e espectador.
+- Identificação por hash SHA-256.
+- Fila de partidas offline.
+- Retentativas resilientes.
+- Sincronização REST com Supabase.
+- Ícone na bandeja do Windows.
+- Interface de status em Tkinter.
+
+### Telemetria
+
+- Dano causado e recebido.
+- Cura.
+- Escudo e armadura.
+- Dano tanqueado.
+- Controle e consumo de PA/PM.
+- Remoção de resistência.
+- Invocações.
+- Venenos e efeitos periódicos.
+- Nocautes por turno.
+- Cálculo do Score OP.
+- Classificação de MVP e SVP.
+
+### Repositório
+
+- Perfis de conta.
+- Personagens associados.
+- Histórico global.
+- Deduplicação de partidas.
+- Vinculação automática de partidas assistidas.
+- Busca por jogador e personagem.
+
+### Dashboard
+
+- Perfil público.
+- Perfil privado.
+- Radar com seis eixos.
+- Taxa de vitória.
+- Ranking de personagens.
+- Cards expansíveis de partidas.
+- Visão geral.
+- Pontuação MVP.
+- Análise de equipe.
+- Timeline turno a turno.
+- Visualização customizada com Plotly, Streamlit e CSS.
+
+---
+
+## 4. Diferenciais Competitivos
+
+### 4.1. Análise padronizada
+
+O sistema converte dados brutos em métricas comparáveis entre jogadores, classes e composições.
+
+### 4.2. Vinculação assistida
+
+A detecção de partidas assistidas permite coletar dados de organizações e torneios sem exigir que cada participante execute o agent.
+
+### 4.3. Score interpretável
+
+Em vez de apresentar apenas dano total, o Score OP combina:
+
+- Pressão ofensiva.
+- Utilidade.
+- Sobrevivência.
+- Controle.
+- Suporte.
+- Performance por turno.
+
+### 4.4. Crowdsourcing defensável
+
+O armazenamento centralizado transforma relatórios individuais em conhecimento comunitário.
+
+### 4.5. Histórico privado e público
+
+O usuário pode acompanhar sua evolução, enquanto organizadores consultam dados agregados conforme as regras de privacidade.
+
+---
+
+## 5. Casos de Uso
+
+### Jogadores competitivos
+
+- Comparação de personagem por personagem.
+- Identificação de composições difíceis.
+- Análise de desperdício de PA ou PM.
+- Avaliação de dano por turno.
+- Estudo de inimigos recorrentes.
+- Revisão de decisões em uma timeline interativa.
+
+### Organizadores de torneios
+
+- Centralização de partidas do WDA.
+- Acompanhamento de estatísticas oficiais.
+- Geração de rankings.
+- Produção de estatísticas pós-torneio.
+- Identificação de MVP de séries ou campeonatos.
+
+### Scouting comunitário
+
+- Descoberta de talentos.
+- Comparação de personagens.
+- Identificação de estilos de jogo.
+- Histórico público de partidas.
+- Análise de consistência em vez de pontuação isolada.
+
+### Treinadores
+
+- Revisão de combates assistidos.
+- Identificação de padrões coletivos.
+- Comparação entre scrims.
+- Treinamento baseado em evidências.
+
+---
+
+## 6. Análise de Riscos Técnicos
+
+### 6.1. Dependência do formato do log
+
+**Risco:** atualizações do cliente podem alterar nomes de ações, nomes de personagens ou estrutura das mensagens.
+
+**Mitigação:**
+
+- Parsing modular com padrões versionados.
+- Testes com múltiplos logs reais.
+- Canais de telemetria para reportar linhas não reconhecidas.
+- Monitoramento da taxa de eventos descartados.
+- Feature flags para ativação gradual de novas regras.
+
+### 6.2. Unicode e localização
+
+**Risco:** nomes podem conter caracteres especiais e mensagens podem variar conforme idioma.
+
+**Mitigação:**
+
+- UTF-8 em todas as etapas.
+- Uso de identificadores internos sempre que disponíveis.
+- Normalização do nome somente para busca.
+- Catálogos separados de classes e servidores.
+
+### 6.3. Deduplicação inadequada
+
+**Risco:** o mesmo combate pode gerar hashes diferentes, ou diferentes partidas podem gerar hash idêntico.
+
+**Mitigação:**
+
+- Construir hash com timestamp, participantes, servidores e eventos essenciais.
+- Utilizar chave única no PostgreSQL.
+- Implementar auditoria de colisões.
+- Permitir merge administrativo de partidas suspeitas.
+- Não depender exclusivamente do nome visual.
+
+### 6.4. RLS e desempenho
+
+**Risco:** políticas complexas podem executar joins caros em todas as consultas.
+
+**Mitigação:**
+
+- Criar políticas simples e reutilizáveis.
+- Evitar regras baseadas em relacionamentos profundos.
+- Usar funções SQL segmentadas para autorização.
+- Criar views materializadas para rankings públicos.
+- Separar dados privados e públicos.
+
+### 6.5. Crescimento de JSONB
+
+**Risco:** armazenar eventos completos dentro de JSONB aumenta custo de backup, índice e consulta.
+
+**Mitigação:**
+
+- JSONB para detalhes crus da partida.
+- Tabelas relacionais para métricas agregadas e consultas frequentes.
+- Particionamento por mês ou temporada.
+- Compressão e retenção configurável.
+- Exportação contínua para armazenamento analítico.
+
+### 6.6. Consultas comunitárias
+
+**Risco:** rankings globais e pesquisas por nome podem degradar com mais dados.
+
+**Mitigação:**
+
+- Índices em servidor, classe, temporada e timestamp.
+- Trigram index para busca aproximada.
+- Cache em Redis ou cache Streamlit.
+- Views pré-calculadas.
+- Paginação baseada em chave.
+
+### 6.7. Custo do Streamlit em escala
+
+**Risco:** Streamlit é adequado para MVP, mas pode apresentar limitações de concorrência, experiência pública e implantação.
+
+**Mitigação:**
+
+- Migrar gradualmente para Next.js ou React.
+- Manter Python como backend e analytics engine.
+- Expor dados por API REST ou GraphQL.
+- Renderizar gráficos no navegador ou com serviços especializados.
+- Isolar o dashboard em um serviço independente.
+
+### 6.8. Privacidade e consentimento
+
+**Risco:** nomes, equipes e partidas podem ser compartilhados sem autorização clara.
+
+**Mitigação:**
+
+- Consentimento explícito no primeiro uso.
+- Exibição pública configurável.
+- Capacidade de ocultar partidas.
+- Exclusão definitiva da conta.
+- Registro de auditoria.
+
+### 6.9. Integridade comunitária
+
+**Risco:** usuários podem enviar partidas inconsistentes ou manipuladas.
+
+**Mitigação:**
+
+- Regras de integridade no parser.
+- Validação do vencedor e participantes.
+- Hash do payload.
+- Score de confiança.
+- Moderação e bloqueio de envios suspeitos.
+- Confirmação cruzada por partidas assistidas.
+
+---
+
+## 7. Diretrizes de Evolução
+
+### Curto prazo
+
+- Métricas por turno normalizadas.
+- Alertas de erro no Companion Agent.
+- Cache de perfis e rankings.
+- Auditoria completa de importação.
+- Painel de qualidade dos dados.
+
+### Médio prazo
+
+- API pública versionada.
+- Backend separando ingestão e dashboard.
+- Detecção automática de classes e builds.
+- Comparação por temporada.
+- Integração com torneios.
+- Exportação para CSV e JSON.
+
+### Longo prazo
+
+- Recomendações táticas.
+- Detecção de composicionais meta.
+- Modelos de previsão de vitória.
+- Sistema de scouting.
+- Integração com OBS e retransmissões.
+- Aplicação web independente do Streamlit.
+
+---
+
+## 8. Conclusão Executiva
+
+A plataforma combina uma estratégia tecnicamente viável para contornar a ausência da API oficial, uma arquitetura offline resiliente e um repositório comunitário centralizado.
+
+Seu principal ativo não é apenas armazenar partidas, mas transformar telemetria local em métricas consistentes que possam ser comparadas por jogador, personagem, equipe e competição.
+
+O MVP já cobre o ciclo completo da proposta:
+
+**Jogador → Log local → Parser → Supabase → Dashboard**
+
+O foco estratégico deve ser:
+
+1. Garantir confiabilidade do parser.
+2. Padronizar o Score OP.
+3. Proteger a integridade e privacidade dos dados.
+4. Fortalecer os índices e regras de deduplicação.
+5. Evoluir o frontend sem acoplar o motor analítico ao Streamlit.
+6. Expandir a adoção por meio de torneios e comunidades competitivas.
+
+
+#############################################################################
+
+Com base na arquitetura atual, recomendamos iniciar pela estabilização da base analítica antes de ampliar o frontend.
+
+## 1. Consolidação técnica — agora
+
+1. **Definir o contrato único de telemetria** (FEITO)
+   - Especificar eventos, participantes, turnos, equipes e resultado.
+   - Separar dados brutos de métricas agregadas.
+
+2. **Versionar o parser**  (FEITO)
+   - Introduzir `parser_version`.
+   - Registrar linhas não reconhecidas.
+   - Criar testes com logs reais de PvP, PvM e espectador.
+
+3. **Reforçar deduplicação** (FEITO)
+   - Validar o algoritmo SHA-256.
+   - Criar uma chave única no PostgreSQL.
+   - Definir regra para partidas incompletas e reconexões.
+
+4. **Formalizar o Score OP** (FEITO)
+   - Documentar pesos e normalizações.
+   - Diferenciar claramente MVP e SVP.
+   - Criar uma versão pública de métricas e explicar o cálculo no dashboard.
+
+## 2. Segurança e dados
+
+5. **Revisar o modelo Supabase** (FEITO)
+   - Separar perfis, personagens, partidas e participantes.
+   - Implementar RLS para leitura pública e escrita privada.
+   - Criar índices para perfil, personagem, temporada e timestamp.
+
+6. **Validar integridade das partidas**  (FEITO)  
+   - Impedir vencedor sem participantes.
+   - Validar duplicidade e consistência temporal.
+   - Calcular confiança da telemetria.
+
+7. **Adicionar privacidade** (FEITO)
+   - Consentimento para compartilhamento.
+   - Ocultação de perfil e partidas.
+   - Exclusão definitiva de dados.
+
+## 3. Qualidade e operação
+
+8. **Instrumentar o Companion Agent** (FEITO)
+   - Status de parsing.
+   - Contador de partidas processadas.
+   - Fila pendente e última sincronização.
+   - Exportação de logs de diagnóstico.
+
+9. **Criar pipeline de testes** (FEITO)
+   - Unitários para o parser.
+   - Integração para Supabase.
+   - Testes de filas offline e retentativas.
+   - Validação do fluxo completo com partida simulada.
+
+10. **Adicionar observabilidade** (FEITO)
+   - Taxa de eventos ignorados.
+   - Falhas de sincronização.
+   - Latência de ingestão.
+   - Volume diário de partidas.
+
+## 4. Evolução do produto
+
+11. **Revisar o MVP com usuários reais**
+   - Jogadores competitivos.
+   - Organizadores de torneios.
+   - Equipes do WDA.
+   - Treinadores e recrutadores comunitários.
+
+12. **Construir benchmarks**
+   - Métricas por classe, personagem e posição.
+   - Comparação dentro da mesma faixa competitiva.
+   - Rankings por temporada.
+
+13. **Preparar a migração do frontend**
+   - Expor um backend/API estável.
+   - Separar ingestão, analytics e apresentação.
+   - Usar Streamlit até validar a adoção; migrar para React/Next.js posteriormente.
+
+## Sequência recomendada
+
+```mermaid
+flowchart LR
+    A[Contrato de dados] --> B[Parser versionado]
+    B --> C[Testes e integridade]
+    C --> D[Modelo Supabase + RLS]
+    D --> E[Observabilidade do agent]
+    E --> F[Piloto público]
+    F --> G[Benchmarks e Score OP]
+    G --> H[Migração futura do frontend]
+```
+
+### Próximo marco prático sugerido
+
+**Marcos 1–2:** congelar o contrato de telemetria, versionar o parser e eliminar duplicidades.
+
+**Marcos 3–4:** validar RLS, privacidade e integridade no Supabase.
+
+**Marcos 5–6:** executar um piloto fechado com partidas reais e medir qualidade antes de qualquer migração ampla do frontend.
+
+Como primeiro ato de implementação, recomenda-se criar um documento de contrato do formato de partida e uma suíte mínima de testes baseada em logs reais anonimizados.

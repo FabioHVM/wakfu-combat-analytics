@@ -1,0 +1,29 @@
+profiles
+├── id
+├── nome
+├── avatar
+└── personagens
+
+characters
+├── id
+├── profile_id
+├── nome
+├── classe
+└── servidor
+
+matches
+├── hash
+├── tipo
+├── vencedor
+├── duração
+├── timestamp
+└── dados_telemetricos JSONB
+
+match_participants
+├── match_hash
+├── profile_id
+├── character_id
+├── equipe
+├── kda
+├── score_op
+└── estatísticas agregadas

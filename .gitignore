@@ -1,0 +1,20 @@
+# Secrets locais
+.streamlit/secrets.toml
+
+# Ambiente Python e caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Builds e executaveis
+build/
+dist/
+*.exe
+*.spec
+
+# Dados locais e diagnosticos
+*.log
+pending_uploads/
+telemetry_events.jsonl
