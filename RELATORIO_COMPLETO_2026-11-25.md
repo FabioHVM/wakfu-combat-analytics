@@ -1,6 +1,6 @@
 # Relatório Completo — Wakfu Combat Analytics
 
-Data: 25 de novembro de 2026
+Data: 27 de novembro de 2026
 
 ## 1. Resumo executivo
 
@@ -8,14 +8,14 @@ O Wakfu Combat Analytics alcançou um ciclo funcional completo:
 
 **Wakfu → log local → parser → telemetria normalizada → validação → Companion Agent → Supabase → dashboard**
 
-A plataforma já possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.0, RLS, modelo canonico de entidades, privacidade por consentimento, observabilidade local e uma suíte automatizada com 28 testes.
+A plataforma já possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.0, RLS, modelo canonico de entidades, privacidade por consentimento, observabilidade local, empacotamento Windows e uma suíte automatizada com 56 testes. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
 
 A versão atual é adequada para um piloto fechado. Os principais pontos que ainda devem ser concluídos antes de um lançamento público são:
 
-1. Aplicar e validar todas as migrações no Supabase.
-2. Executar testes reais com contas, RLS e dados comunitários.
+1. Executar todas as migrações e a auditoria RLS no projeto Supabase staging.
+2. Executar o teste E2E de contas, privacidade, duplicidade e exclusão.
 3. Fazer uma revisão com usuários competitivos e organizadores.
-4. Construir benchmarks antes da migração ampla do frontend.
+4. Publicar o primeiro instalador em GitHub Releases e construir benchmarks.
 
 ## 2. Estado atual da plataforma
 
@@ -33,6 +33,10 @@ O agente desktop oferece:
 - Status de parsing e sincronização.
 - Contador de partidas processadas e enviadas.
 - Exportação sanitizada de diagnóstico em ZIP.
+- Botão configurável no dashboard para baixar o Companion Agent.
+- Empacotamento one-file em `WakfuCombatSync.exe`.
+- Verificação pré-build que bloqueia secrets, sessões, logs e filas locais.
+- Hash SHA-256 registrável no GitHub Release.
 
 O export não inclui o token de sessão.
 
@@ -86,8 +90,20 @@ O dashboard Streamlit oferece:
 - Visualizações Plotly.
 - Configuração manual de equipes, classes e vencedor.
 - Filtros por PvP e PvM.
+- Rotas públicas e visualização pública dedicada (`ui/public_view.py`, `analytics/public_routes.py`).
+- Insights de partida (`analytics/match_insights.py`) e histórico de perfil (`services/profile_history.py`).
 
-## 3. Modelo de dados
+## 3. Distribuição e código-fonte
+
+- Repositório Git: `https://github.com/FabioHVM/wakfu-combat-analytics`.
+- Branch principal: `main`.
+- Commit inicial registrado: `75089d0`.
+- Branch local e remota sincronizadas sem alterações pendentes no último checkpoint.
+- Secrets locais protegidos pelo `.gitignore`.
+- Executáveis, caches, ambientes virtuais, logs e filas locais excluídos do versionamento.
+- Link de download do Companion Agent configurável por `COMPANION_DOWNLOAD_URL` no Streamlit.
+
+## 4. Modelo de dados
 
 ### Entidades legadas
 
@@ -115,8 +131,9 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 - Separação das entidades canonicas.
 - Índices por perfil, personagem, temporada e timestamp.
 - Enforcement de consentimento público.
+- Visibilidade Ankama e claim global (`20261126_ankama_visibility_and_global_claim.sql`).
 
-## 4. Segurança e privacidade
+## 5. Segurança e privacidade
 
 ### Controles implementados
 
@@ -128,16 +145,23 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 - Exclusão remove fila, eventos pessoais e vínculos.
 - Dados comunitários são preservados anonimizados.
 
+### Controles e homologação disponíveis
+
+- Migração de exclusão segura por RPC `delete_own_user_data`.
+- Script read-only de auditoria RLS, grants, policies, views e índices.
+- Script E2E destruivo opt-in exclusivamente para staging.
+- Testes locais de exclusão por RPC e preservação de dados comunitários.
+
 ### Controles ainda pendentes de validação
 
-- Aplicar todas as migrações no ambiente Supabase real.
+- Executar todas as migrações no ambiente Supabase staging.
 - Testar usuários diferentes com `anon` e `authenticated`.
 - Confirmar que um perfil público nunca aparece sem consentimento.
 - Validar que uma partida privada não expõe participantes.
 - Testar a exclusão da conta ponta a ponta.
 - Revisar policies após alterações nas tabelas canonicas.
 
-## 5. Integridade e qualidade
+## 6. Integridade e qualidade
 
 O validador rejeita ou alerta para:
 
@@ -155,7 +179,7 @@ O validador rejeita ou alerta para:
 
 A confiança começa em 100 e é reduzida por tipos desconhecidos, falta de equipes, falta de vencedor e erros estruturais.
 
-## 6. Observabilidade
+## 7. Observabilidade
 
 O agente registra localmente:
 
@@ -176,9 +200,9 @@ O painel agrega:
 
 O JSONL local é protegido no export, que não inclui token ou sessão.
 
-## 7. Qualidade automatizada
+## 8. Qualidade automatizada
 
-A suíte atual contém 28 testes, incluindo:
+A suíte atual contém 56 testes, incluindo:
 
 - Contrato da telemetria.
 - Parser com fixture anonimizada.
@@ -191,15 +215,21 @@ A suíte atual contém 28 testes, incluindo:
 - Integração Supabase mockada.
 - Fila offline com recuperação e esgotamento.
 - Fluxo completo com partida simulada.
+- Build seguro do executável Windows.
+- Detecção e restauração de personagens.
+- Exclusão segura pela RPC no Supabase.
+- Auditoria dos scripts de staging.
+- Insights de partida, histórico de perfil, rotas públicas e visibilidade pública no banco.
+- Detecção de log e ícone de personagem no agente.
 
 Resultado verificável:
 
 ```text
-Ran 28 tests
+Ran 56 tests
 OK
 ```
 
-## 8. Riscos técnicos restantes
+## 9. Riscos técnicos restantes
 
 ### Supabase real
 
@@ -221,11 +251,15 @@ Atualizações do cliente podem alterar textos e linhas. A mitigação depende d
 
 Consultas comunitárias amplas exigirão índices adicionais, paginação por chave e possivelmente views ou cache antes de crescer o volume.
 
+### Distribuição do Companion Agent
+
+O instalador ainda não deve ser considerado distribuído automaticamente até existir um GitHub Release público. O dashboard possui estado desabilitado até `COMPANION_DOWNLOAD_URL` ser configurado nos Secrets do Streamlit. O binário deve ter SHA-256 publicado junto ao release.
+
 ### Migração de frontend
 
 Streamlit atende ao piloto, mas a evolução para Next.js ou React deve ocorrer apenas depois da API e dos contratos serem estáveis.
 
-## 9. Próximos passos recomendados
+## 10. Próximos passos recomendados
 
 ### Marco 11 — Piloto fechado com usuários reais
 
@@ -266,7 +300,7 @@ Critério de conclusão: benchmarks reproduzíveis e explicáveis por classe, pe
 
 Critério de conclusão: o frontend não conhece detalhes internos do parser nem do modelo Supabase.
 
-## 10. Sequência executável
+## 11. Sequência executável
 
 ```mermaid
 flowchart LR
@@ -279,20 +313,27 @@ flowchart LR
     G --> H[Frontend independente]
 ```
 
-## 11. Recomendação prática imediata
+## 12. Recomendação prática imediata
 
 O próximo ato recomendado é validar o ambiente Supabase já preparado:
 
-1. Executar todas as migrações em uma base de staging.
-2. Revisar as tabelas e policies criadas.
-3. Criar dois usuários de teste.
-4. Testar perfil público, perfil privado e partida privada.
+1. Executar todas as migrações em uma base de staging dedicada.
+2. Executar `scripts/audit_supabase_rls.sql` e exigir somente `PASS`.
+3. Configurar as variáveis do `test_supabase_e2e_staging.py`.
+4. Executar o teste com `--confirm-staging`.
+5. Aplicar as migrações em produção somente após as validações.
+
+Passos adicionais já preparados:
+
+1. Revisar as tabelas e policies criadas.
+2. Criar dois usuários de teste.
+3. Testar perfil público, perfil privado e partida privada.
 5. Executar exclusão completa em uma conta teste.
 6. Inserir uma partida simulada em ambos os modelos.
 7. Confirmar deduplicação por `match_id`.
 8. Só então iniciar o piloto fechado com usuários reais.
 
-## 12. Conclusão
+## 13. Conclusão
 
 A plataforma já deixou de ser apenas um MVP local. Ela possui os blocos essenciais de uma ferramenta comunitária confiável:
 
@@ -304,5 +345,9 @@ A plataforma já deixou de ser apenas um MVP local. Ela possui os blocos essenci
 - Fila resiliente.
 - Observabilidade.
 - Pipeline automatizado.
+- Repositório publicado no GitHub.
+- Botão preparado para distribuição do agente.
+- Build seguro e auditavel do Companion Agent.
+- Homologação E2E preparada para staging.
 
 O principal direcionamento agora não é adicionar mais funcionalidades ao dashboard. É estabilizar o sistema real, validar o Supabase, medir a qualidade com partidas reais e só então expandir benchmarks, API e frontend público.

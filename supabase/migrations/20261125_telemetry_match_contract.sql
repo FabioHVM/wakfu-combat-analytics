@@ -16,9 +16,8 @@ where match_id is null
    or schema_version is null
    or parser_version is null;
 
--- Remove duplicatas antigas no campo canonico antes da constraint.
-drop index if exists public.combates_match_id_unique_idx;
-create unique index combates_match_id_unique_idx
+-- Mantem a unicidade ativa durante a aplicacao das migracoes.
+create unique index if not exists combates_match_id_unique_idx
     on public.combates (match_id)
     where match_id is not null;
 

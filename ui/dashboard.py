@@ -1,11 +1,13 @@
 import os
 import pandas as pd
 import streamlit as st
-from config.constants import CLASSES_WAKFU, DEFAULT_LOG_PATH
+from analytics.public_routes import resolve_public_route
+from config.constants import CLASSES_WAKFU, DEFAULT_LOG_PATH, SERVIDORES_DISPONIVEIS
 from models.combat import Combat
 from parser.log_reader import ler_ultimas_linhas_log
 from parser.combat_parser import extrair_combates_do_log
 from services.icon_cache import ler_css, carregar_icone_local, obter_icone_magia_b64
+from services.companion_download import carregar_companion_agent, obter_url_download_companion
 from services.mvp import detectar_time_vencedor, calcular_pontuacao_mvp, identificar_mvp_e_svp
 from services.class_detector import classificar_tipo_combate
 from services.badges import calcular_badges_partida
@@ -23,15 +25,7 @@ from ui.team_analysis import renderizar_analise_equipes
 from ui.timeline_view import renderizar_linha_do_tempo
 from ui.export_card import renderizar_card_exportacao
 from ui.profile_view import renderizar_perfil_pessoal_opgg
-
-
-def obter_url_download_companion() -> str:
-    url = ""
-    try:
-        url = str(st.secrets.get("COMPANION_DOWNLOAD_URL", "")).strip()
-    except Exception:
-        url = ""
-    return url or os.environ.get("COMPANION_DOWNLOAD_URL", "").strip()
+from ui.public_view import renderizar_home_publica, renderizar_rota_publica
 
 
 def renderizar_botao_companion():
@@ -44,12 +38,19 @@ def renderizar_botao_companion():
             help="Instale o Companion Agent no Windows para monitorar o wakfu_chat.log.",
         )
     else:
-        st.button(
-            "⬇️ Companion Agent em preparação",
-            use_container_width=True,
-            disabled=True,
-        )
-        st.caption("O instalador será liberado após a criação do primeiro Release.")
+        agente = carregar_companion_agent()
+        if agente:
+            st.download_button(
+                "⬇️ Baixar Companion Agent para Windows",
+                data=agente,
+                file_name="WakfuCombatSync.exe",
+                mime="application/vnd.microsoft.portable-executable",
+                use_container_width=True,
+                help="Instale o Companion Agent para monitorar e sincronizar lutas.",
+            )
+        else:
+            st.button("⬇️ Instalador indisponível neste servidor", use_container_width=True, disabled=True)
+            st.caption("Configure COMPANION_DOWNLOAD_URL ou publique dist/WakfuCombatSync.exe junto ao app.")
 
 
 def renderizar_card_destaque(titulo, valor_str, subtitulo, nome_magia=None, icone_custom_b64=None):
@@ -79,8 +80,10 @@ def renderizar_bloco_conta_sidebar():
         return
 
     user = st.session_state["user_session"]
-    with st.sidebar.expander("👤 Conta & Sincronização Nuvem", expanded=user is None):
-        renderizar_botao_companion()
+    rotulo_conta = "👤 Entrar / Criar Conta" if not user else f"👤 {user.get('nickname_wakfu') or 'Minha Conta'}"
+    with st.popover(rotulo_conta, use_container_width=True):
+        if not sb:
+            st.warning("Supabase não configurado. Login e sincronização estão indisponíveis.")
 
         if user:
             nick_plat = user.get("nickname_wakfu") or "Jogador"
@@ -94,23 +97,26 @@ def renderizar_bloco_conta_sidebar():
                 st.caption(f"Personagens ({user['servidor']}): **{nomes_str}**")
             st.caption(f"ELO PvP: **{user.get('elo_pvp', 1000)}**")
 
-            with st.expander("🔒 Privacidade", expanded=False):
-                consentimento = st.checkbox(
-                    "Consentimento para compartilhamento público",
-                    value=bool(user.get("consentimento_compartilhamento", False)),
-                    key="privacidade_consentimento",
+            if st.button("Ver perfil", use_container_width=True):
+                st.query_params.clear()
+                st.session_state["combate_historico_aberto"] = None
+                st.session_state["aba_principal_selecionada"] = "👤 Meu Perfil & Histórico (tiktatics.gg)"
+                st.rerun(scope="app")
+
+            with st.expander("Privacidade da Conta Ankama", expanded=True):
+                ankama_publica = st.toggle(
+                    "Mostrar minha Conta Ankama no Perfil pessoal",
+                    value=bool(user.get("ankama_tag_publica", user.get("is_publico", False))),
+                    key="privacidade_ankama_publica",
                 )
-                publico = st.toggle(
-                    "Exibir perfil publicamente",
-                    value=bool(user.get("is_publico", False)) and consentimento,
-                    disabled=not consentimento,
-                    key="privacidade_publico",
+                st.caption(
+                    "Essa opção controla apenas a exibição da Conta Ankama no seu perfil. "
+                    "Participantes podem aparecer em partidas públicas enviadas por outros jogadores."
                 )
                 if st.button("Salvar privacidade", use_container_width=True):
-                    ok, msg = atualizar_privacidade_usuario(user, publico, consentimento)
+                    ok, msg = atualizar_privacidade_usuario(user, ankama_publica, False)
                     if ok:
-                        user["consentimento_compartilhamento"] = consentimento
-                        user["is_publico"] = publico
+                        user["ankama_tag_publica"] = ankama_publica
                         st.success(msg)
                     else:
                         st.error(msg)
@@ -126,7 +132,7 @@ def renderizar_bloco_conta_sidebar():
                     else:
                         st.error(msg)
 
-            if st.button("🚪 Sair da Conta", use_container_width=True):
+            if st.button("Sair", use_container_width=True):
                 st.session_state["user_session"] = None
                 st.session_state["combates_sincronizados_sessao"] = set()
                 st.session_state["combate_historico_aberto"] = None
@@ -175,7 +181,8 @@ def renderizar_bloco_conta_sidebar():
                         st.caption("⚠️ Apenas números (0-9).")
 
                 tag_in = f"{acc_nome.strip()}#{acc_num}" if (acc_nome.strip() or acc_num) else ""
-                srv_in = st.selectbox("Servidor:", ["Ogrest", "Rubilax", "Pandora"], key="reg_srv")
+                srv_in = SERVIDORES_DISPONIVEIS[0]
+                st.caption(f"Servidor: {srv_in}")
 
                 if st.button("🔍 Buscar Personagens", use_container_width=True):
                     ok_b, msg_b, lista_p = buscar_personagens_ankama(tag_in, srv_in)
@@ -195,22 +202,15 @@ def renderizar_bloco_conta_sidebar():
 
                 email_reg = st.text_input("E-mail:", key="reg_email")
                 senha_reg = st.text_input("Senha (mín. 6 caracteres):", type="password", key="reg_senha")
-                consentimento_reg = st.checkbox(
-                    "Li e concordo com o compartilhamento público dos meus dados",
-                    key="reg_consentimento",
-                )
-
                 if st.button("✨ Registrar", use_container_width=True):
                     if not nick_plat.strip():
                         st.warning("Escolha seu Nickname na Plataforma.")
                     elif not acc_nome.strip() or not acc_num:
                         st.warning("Informe sua Conta Ankama e os números após o # (ex: Daarc #7516).")
-                    elif not consentimento_reg:
-                        st.warning("Consentimento obrigatório para criar uma conta comunitária.")
                     else:
                         ok, msg = registrar_usuario(
                             email_reg, senha_reg, nick_plat, tag_in, chars_reg,
-                            srv_in, consentimento_compartilhamento=consentimento_reg
+                            srv_in, consentimento_compartilhamento=False
                         )
                         if ok:
                             st.session_state["chars_encontrados_reg"] = []
@@ -220,39 +220,56 @@ def renderizar_bloco_conta_sidebar():
 
 
 def renderizar_sidebar():
-    st.sidebar.title("🏆 Painel de Combate")
-    renderizar_bloco_conta_sidebar()
-    st.sidebar.divider()
+    st.markdown("#### ⚔️ Wakfu Combat Analytics · Versão Alfa")
+    usuario_logado = bool(st.session_state.get("user_session"))
+    colunas_nav = st.columns([1, 2.2, 1.2] if usuario_logado else [1, 3.2], vertical_alignment="center")
+    col_inicio, col_conta = colunas_nav[:2]
+    with col_inicio:
+        if st.button("Início", use_container_width=True):
+            st.query_params.clear()
+            st.session_state["combate_historico_aberto"] = None
+            st.session_state["aba_principal_selecionada"] = "📊 Placar Interativo & Análise"
+            st.rerun(scope="app")
+    with col_conta:
+        renderizar_bloco_conta_sidebar()
 
-    modo_jogo = st.sidebar.radio(
-        "Modo de Relatório:",
-        ["⚔️ PvP (Jogadores)", "🐉 PvM (Chefes / Calabouço)", "🌐 Todos"],
-        index=0
-    )
-    st.sidebar.divider()
-
-    auto_refresh = st.sidebar.toggle("🟢 Monitorar lutas ao vivo (3s)", value=True)
-    modo_transmissao = st.sidebar.toggle("🎥 Modo Transmissão (Ocultar menus)", value=False)
-
-    with st.sidebar.expander("⚙️ Pasta do Instalador Wakfu", expanded=not os.path.exists(DEFAULT_LOG_PATH)):
-        caminho_log = st.text_input("Caminho wakfu_chat.log:", value=DEFAULT_LOG_PATH)
-        if os.path.exists(caminho_log):
-            st.caption("✅ Log do jogo conectado nativamente.")
-        else:
-            st.warning("⚠️ Log não encontrado neste caminho. Verifique a pasta do Zaap/Wakfu.")
-
-    with st.sidebar.expander("⚖️ Pesos do Score TT", expanded=False):
-        pesos_mvp = {
-            "dano": st.slider("Dano em inimigos (pts / 100 PV)", 0.2, 2.0, 0.8, 0.1),
-            "cura": st.slider("Cura em aliados (pts / 100 PV)", 0.2, 2.0, 0.8, 0.1),
-            "armadura_aliado": st.slider("Armadura em aliados (pts / 100 Arm.)", 0.0, 2.0, 0.6, 0.1),
-            "armadura_sobrevivencia": st.slider("Armadura própria para sobrevivência (pts / 100 Arm.)", 0.0, 1.0, 0.4, 0.1),
-            "cura_sobrevivencia": st.slider("Cura própria para sobrevivência (pts / 100 PV)", 0.0, 1.0, 0.4, 0.1),
-            "tanque": st.slider("Dano sofrido e escudo absorvido (pts / 100 PV)", 0.0, 2.0, 0.5, 0.1),
-            "papm": st.slider("PA/PM removido de inimigos (pts / unid.)", 5, 30, 15, 1),
-            "res": st.slider("RES removida de inimigos (pts / ponto)", 0.1, 1.5, 0.5, 0.1),
+    if not usuario_logado:
+        st.divider()
+        return "⚔️ PvP (Jogadores)", DEFAULT_LOG_PATH, False, False, {
+            "dano": 0.8, "cura": 0.8, "armadura_aliado": 0.6,
+            "armadura_sobrevivencia": 0.4, "cura_sobrevivencia": 0.4,
+            "tanque": 0.5, "papm": 15, "res": 0.5,
         }
 
+    with colunas_nav[2]:
+        with st.popover("⚙️ Configurar painel", use_container_width=True):
+            modo_jogo = st.radio(
+                "Modo de Relatório:",
+                ["⚔️ PvP (Jogadores)", "🐉 PvM (Chefes / Calabouço)", "🌐 Todos"],
+                index=0,
+                key="modo_relatorio_nav",
+            )
+            auto_refresh = st.toggle("Monitorar lutas ao vivo (3s)", value=True)
+            modo_transmissao = st.toggle("Modo Transmissão", value=False)
+            with st.expander("Pasta do Instalador Wakfu"):
+                caminho_log = st.text_input("Caminho wakfu_chat.log:", value=DEFAULT_LOG_PATH)
+                if os.path.exists(caminho_log):
+                    st.caption("Log do jogo conectado.")
+                else:
+                    st.warning("Log não encontrado neste caminho.")
+            with st.expander("Pesos do Score TT"):
+                pesos_mvp = {
+                    "dano": st.slider("Dano em inimigos (pts / 100 PV)", 0.2, 2.0, 0.8, 0.1),
+                    "cura": st.slider("Cura em aliados (pts / 100 PV)", 0.2, 2.0, 0.8, 0.1),
+                    "armadura_aliado": st.slider("Armadura em aliados (pts / 100 Arm.)", 0.0, 2.0, 0.6, 0.1),
+                    "armadura_sobrevivencia": st.slider("Armadura própria para sobrevivência (pts / 100 Arm.)", 0.0, 1.0, 0.4, 0.1),
+                    "cura_sobrevivencia": st.slider("Cura própria para sobrevivência (pts / 100 PV)", 0.0, 1.0, 0.4, 0.1),
+                    "tanque": st.slider("Dano sofrido e escudo absorvido (pts / 100 PV)", 0.0, 2.0, 0.5, 0.1),
+                    "papm": st.slider("PA/PM removido de inimigos (pts / unid.)", 5, 30, 15, 1),
+                    "res": st.slider("RES removida de inimigos (pts / ponto)", 0.1, 1.5, 0.5, 0.1),
+                }
+
+    st.divider()
     return modo_jogo, caminho_log, auto_refresh, modo_transmissao, pesos_mvp
 
 
@@ -319,6 +336,15 @@ def _processar_fila_agente_local(pesos_mvp: dict, user_session: dict) -> list:
 
 
 def _renderizar_conteudo_dashboard(modo_jogo: str, caminho_log: str, modo_transmissao: bool, pesos_mvp: dict):
+    user_session = st.session_state.get("user_session")
+    rota_publica = resolve_public_route(st.query_params)
+    if rota_publica:
+        renderizar_rota_publica(rota_publica)
+        return
+    if not user_session:
+        renderizar_home_publica()
+        return
+
     titulo_app = "⚔️ RELATÓRIO DE COMBATE PVP" if "PvP" in modo_jogo else (
         "🐉 RELATÓRIO DE COMBATE PVM" if "PvM" in modo_jogo else "⚔️ RELATÓRIO DE COMBATE WAKFU"
     )
@@ -327,7 +353,6 @@ def _renderizar_conteudo_dashboard(modo_jogo: str, caminho_log: str, modo_transm
     linhas = ler_ultimas_linhas_log(caminho_log)
     combates_todos = extrair_combates_do_log(linhas)
 
-    user_session = st.session_state.get("user_session")
     if user_session:
         combates_agente = _processar_fila_agente_local(pesos_mvp, user_session)
         if combates_agente:
@@ -342,6 +367,9 @@ def _renderizar_conteudo_dashboard(modo_jogo: str, caminho_log: str, modo_transm
                     ids_existentes.add(match_id)
         if combates_todos:
             _sincronizar_combates_automaticamente(combates_todos, pesos_mvp, user_session)
+
+        renderizar_perfil_pessoal_opgg(user_session)
+        return
 
     if modo_jogo == "⚔️ PvP (Jogadores)":
         combates = [c for c in combates_todos if classificar_tipo_combate(c.classes) == "PvP"]
@@ -556,16 +584,18 @@ def _renderizar_conteudo_dashboard(modo_jogo: str, caminho_log: str, modo_transm
 
 
 def iniciar_aplicacao():
-    st.set_page_config(page_title="Relatório de Combate Wakfu", page_icon="⚔️", layout="wide")
+    st.set_page_config(page_title="Wakfu Combat Analytics · Versão Alfa", page_icon="⚔️", layout="wide")
     st.markdown(f"<style>{ler_css('estilo_app.css')}</style>", unsafe_allow_html=True)
     st.markdown(
         """
         <style>
-        /* Prefixo '#' fixo dentro do input da Tag Ankama */
-        section[data-testid="stSidebar"] div[data-baseweb="input"]:has(input[aria-label="Tag:"]) {
+        section[data-testid="stSidebar"] { display: none !important; }
+        [data-testid="stHeader"] { background: transparent; }
+        .block-container { padding-top: 1.25rem; }
+        div[data-baseweb="input"]:has(input[aria-label="Tag:"]) {
             position: relative !important;
         }
-        section[data-testid="stSidebar"] div[data-baseweb="input"]:has(input[aria-label="Tag:"])::before {
+        div[data-baseweb="input"]:has(input[aria-label="Tag:"])::before {
             content: "#";
             position: absolute;
             left: 12px;
@@ -577,7 +607,7 @@ def iniciar_aplicacao():
             pointer-events: none;
             z-index: 5;
         }
-        section[data-testid="stSidebar"] input[aria-label="Tag:"] {
+        input[aria-label="Tag:"] {
             padding-left: 26px !important;
         }
         </style>
@@ -594,7 +624,9 @@ def iniciar_aplicacao():
 
     # Só ativa o auto-refresh de 3s quando estiver na aba de placar ao vivo (evita tela branca no login/perfil)
     aba_ativa = st.session_state.get("aba_principal_selecionada", "")
-    usar_refresh_vivo = auto_refresh and (aba_ativa != "👤 Meu Perfil & Histórico (tiktatics.gg)")
+    usar_refresh_vivo = bool(st.session_state.get("user_session")) and auto_refresh and (
+        aba_ativa != "👤 Meu Perfil & Histórico (tiktatics.gg)"
+    )
 
     @st.fragment(run_every=3 if usar_refresh_vivo else None)
     def fragmento_dashboard():

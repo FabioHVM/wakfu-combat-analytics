@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import os
 import time
 from typing import Dict, List, Optional, Tuple
@@ -7,6 +8,32 @@ from urllib.parse import urlsplit
 import requests
 from parser.combat_parser import extrair_combates_do_log
 from services.telemetry import gerar_match_id
+from models.telemetry_contract import PARSER_VERSION, TELEMETRY_SCHEMA_VERSION
+from config.constants import SERVIDORES_DISPONIVEIS
+
+
+_TIPOS_EVENTO_DIAGNOSTICO = {"sync_match", "offline_queue", "parse_ignored", "parser_ignored"}
+_RESULTADOS_DIAGNOSTICO = {"ok", "duplicado", "erro", "ignorado"}
+
+
+def _filtrar_personagens(personagens) -> List[dict]:
+    if not isinstance(personagens, list):
+        return []
+    return [
+        personagem for personagem in personagens
+        if isinstance(personagem, dict)
+        and isinstance(personagem.get("nome"), str)
+        and isinstance(personagem.get("classe"), str)
+    ]
+
+
+def _timestamp_diagnostico(valor) -> Optional[str]:
+    if not isinstance(valor, str) or len(valor) != 20:
+        return None
+    try:
+        return valor if time.strftime("%Y-%m-%dT%H:%M:%SZ", time.strptime(valor, "%Y-%m-%dT%H:%M:%SZ")) == valor else None
+    except ValueError:
+        return None
 
 
 def _carregar_config_supabase() -> Tuple[str, str]:
@@ -112,12 +139,16 @@ class SupabaseAgentClient:
             if resp.status_code == 200 and data.get("access_token"):
                 user = data.get("user") or {}
                 meta = user.get("user_metadata") or {}
+                personagens = _filtrar_personagens(meta.get("personagens"))
+                if not personagens:
+                    personagens = self._carregar_personagens_perfil(user.get("id"), data["access_token"])
                 sessao = {
                     "user_id": user.get("id"),
                     "id": user.get("id"),
                     "email": user.get("email"),
                     "nickname_wakfu": meta.get("nickname_wakfu") or email.split("@")[0],
                     "servidor": meta.get("servidor", "Ogrest"),
+                    "personagens": personagens,
                     "access_token": data["access_token"],
                     "refresh_token": data["refresh_token"],
                 }
@@ -126,6 +157,117 @@ class SupabaseAgentClient:
             return False, data.get("error_description") or data.get("msg") or "Credenciais inválidas."
         except Exception as e:
             return False, f"Erro de conexão: {e}"
+
+    def registrar_conta(
+        self,
+        email: str,
+        password: str,
+        nickname_wakfu: str,
+        servidor: str,
+        ankama_tag: str = "",
+    ) -> Tuple[bool, str]:
+        ankama_tag = ankama_tag.strip()
+        if not ankama_tag or "#" not in ankama_tag:
+            return False, "Informe uma Conta Ankama válida no formato Conta#1234."
+        if servidor not in SERVIDORES_DISPONIVEIS:
+            return False, f"Servidor indisponível. Atualmente, somente {SERVIDORES_DISPONIVEIS[0]} está liberado."
+        try:
+            response = requests.post(
+                f"{SUPABASE_URL}/auth/v1/signup",
+                headers={"apikey": SUPABASE_ANON_KEY, "Content-Type": "application/json"},
+                json={
+                    "email": email.strip(),
+                    "password": password,
+                    "data": {
+                        "nickname_wakfu": nickname_wakfu.strip(),
+                        "ankama_tag": ankama_tag.strip(),
+                        "personagens": [],
+                        "servidor": servidor,
+                        "is_publico": False,
+                        "ankama_tag_publica": False,
+                        "consentimento_compartilhamento": False,
+                    },
+                },
+                timeout=12,
+            )
+            data = response.json()
+            if response.status_code not in (200, 201):
+                return False, (
+                    data.get("msg") or data.get("message") or data.get("error_description")
+                    or "Não foi possível criar a conta. Verifique os dados e tente novamente."
+                )
+
+            user = data.get("user") or data
+            user_id = user.get("id")
+            if not user_id:
+                return False, "O serviço de cadastro não retornou um identificador de conta."
+
+            access_token = data.get("access_token")
+            if not access_token:
+                self.session_data = None
+                return True, "Conta criada. Confira seu e-mail para confirmar o cadastro e depois entre no agente."
+
+            sessao = {
+                "id": user_id,
+                "user_id": user_id,
+                "email": user.get("email") or email.strip(),
+                "nickname_wakfu": nickname_wakfu.strip(),
+                "ankama_tag": ankama_tag.strip(),
+                "personagens": [],
+                "servidor": servidor,
+                "access_token": access_token,
+                "refresh_token": data.get("refresh_token", ""),
+            }
+            perfil_salvo = False
+            try:
+                perfil_response = requests.post(
+                    f"{SUPABASE_URL}/rest/v1/profiles",
+                    params={"on_conflict": "id"},
+                    headers={
+                        **self._headers_base(access_token),
+                        "Prefer": "resolution=merge-duplicates,return=minimal",
+                    },
+                    json={
+                        "id": user_id,
+                        "nickname_wakfu": sessao["nickname_wakfu"],
+                        "ankama_tag": sessao["ankama_tag"],
+                        "personagens": [],
+                        "servidor": servidor,
+                        "is_publico": False,
+                        "ankama_tag_publica": False,
+                        "consentimento_compartilhamento": False,
+                    },
+                    timeout=12,
+                )
+                perfil_salvo = perfil_response.status_code in (200, 201, 204)
+            except requests.RequestException:
+                pass
+
+            self._salvar_sessao_local(sessao)
+            if perfil_salvo:
+                return True, "Conta criada e conectada."
+            return True, "Conta criada e conectada. O perfil será sincronizado ao entrar no painel web."
+        except (requests.RequestException, ValueError, TypeError) as exc:
+            return False, f"Falha ao criar conta: {exc}"
+
+    def _carregar_personagens_perfil(self, user_id: Optional[str], access_token: str) -> List[dict]:
+        if not user_id or not access_token:
+            return []
+        try:
+            response = requests.get(
+                f"{SUPABASE_URL}/rest/v1/profiles",
+                headers=self._headers_base(access_token),
+                params={"select": "personagens", "id": f"eq.{user_id}"},
+                timeout=8,
+            )
+            if response.status_code != 200:
+                return []
+            perfis = response.json()
+            if not isinstance(perfis, list) or not perfis:
+                return []
+            return _filtrar_personagens(perfis[0].get("personagens"))
+        except (requests.RequestException, ValueError, TypeError, AttributeError):
+            return []
 
     def renovar_token(self) -> bool:
         if not self.session_data or not self.session_data.get("refresh_token"):
@@ -142,6 +284,16 @@ class SupabaseAgentClient:
             if resp.status_code == 200 and data.get("access_token"):
                 self.session_data["access_token"] = data["access_token"]
                 self.session_data["refresh_token"] = data.get("refresh_token", self.session_data["refresh_token"])
+                if not _filtrar_personagens(self.session_data.get("personagens")):
+                    user = data.get("user") or {}
+                    meta = user.get("user_metadata") or {}
+                    personagens = _filtrar_personagens(meta.get("personagens"))
+                    if not personagens:
+                        personagens = self._carregar_personagens_perfil(
+                            self.session_data.get("user_id") or self.session_data.get("id"),
+                            data["access_token"],
+                        )
+                    self.session_data["personagens"] = personagens
                 self._salvar_sessao_local(self.session_data)
                 return True
         except Exception:
@@ -326,20 +478,66 @@ class SupabaseAgentClient:
             "volume_diario_partidas": volume_diario,
             "arquivo_eventos": arquivo_eventos,
             "pasta_fila": PASTA_FILA_OFFLINE,
+            "parser_version": PARSER_VERSION,
+            "schema_version": TELEMETRY_SCHEMA_VERSION,
         }
 
     def exportar_diagnostico(self, caminho_destino: str) -> Tuple[bool, str]:
         try:
             import zipfile
-            arquivos = [
-                os.path.join(PASTA_DADOS, "telemetry_events.jsonl"),
-            ]
+
             status = self.obter_status_operacional()
-            arquivos_existentes = [arquivo for arquivo in arquivos if os.path.exists(arquivo)]
+            eventos_sanitizados = []
+            arquivo_eventos = os.path.join(PASTA_DADOS, "telemetry_events.jsonl")
+            try:
+                with open(arquivo_eventos, "r", encoding="utf-8") as arquivo:
+                    for linha in arquivo:
+                        try:
+                            evento = json.loads(linha)
+                        except json.JSONDecodeError:
+                            continue
+                        if not isinstance(evento, dict):
+                            continue
+                        tipo_evento = evento.get("event_type")
+                        if not isinstance(tipo_evento, str) or tipo_evento not in _TIPOS_EVENTO_DIAGNOSTICO:
+                            continue
+                        evento_seguro = {"event_type": tipo_evento}
+                        timestamp = _timestamp_diagnostico(evento.get("timestamp"))
+                        if timestamp:
+                            evento_seguro["timestamp"] = timestamp
+                        outcome = evento.get("outcome")
+                        if isinstance(outcome, str) and outcome in _RESULTADOS_DIAGNOSTICO:
+                            evento_seguro["outcome"] = outcome
+                        duracao = evento.get("duration_ms")
+                        if isinstance(duracao, int) and not isinstance(duracao, bool) and 0 <= duracao <= 86400000:
+                            evento_seguro["duration_ms"] = duracao
+                        elif isinstance(duracao, float) and math.isfinite(duracao) and 0 <= duracao <= 86400000:
+                            evento_seguro["duration_ms"] = duracao
+                        evento_seguro["parser_version"] = PARSER_VERSION
+                        evento_seguro["schema_version"] = TELEMETRY_SCHEMA_VERSION
+                        eventos_sanitizados.append(evento_seguro)
+            except OSError:
+                pass
+
+            status_sanitizado = {
+                "pendentes_fila_offline": status["pendentes"],
+                "ultima_sincronizacao": {
+                    "timestamp": _timestamp_diagnostico(status["ultima_sincronizacao"].get("timestamp")),
+                    "outcome": status["ultima_sincronizacao"].get("outcome")
+                    if isinstance(status["ultima_sincronizacao"].get("outcome"), str)
+                    and status["ultima_sincronizacao"].get("outcome") in _RESULTADOS_DIAGNOSTICO else None,
+                } if status["ultima_sincronizacao"] else None,
+                "taxa_eventos_ignorados_pct": status["taxa_eventos_ignorados_pct"],
+                "falhas_sincronizacao_hoje": status["falhas_sincronizacao_hoje"],
+                "latencia_ingestao_ms_media": status["latencia_ingestao_ms_media"],
+                "volume_diario_partidas": status["volume_diario_partidas"],
+                "parser_version": PARSER_VERSION,
+                "schema_version": TELEMETRY_SCHEMA_VERSION,
+            }
             with zipfile.ZipFile(caminho_destino, "w", zipfile.ZIP_DEFLATED) as zip_file:
-                for arquivo in arquivos_existentes:
-                    zip_file.write(arquivo, os.path.basename(arquivo))
-                zip_file.writestr("status_operacional.json", json.dumps(status, ensure_ascii=False, indent=2))
+                jsonl = "".join(json.dumps(evento, ensure_ascii=False) + "\n" for evento in eventos_sanitizados)
+                zip_file.writestr("telemetry_events.jsonl", jsonl)
+                zip_file.writestr("status_operacional.json", json.dumps(status_sanitizado, ensure_ascii=False, indent=2))
             return True, caminho_destino
         except Exception as exc:
             return False, str(exc)

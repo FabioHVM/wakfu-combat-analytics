@@ -37,3 +37,6 @@ create index if not exists combates_match_id_lookup_idx
 
 create index if not exists logs_pendentes_match_id_lookup_idx
     on public.logs_pendentes (match_id);
+
+create index if not exists logs_pendentes_user_id_idx
+    on public.logs_pendentes (user_id);

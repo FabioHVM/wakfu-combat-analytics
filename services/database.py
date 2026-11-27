@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 import pandas as pd
 import streamlit as st
 from supabase import create_client, Client
+from config.constants import SERVIDORES_DISPONIVEIS
 
 
 @st.cache_resource
@@ -76,12 +77,16 @@ def registrar_usuario(
     servidor: str = "Ogrest",
     consentimento_compartilhamento: bool = False
 ) -> Tuple[bool, str]:
+    if servidor not in SERVIDORES_DISPONIVEIS:
+        return False, f"Servidor indisponível. Atualmente, somente {SERVIDORES_DISPONIVEIS[0]} está liberado."
     sb = get_supabase_client()
     if not sb:
         return False, "Supabase não configurado em secrets.toml."
     try:
         nick_limpo = nickname_plataforma.strip()
         tag_limpa = ankama_tag.strip()
+        if not tag_limpa or "#" not in tag_limpa:
+            return False, "Informe uma Conta Ankama válida no formato Conta#1234."
 
         res = sb.auth.sign_up({
             "email": email.strip(),
@@ -107,14 +112,59 @@ def registrar_usuario(
                         "personagens": personagens,
                         "servidor": servidor,
                         "is_publico": False,
+                        "ankama_tag_publica": False,
                         "consentimento_compartilhamento": bool(consentimento_compartilhamento)
                     }).execute()
-                except Exception:
-                    pass
+                    _reivindicar_historico_global(sb, res.user.id, personagens)
+                except Exception as e:
+                    return False, f"Conta criada no Auth, mas o perfil nao foi salvo: {e}"
             return True, f"Conta '{nick_limpo}' criada com {len(personagens)} personagem(ns) vinculado(s)!"
         return False, "Não foi possível criar a conta."
     except Exception as e:
         return False, f"Erro no cadastro: {e}"
+
+
+def _reivindicar_historico_global(sb: Client, user_id: str, personagens: List[dict]) -> None:
+    nomes = {
+        str(personagem.get("nome", "")).strip().casefold()
+        for personagem in (personagens or [])
+        if personagem.get("nome")
+    }
+    if not nomes:
+        return
+
+    perfil_resp = sb.table("profiles").select("servidor").eq("id", user_id).limit(1).execute()
+    servidor = perfil_resp.data[0].get("servidor", "Ogrest") if perfil_resp.data else "Ogrest"
+
+    for personagem in personagens:
+        nome = str(personagem.get("nome", "")).strip()
+        if not nome:
+            continue
+        try:
+            sb.table("characters").upsert({
+                "profile_id": user_id,
+                "name": nome,
+                "class_name": str(personagem.get("classe", "Desconhecida")).strip() or "Desconhecida",
+                "server": servidor,
+            }, on_conflict="profile_id,name,server").execute()
+        except Exception:
+            pass
+
+    try:
+        legado = sb.table("combate_participantes").select("id, nome_personagem").is_("user_id", "null").execute()
+        for linha in legado.data or []:
+            if str(linha.get("nome_personagem", "")).strip().casefold() in nomes:
+                sb.table("combate_participantes").update({"user_id": user_id}).eq("id", linha["id"]).execute()
+    except Exception:
+        pass
+
+    try:
+        canonico = sb.table("match_participants").select("id, character_name").is_("profile_id", "null").execute()
+        for linha in canonico.data or []:
+            if str(linha.get("character_name", "")).strip().casefold() in nomes:
+                sb.table("match_participants").update({"profile_id": user_id}).eq("id", linha["id"]).execute()
+    except Exception:
+        pass
 
 
 def login_usuario(email: str, password: str) -> Tuple[bool, str, Optional[dict]]:
@@ -176,6 +226,7 @@ def login_usuario(email: str, password: str) -> Tuple[bool, str, Optional[dict]]
                 "servidor": srv_final,
                 "elo_pvp": perfil.get("elo_pvp", 1000),
                 "is_publico": bool(perfil.get("is_publico", False)),
+                "ankama_tag_publica": bool(perfil.get("ankama_tag_publica", False)),
                 "consentimento_compartilhamento": bool(perfil.get("consentimento_compartilhamento", False))
             }
             return True, "Login realizado!", user_data
@@ -241,15 +292,13 @@ def atualizar_privacidade_usuario(user_session: dict, is_publico: bool, consenti
     if access_token:
         sb.postgrest.auth(access_token)
 
-    is_publico = bool(is_publico)
-    consentimento = bool(consentimento)
-    if is_publico and not consentimento:
-        return False, "Consentimento obrigatório antes de tornar o perfil público."
+    ankama_tag_publica = bool(is_publico)
 
     try:
         sb.table("profiles").update({
-            "is_publico": is_publico,
-            "consentimento_compartilhamento": consentimento,
+            "is_publico": False,
+            "ankama_tag_publica": ankama_tag_publica,
+            "consentimento_compartilhamento": False,
         }).eq("id", uid).execute()
         return True, "Preferências de privacidade atualizadas."
     except Exception as e:
@@ -264,23 +313,199 @@ def excluir_dados_usuario(user_session: dict) -> Tuple[bool, str]:
 
     uid = user_session.get("id") or user_session.get("user_id")
     access_token = user_session.get("access_token")
-    if not uid:
-        return False, "Sessão inválida."
-    if access_token:
-        sb.postgrest.auth(access_token)
+    if not uid or not access_token:
+        return False, "Sessão inválida ou expirada. Faça login novamente."
 
     try:
-        sb.table("logs_pendentes").delete().eq("user_id", uid).execute()
-        sb.table("telemetry_events").delete().eq("user_id", uid).execute()
-        sb.table("combate_participantes").update({"user_id": None}).eq("user_id", uid).execute()
-        sb.table("match_participants").update({"profile_id": None, "character_id": None}).eq("profile_id", uid).execute()
-        sb.table("characters").delete().eq("profile_id", uid).execute()
-        sb.table("matches").update({"sent_by": None, "is_public": False}).eq("sent_by", uid).execute()
-        sb.table("combates").update({"enviado_por": None, "is_publico": False}).eq("enviado_por", uid).execute()
-        sb.table("profiles").delete().eq("id", uid).execute()
+        sb.postgrest.auth(access_token)
+        sb.rpc(
+            "delete_own_user_data",
+            {"p_expected_user_id": str(uid)},
+        ).execute()
         return True, "Dados pessoais removidos. O histórico comunitário foi anonimizado."
     except Exception as e:
         return False, f"Não foi possível concluir a exclusão: {e}"
+
+
+# =========================================================
+# CONSULTAS PUBLICAS CANONICAS (protegidas pelas policies RLS)
+# =========================================================
+
+def _filtrar_partidas_com_visibilidade_publica(sb, partidas: List[dict]) -> List[dict]:
+    remetentes = list({
+        partida.get("sent_by")
+        for partida in partidas
+        if partida.get("sent_by")
+    })
+    remetentes_autorizados = set()
+    if remetentes:
+        try:
+            remetentes_autorizados = {
+                perfil.get("id")
+                for perfil in (
+                    sb.table("public_profiles")
+                    .select("id")
+                    .in_("id", remetentes)
+                    .execute()
+                    .data or []
+                )
+            }
+        except Exception:
+            return []
+    return [
+        partida for partida in partidas
+        if partida.get("is_public") is True
+        and (not partida.get("sent_by") or partida.get("sent_by") in remetentes_autorizados)
+    ]
+
+
+def buscar_partidas_publicas(limite: int = 12) -> List[dict]:
+    sb = get_supabase_client()
+    if not sb:
+        return []
+    try:
+        partidas = (
+            sb.table("matches")
+            .select("match_id, match_type, winner_team, turn_count, match_timestamp, is_public, sent_by")
+            .order("match_timestamp", desc=True)
+            .limit(max(1, min(int(limite) * 3, 300)))
+            .execute()
+            .data or []
+        )
+        partidas = _filtrar_partidas_com_visibilidade_publica(sb, partidas)[:limite]
+        match_ids = [partida["match_id"] for partida in partidas if partida.get("match_id")]
+        if not match_ids:
+            return partidas
+        participantes = (
+            sb.table("match_participants")
+            .select("match_id, character_name, team, class_name, score_mvp, is_mvp, is_svp")
+            .in_("match_id", match_ids)
+            .execute()
+            .data or []
+        )
+        por_partida = {}
+        for participante in participantes:
+            por_partida.setdefault(participante.get("match_id"), []).append(participante)
+        for partida in partidas:
+            partida["participants"] = por_partida.get(partida.get("match_id"), [])
+        return partidas
+    except Exception:
+        return []
+
+
+def carregar_partida_publica(match_id: str) -> Optional[dict]:
+    sb = get_supabase_client()
+    if not sb or not match_id:
+        return None
+    try:
+        resposta = (
+            sb.table("matches")
+            .select("match_id, match_type, winner_team, turn_count, match_timestamp, telemetry_json, classes_json, knockouts_json, schema_version, is_public, sent_by")
+            .eq("match_id", str(match_id).strip())
+            .limit(1)
+            .execute()
+        )
+        if not resposta.data:
+            return None
+        partida = resposta.data[0]
+        if not _filtrar_partidas_com_visibilidade_publica(sb, [partida]):
+            return None
+        partida["participants"] = (
+            sb.table("match_participants")
+            .select("profile_id, character_name, team, class_name, score_mvp, role, is_mvp, is_svp, damage, healing, armor")
+            .eq("match_id", partida["match_id"])
+            .execute()
+            .data or []
+        )
+        return partida
+    except Exception:
+        return None
+
+
+def buscar_perfis_publicos(termo: str, servidor: str = "", limite: int = 20) -> List[dict]:
+    sb = get_supabase_client()
+    if not sb or not termo.strip():
+        return []
+    colunas = "id, nickname_wakfu, personagens, servidor, elo_pvp"
+    termo_like = f"%{termo.strip()}%"
+    perfis = {}
+    try:
+        consulta_nick = sb.table("public_profiles").select(colunas).ilike("nickname_wakfu", termo_like)
+        if servidor:
+            consulta_nick = consulta_nick.eq("servidor", servidor)
+        for perfil in (consulta_nick.limit(limite).execute().data or []):
+            perfis[perfil["id"]] = perfil
+
+        consulta_personagem = (
+            sb.table("characters")
+            .select("profile_id")
+            .ilike("name", termo_like)
+        )
+        if servidor:
+            consulta_personagem = consulta_personagem.eq("server", servidor)
+        ids = list({
+            row.get("profile_id")
+            for row in (consulta_personagem.limit(limite).execute().data or [])
+            if row.get("profile_id")
+        })
+        if ids:
+            consulta_perfis = sb.table("public_profiles").select(colunas).in_("id", ids)
+            if servidor:
+                consulta_perfis = consulta_perfis.eq("servidor", servidor)
+            for perfil in (consulta_perfis.limit(limite).execute().data or []):
+                perfis[perfil["id"]] = perfil
+        return list(perfis.values())[:limite]
+    except Exception:
+        return list(perfis.values())[:limite]
+
+
+def carregar_perfil_publico(nome: str, servidor: str = "") -> Optional[dict]:
+    perfis = buscar_perfis_publicos(nome, servidor, limite=50)
+    alvo = nome.strip().casefold()
+    for perfil in perfis:
+        nomes_chars = {
+            str(personagem.get("nome", "")).strip().casefold()
+            for personagem in (perfil.get("personagens") or [])
+        }
+        if (perfil.get("nickname_wakfu") or "").strip().casefold() == alvo or alvo in nomes_chars:
+            return perfil
+    return None
+
+
+def carregar_historico_publico(profile_id: str, limite: int = 40) -> List[dict]:
+    sb = get_supabase_client()
+    if not sb or not profile_id:
+        return []
+    try:
+        participantes = (
+            sb.table("match_participants")
+            .select("match_id, character_name, team, class_name, score_mvp, is_mvp, is_svp, damage, healing, armor, created_at")
+            .eq("profile_id", profile_id)
+            .order("created_at", desc=True)
+            .limit(max(1, min(int(limite), 100)))
+            .execute()
+            .data or []
+        )
+        match_ids = list(dict.fromkeys(row.get("match_id") for row in participantes if row.get("match_id")))
+        if not match_ids:
+            return []
+        partidas = (
+            sb.table("matches")
+            .select("match_id, match_type, winner_team, turn_count, match_timestamp, is_public, sent_by")
+            .in_("match_id", match_ids)
+            .execute()
+            .data or []
+        )
+        partidas = _filtrar_partidas_com_visibilidade_publica(sb, partidas)
+        por_id = {partida["match_id"]: partida for partida in partidas}
+        historico = []
+        for participante in participantes:
+            partida = por_id.get(participante.get("match_id"))
+            if partida:
+                historico.append({**participante, "match": partida})
+        return historico
+    except Exception:
+        return []
 
 
 # =========================================================
@@ -316,28 +541,25 @@ def _mapear_donos_participantes(sb: Client, participantes: List[str], user_sessi
     if not pendentes:
         return mapa_donos
 
-    try:
-        res_perfis = sb.table("profiles").select("id, nickname_wakfu, personagens").execute()
-        indice_global: Dict[str, str] = {}
+    res_perfis = sb.table("profiles").select("id, nickname_wakfu, personagens").execute()
+    indice_global: Dict[str, str] = {}
 
-        for prof in (res_perfis.data or []):
-            pid = prof.get("id")
-            if not pid:
-                continue
-            nick = (prof.get("nickname_wakfu") or "").strip().lower()
-            if nick:
-                indice_global[nick] = pid
-            for char_obj in (prof.get("personagens") or []):
-                c_nome = (char_obj.get("nome") or "").strip().lower()
-                if c_nome:
-                    indice_global[c_nome] = pid
+    for prof in (res_perfis.data or []):
+        pid = prof.get("id")
+        if not pid:
+            continue
+        nick = (prof.get("nickname_wakfu") or "").strip().lower()
+        if nick:
+            indice_global[nick] = pid
+        for char_obj in (prof.get("personagens") or []):
+            c_nome = (char_obj.get("nome") or "").strip().lower()
+            if c_nome:
+                indice_global[c_nome] = pid
 
-        for p in pendentes:
-            dono_encontrado = indice_global.get(p.strip().lower())
-            if dono_encontrado:
-                mapa_donos[p] = dono_encontrado
-    except Exception:
-        pass
+    for p in pendentes:
+        dono_encontrado = indice_global.get(p.strip().lower())
+        if dono_encontrado:
+            mapa_donos[p] = dono_encontrado
 
     return mapa_donos
 
@@ -358,28 +580,25 @@ def _sincronizar_modelo_canonico(
     mapa_donos: Dict[str, Optional[str]],
     qualidade,
 ) -> None:
-    """Replica o envio legado nas entidades canonicas sem bloquear o fluxo antigo."""
-    try:
-        servidor_por_perfil: Dict[str, str] = {}
-        try:
-            perfis_ids = list({pid for pid in mapa_donos.values() if pid})
-            if perfis_ids:
-                resposta = sb.table("profiles").select("id, servidor").in_("id", perfis_ids).execute()
-                servidor_por_perfil = {
-                    str(perfil["id"]): perfil.get("servidor") or "Ogrest"
-                    for perfil in (resposta.data or [])
-                }
-        except Exception:
-            pass
+    """Replica a partida no modelo canonico e propaga falhas ao fluxo de ingestao."""
+    servidor_por_perfil: Dict[str, str] = {}
+    perfis_ids = list({pid for pid in mapa_donos.values() if pid})
+    if perfis_ids:
+        resposta = sb.table("profiles").select("id, servidor").in_("id", perfis_ids).execute()
+        servidor_por_perfil = {
+            str(perfil["id"]): perfil.get("servidor") or "Ogrest"
+            for perfil in (resposta.data or [])
+        }
 
-        ids_personagens: Dict[str, str] = {}
-        for participante in combate.participantes:
-            profile_id = mapa_donos.get(participante)
-            if not profile_id:
-                continue
-            nome = participante.strip()
-            classe = config_classes.get(participante, "Desconhecida")
-            servidor = servidor_por_perfil.get(str(profile_id), "Ogrest")
+    ids_personagens: Dict[str, str] = {}
+    for participante in combate.participantes:
+        profile_id = mapa_donos.get(participante)
+        if not profile_id:
+            continue
+        nome = participante.strip()
+        classe = config_classes.get(participante, "Desconhecida")
+        servidor = servidor_por_perfil.get(str(profile_id), "Ogrest")
+        if str(profile_id) == str(uid):
             resposta = sb.table("characters").upsert({
                 "profile_id": profile_id,
                 "name": nome,
@@ -388,52 +607,61 @@ def _sincronizar_modelo_canonico(
             }, on_conflict="profile_id,name,server").execute()
             if resposta.data:
                 ids_personagens[nome] = resposta.data[0]["id"]
+        else:
+            resposta = (
+                sb.table("characters")
+                .select("id")
+                .eq("profile_id", profile_id)
+                .eq("name", nome)
+                .eq("server", servidor)
+                .limit(1)
+                .execute()
+            )
+            if resposta.data:
+                ids_personagens[nome] = resposta.data[0]["id"]
 
-        df = combate.df
-        turnos_tot = int(df["Turno"].max()) if not df.empty else 1
-        sb.table("matches").upsert({
+    df = combate.df
+    turnos_tot = int(df["Turno"].max()) if not df.empty else 1
+    sb.table("matches").upsert({
+        "match_id": hash_luta,
+        "match_type": modo,
+        "winner_team": time_vencedor,
+        "turn_count": turnos_tot,
+        "sent_by": uid,
+        "is_public": True,
+        "parser_version": getattr(combate, "parser_version", "1.0"),
+        "schema_version": "1.0",
+        "confidence_score": qualidade.confidence,
+        "telemetry_json": df.to_dict(orient="records"),
+        "classes_json": config_classes,
+        "knockouts_json": {k: int(v) for k, v in combate.nocautes_turnos.items()},
+    }, on_conflict="match_id").execute()
+
+    linhas_canonicas = []
+    for participante in combate.participantes:
+        dano = int(df[(df["Tipo"] == "Dano") & (df["Atacante"] == participante)]["Valor"].sum())
+        cura = int(df[(df["Tipo"] == "Cura") & (df["Atacante"] == participante)]["Valor"].sum())
+        armadura = int(df[(df["Tipo"] == "Armadura") & (df["Atacante"] == participante)]["Valor"].sum())
+        linhas_canonicas.append({
             "match_id": hash_luta,
-            "match_type": modo,
-            "winner_team": time_vencedor,
-            "turn_count": turnos_tot,
-            "sent_by": uid,
-            "is_public": True,
-            "parser_version": getattr(combate, "parser_version", "1.0"),
-            "schema_version": "1.0",
-            "confidence_score": qualidade.confidence,
-            "telemetry_json": df.to_dict(orient="records"),
-            "classes_json": config_classes,
-            "knockouts_json": {k: int(v) for k, v in combate.nocautes_turnos.items()},
-        }, on_conflict="match_id").execute()
-
-        linhas_canonicas = []
-        for participante in combate.participantes:
-            dano = int(df[(df["Tipo"] == "Dano") & (df["Atacante"] == participante)]["Valor"].sum())
-            cura = int(df[(df["Tipo"] == "Cura") & (df["Atacante"] == participante)]["Valor"].sum())
-            armadura = int(df[(df["Tipo"] == "Armadura") & (df["Atacante"] == participante)]["Valor"].sum())
-            linhas_canonicas.append({
-                "match_id": hash_luta,
-                "profile_id": mapa_donos.get(participante),
-                "character_id": ids_personagens.get(participante),
-                "character_name": participante,
-                "team": config_times.get(participante, "Azul"),
-                "class_name": config_classes.get(participante, "Desconhecida"),
-                "score_mvp": float(scores_mvp.get(participante, 0.0)),
-                "role": detalhes_papel.get(participante, "Destaque"),
-                "is_mvp": participante == mvp_jogador,
-                "is_svp": participante == svp_jogador,
-                "damage": dano,
-                "healing": cura,
-                "armor": armadura,
-            })
-        if linhas_canonicas:
-            sb.table("match_participants").upsert(
-                linhas_canonicas,
-                on_conflict="match_id,character_name",
-            ).execute()
-    except Exception:
-        # O modelo canonico pode ainda nao estar aplicado em servidores antigos.
-        pass
+            "profile_id": mapa_donos.get(participante),
+            "character_id": ids_personagens.get(participante),
+            "character_name": participante,
+            "team": config_times.get(participante, "Azul"),
+            "class_name": config_classes.get(participante, "Desconhecida"),
+            "score_mvp": float(scores_mvp.get(participante, 0.0)),
+            "role": detalhes_papel.get(participante, "Destaque"),
+            "is_mvp": participante == mvp_jogador,
+            "is_svp": participante == svp_jogador,
+            "damage": dano,
+            "healing": cura,
+            "armor": armadura,
+        })
+    if linhas_canonicas:
+        sb.table("match_participants").upsert(
+            linhas_canonicas,
+            on_conflict="match_id,character_name",
+        ).execute()
 
 
 def salvar_combate_nuvem(
@@ -482,6 +710,9 @@ def salvar_combate_nuvem(
     mapa_donos = _mapear_donos_participantes(sb, participantes, user_session)
     usuario_participou = any(dono == uid for dono in mapa_donos.values())
 
+    combate_id_criado = None
+    combate_inserido = False
+    match_canonico_preexistente = False
     try:
         existente = sb.table("combates").select("id").eq("match_id", hash_luta).execute().data
         if not existente:
@@ -495,18 +726,18 @@ def salvar_combate_nuvem(
             )
             for p, dono_id in mapa_donos.items():
                 if dono_id:
-                    try:
-                        sb.table("combate_participantes").update({
-                            "user_id": dono_id
-                        }).eq("combate_id", combate_id).eq("nome_personagem", p).is_("user_id", "null").execute()
-                    except Exception:
-                        pass
+                    sb.table("combate_participantes").update({
+                        "user_id": dono_id
+                    }).eq("combate_id", combate_id).eq("nome_personagem", p).is_("user_id", "null").execute()
             if usuario_participou:
                 return True, "Partida já estava registrada no servidor e foi vinculada à sua conta!"
             return True, "Luta assistida já estava registrada no repositório global!"
 
+        match_canonico_preexistente = bool(
+            sb.table("matches").select("match_id").eq("match_id", hash_luta).execute().data
+        )
         turnos_tot = int(df["Turno"].max()) if not df.empty else 1
-        novo_combate = sb.table("combates").insert({
+        resultado_insert = sb.table("combates").insert({
             "hash_luta": hash_luta,
             "match_id": hash_luta,
             "parser_version": getattr(combate, "parser_version", "1.0"),
@@ -522,9 +753,15 @@ def salvar_combate_nuvem(
             "eventos_json": df.to_dict(orient="records"),
             "classes_json": config_classes,
             "nocautes_json": {k: int(v) for k, v in combate.nocautes_turnos.items()}
-        }).execute().data
-
+        }).execute()
+        combate_inserido = True
+        novo_combate = resultado_insert.data or sb.table("combates").select("id").eq(
+            "match_id", hash_luta
+        ).eq("enviado_por", uid).execute().data
+        if not novo_combate:
+            raise RuntimeError("A partida legada foi inserida, mas nao foi possivel recuperar seu id.")
         combate_id = novo_combate[0]["id"]
+        combate_id_criado = combate_id
 
         linhas_part = []
         for p in participantes:
@@ -558,26 +795,61 @@ def salvar_combate_nuvem(
             return True, "Partida salva com sucesso no seu histórico!"
         return True, "Luta assistida salva no repositório global e vinculada aos jogadores!"
     except Exception as e:
-        return False, f"Erro ao salvar no banco: {e}"
+        erros_limpeza = []
+        if combate_inserido:
+            if not match_canonico_preexistente:
+                for tabela, coluna, valor in (
+                    ("match_participants", "match_id", hash_luta),
+                    ("matches", "match_id", hash_luta),
+                ):
+                    try:
+                        sb.table(tabela).delete().eq(coluna, valor).execute()
+                    except Exception as erro_limpeza:
+                        erros_limpeza.append(f"{tabela}: {erro_limpeza}")
+            if combate_id_criado:
+                try:
+                    sb.table("combate_participantes").delete().eq("combate_id", combate_id_criado).execute()
+                except Exception as erro_limpeza:
+                    erros_limpeza.append(f"combate_participantes: {erro_limpeza}")
+                try:
+                    sb.table("combates").delete().eq("id", combate_id_criado).execute()
+                except Exception as erro_limpeza:
+                    erros_limpeza.append(f"combates: {erro_limpeza}")
+            else:
+                try:
+                    sb.table("combates").delete().eq("match_id", hash_luta).eq("enviado_por", uid).execute()
+                except Exception as erro_limpeza:
+                    erros_limpeza.append(f"combates: {erro_limpeza}")
+
+        mensagem = f"Erro ao salvar no banco: {e}"
+        if erros_limpeza:
+            mensagem += " A compensacao da gravacao parcial tambem falhou: " + "; ".join(erros_limpeza)
+        return False, mensagem
 
 
-def carregar_historico_usuario(user_id: str, limite: int = 40) -> List[dict]:
+def carregar_historico_usuario(
+    user_id: str,
+    limite: int = 40,
+    nomes_personagens: Optional[List[str]] = None,
+) -> List[dict]:
     sb = get_supabase_client()
     if not sb or not user_id:
         return []
     try:
-        res = (
+        consulta = (
             sb.table("combate_participantes")
             .select(
                 "*, combates(id, titulo, modo, turnos, time_vencedor, criado_em, "
-                "eventos_json, classes_json, nocautes_json, "
+                "created_at, eventos_json, classes_json, nocautes_json, "
                 "combate_participantes(*))"
             )
             .eq("user_id", user_id)
             .order("id", desc=True)
             .limit(limite)
-            .execute()
         )
+        if nomes_personagens:
+            consulta = consulta.in_("nome_personagem", nomes_personagens)
+        res = consulta.execute()
         dados = res.data or []
         dados.sort(
             key=lambda r: (
@@ -634,6 +906,7 @@ def restaurar_sessao_por_user_id(user_id: str, access_token: str = "") -> Option
             "servidor": perfil.get("servidor", "Ogrest"),
             "elo_pvp": perfil.get("elo_pvp", 1000),
             "is_publico": bool(perfil.get("is_publico", False)),
+            "ankama_tag_publica": bool(perfil.get("ankama_tag_publica", False)),
             "consentimento_compartilhamento": bool(perfil.get("consentimento_compartilhamento", False))
         }
     except Exception:

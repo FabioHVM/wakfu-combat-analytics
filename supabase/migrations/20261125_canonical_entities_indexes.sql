@@ -2,6 +2,10 @@
 
 create extension if not exists pg_trgm;
 
+alter table public.profiles
+    add column if not exists is_publico boolean not null default false,
+    add column if not exists consentimento_compartilhamento boolean not null default false;
+
 alter table public.combates
     add column if not exists criado_em timestamptz,
     add column if not exists created_at timestamptz;
@@ -215,7 +219,22 @@ with check (profile_id = auth.uid());
 drop policy if exists "matches_select_public_or_sender" on public.matches;
 create policy "matches_select_public_or_sender"
 on public.matches for select
-using (is_public = true or sent_by = auth.uid());
+using (
+    (
+        is_public = true
+        and (
+            sent_by is null
+            or exists (
+                select 1
+                from public.profiles p
+                where p.id = matches.sent_by
+                  and p.is_publico = true
+                  and p.consentimento_compartilhamento = true
+            )
+        )
+    )
+    or sent_by = auth.uid()
+);
 
 drop policy if exists "matches_insert_sender" on public.matches;
 create policy "matches_insert_sender"
@@ -228,7 +247,10 @@ create policy "matches_update_sender"
 on public.matches for update
 to authenticated
 using (sent_by = auth.uid())
-with check (sent_by = auth.uid());
+with check (
+    sent_by = auth.uid()
+    or (sent_by is null and is_public = false)
+);
 
 drop policy if exists "matches_delete_sender" on public.matches;
 create policy "matches_delete_sender"
@@ -244,7 +266,22 @@ using (
     exists (
         select 1 from public.matches m
         where m.match_id = match_participants.match_id
-          and (m.is_public = true or m.sent_by = auth.uid())
+          and (
+              (
+                  m.is_public = true
+                  and (
+                      m.sent_by is null
+                      or exists (
+                          select 1
+                          from public.profiles p
+                          where p.id = m.sent_by
+                            and p.is_publico = true
+                            and p.consentimento_compartilhamento = true
+                      )
+                  )
+              )
+              or m.sent_by = auth.uid()
+          )
     )
 );
 
@@ -303,3 +340,6 @@ create index if not exists match_participants_profile_idx on public.match_partic
 create index if not exists match_participants_character_idx on public.match_participants (character_id);
 create index if not exists match_participants_match_idx on public.match_participants (match_id);
 create index if not exists match_participants_team_idx on public.match_participants (team);
+create index if not exists combate_participantes_user_idx on public.combate_participantes (user_id);
+create index if not exists combate_participantes_character_idx on public.combate_participantes (nome_personagem);
+create index if not exists combates_sender_idx on public.combates (enviado_por);

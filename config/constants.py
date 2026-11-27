@@ -6,6 +6,8 @@ ICONS_DIR = os.path.join(ASSETS_DIR, "icones")
 SPELL_ICONS_DIR = os.path.join(ICONS_DIR, "magias")
 CSS_DIR = os.path.join(ASSETS_DIR, "css")
 DATA_DIR = os.path.join(ROOT_DIR, "data")
+SERVIDORES_DISPONIVEIS = ("Ogrest",)
+SERVIDORES_EM_BREVE = ("Rubilax", "Pandora")
 
 CATALOG_JSON_PATH = os.path.join(DATA_DIR, "dados_wakfu.json")
 DEFAULT_LOG_PATH = os.path.expandvars(r"%APPDATA%\zaap\gamesLogs\wakfu\logs\wakfu_chat.log")

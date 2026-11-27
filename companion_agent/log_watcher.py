@@ -1,4 +1,7 @@
+import glob
+import json
 import os
+import re
 import time
 from typing import Callable, List, Optional
 
@@ -23,15 +26,86 @@ GATILHOS_FIM_COMBATE = (
 )
 
 
-def localizar_log_wakfu() -> Optional[str]:
+def _pasta_dados_usuario() -> str:
+    appdata = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Roaming")
+    return os.path.join(appdata, "WakfuCombatReport")
+
+
+def salvar_caminho_log(caminho: str, arquivo_config: Optional[str] = None) -> None:
+    destino = arquivo_config or os.path.join(_pasta_dados_usuario(), "config.json")
+    try:
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        with open(destino, "w", encoding="utf-8") as arquivo:
+            json.dump({"caminho_log": os.path.abspath(caminho)}, arquivo, ensure_ascii=False, indent=2)
+    except OSError:
+        pass
+
+
+def _caminho_salvo(arquivo_config: Optional[str] = None) -> Optional[str]:
+    origem = arquivo_config or os.path.join(_pasta_dados_usuario(), "config.json")
+    try:
+        with open(origem, "r", encoding="utf-8") as arquivo:
+            caminho = json.load(arquivo).get("caminho_log")
+        if isinstance(caminho, str) and os.path.isfile(caminho):
+            return caminho
+    except (OSError, ValueError, AttributeError):
+        pass
+    return None
+
+
+def _bibliotecas_steam(raizes: List[str]) -> List[str]:
+    bibliotecas = list(raizes)
+    for raiz in raizes:
+        arquivo_vdf = os.path.join(raiz, "steamapps", "libraryfolders.vdf")
+        try:
+            with open(arquivo_vdf, "r", encoding="utf-8", errors="ignore") as arquivo:
+                conteudo = arquivo.read()
+        except OSError:
+            continue
+        for caminho in re.findall(r'"path"\s+"([^\"]+)"', conteudo):
+            bibliotecas.append(caminho.replace("\\\\", "\\"))
+    return list(dict.fromkeys(os.path.normpath(caminho) for caminho in bibliotecas))
+
+
+def localizar_log_wakfu(
+    diretorio_appdata: Optional[str] = None,
+    diretorios_steam: Optional[List[str]] = None,
+    arquivo_config: Optional[str] = None,
+) -> Optional[str]:
+    salvo = _caminho_salvo(arquivo_config)
+    if salvo:
+        return salvo
+
+    appdata = diretorio_appdata or os.environ.get("APPDATA") or os.path.join(
+        os.path.expanduser("~"), "AppData", "Roaming"
+    )
     candidatos = [
-        os.path.expandvars(r"%APPDATA%\zaap\gamesLogs\wakfu\logs\wakfu_chat.log"),
+        os.path.join(appdata, "zaap", "gamesLogs", "wakfu", "logs", "wakfu_chat.log"),
         os.path.expanduser("~/.config/zaap/gamesLogs/wakfu/logs/wakfu_chat.log"),
         os.path.expanduser("~/Library/Logs/zaap/wakfu/logs/wakfu_chat.log"),
     ]
+    candidatos.extend(glob.glob(os.path.join(
+        appdata, "zaap", "gamesLogs", "wakfu", "**", "wakfu_chat.log"
+    ), recursive=True))
+
+    raizes_steam = diretorios_steam
+    if raizes_steam is None:
+        raizes_steam = [
+            os.environ.get("STEAM_DIR", ""),
+            os.path.join(os.environ.get("ProgramFiles(x86)", ""), "Steam"),
+            os.path.join(os.environ.get("ProgramFiles", ""), "Steam"),
+            os.path.expanduser("~/Steam"),
+            os.path.expanduser("~/.steam/steam"),
+            os.path.expanduser("~/.local/share/Steam"),
+        ]
+    raizes_steam = [os.path.abspath(p) for p in raizes_steam if p and os.path.isdir(p)]
+    for biblioteca in _bibliotecas_steam(raizes_steam):
+        pasta_jogo = os.path.join(biblioteca, "steamapps", "common", "Wakfu")
+        candidatos.extend(glob.glob(os.path.join(pasta_jogo, "**", "wakfu_chat.log"), recursive=True))
+
     for caminho in candidatos:
-        if os.path.exists(caminho):
-            return caminho
+        if os.path.isfile(caminho):
+            return os.path.abspath(caminho)
     return None
 
 

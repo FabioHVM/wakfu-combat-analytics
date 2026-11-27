@@ -4,6 +4,10 @@ import plotly.graph_objects as go
 import streamlit as st
 from services.icon_cache import carregar_icone_local
 from services.database import carregar_historico_usuario, carregar_historico_personagem
+from services.profile_history import filtrar_historico_perfil
+from services.badges import calcular_badges_partida
+from services.score_tt import DEFAULT_SCORE_TT_WEIGHTS
+from ui.placar import renderizar_placar_interativo
 
 
 EIXOS_TEIA_METRICAS = [
@@ -665,7 +669,8 @@ def _renderizar_detalhes_partida_expandida(reg: dict, comb: dict, user_session: 
     Regra 4 e 5: Barra de abas com 4 opções
     """
     st.html('<div class="opgg-expanded-panel">')
-    tab_visao, tab_mvp, tab_analise, tab_timeline = st.tabs([
+    tab_placar, tab_visao, tab_mvp, tab_analise, tab_timeline = st.tabs([
+        "Placar interativo",
         "Visão geral",
         "Pontuação MVP",
         "Análise de equipe",
@@ -673,6 +678,45 @@ def _renderizar_detalhes_partida_expandida(reg: dict, comb: dict, user_session: 
     ])
 
     nome_u = reg.get("nome_personagem", "")
+    participantes = time_azul + time_vermelho
+    nomes = [p.get("nome_personagem") for p in participantes if p.get("nome_personagem")]
+    config_times = {
+        p["nome_personagem"]: p.get("time_padronizado", "Azul")
+        for p in participantes
+        if p.get("nome_personagem")
+    }
+    config_classes = {
+        p["nome_personagem"]: p.get("classe", "Desconhecida")
+        for p in participantes
+        if p.get("nome_personagem")
+    }
+    scores = {p["nome_personagem"]: float(p.get("score_mvp", 0)) for p in participantes if p.get("nome_personagem")}
+    papeis = {p["nome_personagem"]: p.get("papel", "Destaque") for p in participantes if p.get("nome_personagem")}
+    mvp = next((p["nome_personagem"] for p in participantes if p.get("is_mvp") and p.get("nome_personagem")), None)
+    svp = next((p["nome_personagem"] for p in participantes if p.get("is_svp") and p.get("nome_personagem")), None)
+    nocautes = comb.get("nocautes_json") or {}
+    df_eventos = pd.DataFrame(comb.get("eventos_json") or [])
+
+    with tab_placar:
+        if df_eventos.empty:
+            st.info("Esta partida não possui eventos detalhados para o placar interativo.")
+        else:
+            badges = calcular_badges_partida(
+                df_eventos, nomes, config_times, config_classes, nocautes
+            )
+            renderizar_placar_interativo(
+                df_eventos,
+                nomes,
+                config_times,
+                config_classes,
+                scores,
+                papeis,
+                mvp,
+                svp,
+                badges_jogadores=badges,
+                pesos_mvp=DEFAULT_SCORE_TT_WEIGHTS,
+                nocautes_turnos=nocautes,
+            )
 
     with tab_visao:
         _renderizar_aba_visao_geral(comb, time_azul, time_vermelho, nome_u)
@@ -832,13 +876,23 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
     )
 
     uid = user_session.get("id") or user_session.get("user_id")
-    historico_bruto = carregar_historico_usuario(uid, limite=40)
-    if filtro_modo == "⚔️ PvP":
-        historico = [h for h in historico_bruto if (h.get("combates") or {}).get("modo") == "PvP"]
-    elif filtro_modo == "🐉 PvM":
-        historico = [h for h in historico_bruto if (h.get("combates") or {}).get("modo") == "PvM"]
-    else:
-        historico = historico_bruto
+    chave_paginacao = f"historico_visivel_{uid}_{filtro_modo}"
+    if chave_paginacao not in st.session_state:
+        st.session_state[chave_paginacao] = 10
+    nomes_proprios = {
+        str(personagem.get("nome", "")).strip()
+        for personagem in personagens_conta
+        if personagem.get("nome")
+    }
+    if user_session.get("nickname_wakfu"):
+        nomes_proprios.add(str(user_session["nickname_wakfu"]).strip())
+    limite_historico = max(15, int(st.session_state[chave_paginacao]) + 5)
+    historico_bruto = carregar_historico_usuario(
+        uid,
+        limite=limite_historico,
+        nomes_personagens=sorted(nomes_proprios),
+    )
+    historico = filtrar_historico_perfil(historico_bruto, nomes_proprios, filtro_modo)
 
     st.divider()
 
@@ -848,21 +902,10 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
     with col_esq:
         st.markdown("#### 🏆 Ranking da Conta (MVP / SVP)")
         stats_por_char = {}
-        for c_obj in personagens_conta:
-            nome_c = c_obj["nome"]
-            stats_por_char[nome_c] = {
-                "nome": nome_c,
-                "classe": c_obj.get("classe", "Desconhecida"),
-                "nivel": c_obj.get("nivel", 0),
-                "jogos": 0,
-                "vitorias": 0,
-                "mvps": 0,
-                "svps": 0,
-                "soma_score": 0.0
-            }
-
         for reg in historico:
-            comb = reg.get("combates") or {}
+            comb = reg.get("combates")
+            if not isinstance(comb, dict) or not comb:
+                continue
             nome_p = reg.get("nome_personagem", "Desconhecido")
             if nome_p not in stats_por_char:
                 stats_por_char[nome_p] = {
@@ -946,6 +989,10 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
                 f"Nenhuma partida salva encontrada para o filtro **{filtro_modo}**. "
                 "As partidas detectadas no seu log são salvas automaticamente!"
             )
+            if len(historico_bruto) >= limite_historico:
+                if st.button("Carregar mais 5 partidas", key=f"carregar_mais_historico_{uid}_{filtro_modo}"):
+                    st.session_state[chave_paginacao] += 5
+                    st.rerun()
             return
 
         total_j = len(historico)
@@ -998,9 +1045,10 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
 
         # REFACTOR OP.GG: CARDS COMPACTOS COM SETA EXPANSÍVEL
         st.markdown(f"#### 📜 Histórico de Partidas ({len(historico)})")
-        st.caption("Clique na seta ⌄ de cada partida para expandir os detalhes inline.")
+        exibidos = min(int(st.session_state[chave_paginacao]), len(historico))
+        st.caption(f"Exibindo {exibidos} de {len(historico)} partidas. Clique na seta ⌄ para expandir os detalhes.")
 
-        for idx, reg in enumerate(historico):
+        for idx, reg in enumerate(historico[:exibidos]):
             comb = reg.get("combates") or {}
             match_id = comb.get("id") or reg.get("combate_id") or str(reg.get("id")) or f"m_{idx}"
             lista_parts = comb.get("combate_participantes") or []
@@ -1030,3 +1078,8 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
                 _renderizar_detalhes_partida_expandida(reg, comb, user_session, time_azul, time_vermelho, user_venceu)
 
             st.write("")
+
+        if exibidos < len(historico) or len(historico_bruto) >= limite_historico:
+            if st.button("Carregar mais 5 partidas", key=f"carregar_mais_historico_{uid}_{filtro_modo}"):
+                st.session_state[chave_paginacao] += 5
+                st.rerun()

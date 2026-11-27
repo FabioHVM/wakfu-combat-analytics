@@ -1,19 +1,124 @@
+import ctypes
 import os
+import socket
+import sys
 import threading
+
+if not getattr(sys, "frozen", False):
+    raiz_projeto = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if raiz_projeto not in sys.path:
+        sys.path.insert(0, raiz_projeto)
+
 import tkinter as tk
 from tkinter import messagebox, filedialog
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageTk
 import pystray
 
+from config.constants import SERVIDORES_DISPONIVEIS
 from api_client import SupabaseAgentClient
 from log_watcher import (
     WakfuLogWatcher,
     localizar_log_wakfu,
-    extrair_ultimo_combate_do_arquivo,
+    salvar_caminho_log,
 )
+
+PORTA_INSTANCIA_UNICA = 47631
+
+
+def caminho_recurso(caminho_relativo: str) -> str:
+    raiz = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(__file__)))
+    return os.path.join(raiz, caminho_relativo)
+
+
+def tentar_iniciar_servidor_instancia() -> socket.socket | None:
+    servidor = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if os.name != "nt":
+        servidor.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        servidor.bind(("127.0.0.1", PORTA_INSTANCIA_UNICA))
+        servidor.listen(5)
+        return servidor
+    except OSError:
+        servidor.close()
+        return None
+
+
+def notificar_instancia_existente() -> bool:
+    try:
+        with socket.create_connection(("127.0.0.1", PORTA_INSTANCIA_UNICA), timeout=2.0) as cliente:
+            cliente.sendall(b"SHOW")
+        return True
+    except OSError:
+        return False
+
+
+def exibir_aviso_instancia_unica() -> None:
+    root_temp = tk.Tk()
+    root_temp.withdraw()
+    messagebox.showwarning(
+        "Wakfu Combat Sync",
+        "Já existe uma instância do Wakfu Combat Sync aberta.",
+        parent=root_temp,
+    )
+    root_temp.destroy()
+
+
+def _personagem_ativo(sessao: dict) -> dict | None:
+    personagens = sessao.get("personagens")
+    if not isinstance(personagens, list):
+        return None
+    validos = [
+        personagem for personagem in personagens
+        if isinstance(personagem, dict) and personagem.get("nome") and personagem.get("classe")
+    ]
+    if not validos:
+        return None
+
+    marcado_ativo = next((
+        personagem for personagem in validos
+        if any(personagem.get(chave) is True for chave in ("ativo", "active", "is_active"))
+    ), None)
+    if marcado_ativo:
+        return marcado_ativo
+
+    nickname = str(sessao.get("nickname_wakfu") or "").strip().casefold()
+    correspondente = next((
+        personagem for personagem in validos
+        if str(personagem.get("nome", "")).strip().casefold() == nickname
+    ), None)
+    return correspondente or validos[0]
+
+
+def _caminho_icone_personagem(sessao: dict) -> str | None:
+    personagem = _personagem_ativo(sessao)
+    if not personagem:
+        return None
+
+    classe = str(personagem.get("classe", "")).casefold()
+    classe = "".join(caractere for caractere in classe if caractere.isalnum())
+    arquivos_por_classe = {
+        "cra": "cra", "ecaflip": "ecaflip", "eliotrope": "eliotrop", "eliotrop": "eliotrop",
+        "eniripsa": "eniripsa", "enutrof": "enutrof", "feca": "feca",
+        "huppermage": "huppermago", "huppermago": "huppermago", "iop": "iop",
+        "ouginak": "kilorf", "kilorf": "kilorf", "roublard": "ladino", "ladino": "ladino",
+        "osamodas": "osamodas", "pandawa": "pandawa", "sacrier": "sacrier", "sacrieur": "sacrier",
+        "sadida": "sadida", "sram": "sram", "foggernaut": "steamer", "steamer": "steamer",
+        "xelor": "xelor", "masqueraider": "zobal", "zobal": "zobal",
+    }
+    nome_icone = arquivos_por_classe.get(classe)
+    if not nome_icone:
+        return None
+    caminho = caminho_recurso(os.path.join("assets", "icones", f"{nome_icone}.png"))
+    return caminho if os.path.isfile(caminho) else None
 
 
 def criar_icone_bandeja() -> Image.Image:
+    caminho_icone = caminho_recurso(os.path.join("assets", "icones", "iop.png"))
+    if os.path.isfile(caminho_icone):
+        try:
+            return Image.open(caminho_icone).convert("RGBA").resize((64, 64))
+        except OSError:
+            pass
     img = Image.new("RGBA", (64, 64), (10, 20, 40, 255))
     draw = ImageDraw.Draw(img)
     draw.ellipse((4, 4, 60, 60), outline=(200, 170, 110, 255), width=4)
@@ -22,22 +127,28 @@ def criar_icone_bandeja() -> Image.Image:
 
 
 class WakfuCompanionApp:
-    def __init__(self):
+    def __init__(self, ipc_socket: socket.socket | None = None):
+        self.ipc_socket = ipc_socket
+        self._aviso_instancia_aberto = False
         self.client = SupabaseAgentClient()
         self.watcher: WakfuLogWatcher | None = None
         self.watcher_thread: threading.Thread | None = None
         self.tray_icon: pystray.Icon | None = None
         self.caminho_log = localizar_log_wakfu() or ""
+        if self.caminho_log:
+            salvar_caminho_log(self.caminho_log)
         self.partidas_enviadas = 0
         self.partidas_processadas = 0
 
         self.root = tk.Tk()
         self.root.title("Wakfu Combat Report — Sync Agent")
-        self.root.geometry("420x420")
-        self.root.resizable(False, False)
+        self.root.geometry("420x500")
+        self.root.minsize(420, 480)
+        self.root.resizable(False, True)
         self.root.configure(bg="#010A13")
         self.root.protocol("WM_DELETE_WINDOW", self.minimizar_para_bandeja)
 
+        self._iniciar_escuta_instancia()
         self._construir_interface()
         self._iniciar_bandeja()
 
@@ -47,6 +158,57 @@ class WakfuCompanionApp:
             self._iniciar_monitoramento()
         else:
             self._mostrar_tela_login()
+
+    def _iniciar_escuta_instancia(self):
+        if not self.ipc_socket:
+            return
+
+        def _escutar():
+            while True:
+                try:
+                    conn, _ = self.ipc_socket.accept()
+                except OSError:
+                    break
+                with conn:
+                    try:
+                        comando = conn.recv(64).strip()
+                    except OSError:
+                        comando = b""
+                    if comando == b"SHOW":
+                        self.root.after(0, self._ativar_instancia_existente)
+
+        threading.Thread(target=_escutar, daemon=True).start()
+
+    def _trazer_janela_para_frente(self):
+        self.root.deiconify()
+        self.root.state("normal")
+        self.root.lift()
+        self.root.attributes("-topmost", True)
+        self.root.focus_force()
+
+        if os.name == "nt":
+            try:
+                hwnd = ctypes.windll.user32.GetParent(self.root.winfo_id()) or self.root.winfo_id()
+                ctypes.windll.user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                ctypes.windll.user32.SetForegroundWindow(hwnd)
+            except Exception:
+                pass
+
+        self.root.after(250, lambda: self.root.attributes("-topmost", False))
+
+    def _ativar_instancia_existente(self):
+        self._trazer_janela_para_frente()
+        if self._aviso_instancia_aberto:
+            return
+        self._aviso_instancia_aberto = True
+        try:
+            messagebox.showinfo(
+                "Wakfu Combat Sync",
+                "Já existe uma instância do Wakfu Combat Sync aberta.",
+                parent=self.root,
+            )
+        finally:
+            self._aviso_instancia_aberto = False
 
     def _construir_interface(self):
         header = tk.Frame(self.root, bg="#0A1428", height=64)
@@ -69,6 +231,7 @@ class WakfuCompanionApp:
 
     def _mostrar_tela_login(self):
         self._limpar_container()
+        self.root.geometry("420x500")
         tk.Label(self.container, text="E-mail da conta:", fg="#F0E6D2", bg="#010A13", anchor="w").pack(fill="x")
         self.entry_email = tk.Entry(self.container, font=("Segoe UI", 10), bg="#091428", fg="#F0E6D2", insertbackground="#F0E6D2")
         self.entry_email.pack(fill="x", pady=(4, 12), ipady=5)
@@ -83,11 +246,92 @@ class WakfuCompanionApp:
             cursor="hand2", command=self._acao_login
         ).pack(fill="x", ipady=7)
 
+        tk.Button(
+            self.container, text="Criar conta",
+            font=("Segoe UI", 9), bg="#1E2328", fg="#F0E6D2", relief="flat",
+            command=self._mostrar_tela_cadastro
+        ).pack(fill="x", pady=(8, 0), ipady=5)
+
         tk.Label(
             self.container,
-            text="Crie sua conta primeiro no painel web se ainda não tiver.",
+            text="Use a mesma conta no painel web para consultar seu histórico de combates. "
+            "As lutas enviadas pelo agente são processadas quando você entrar no painel.",
             font=("Segoe UI", 9), fg="#A09B8C", bg="#010A13", wraplength=360
         ).pack(pady=(14, 0))
+
+    def _mostrar_tela_cadastro(self):
+        self._limpar_container()
+        self.root.geometry("420x590")
+        tk.Label(
+            self.container, text="Criar conta Wakfu Combat Report",
+            font=("Segoe UI", 11, "bold"), fg="#C8AA6E", bg="#010A13", anchor="w"
+        ).pack(fill="x", pady=(0, 10))
+
+        tk.Label(self.container, text="Nickname no jogo:", fg="#F0E6D2", bg="#010A13", anchor="w").pack(fill="x")
+        self.entry_cadastro_nickname = tk.Entry(self.container, font=("Segoe UI", 10), bg="#091428", fg="#F0E6D2", insertbackground="#F0E6D2")
+        self.entry_cadastro_nickname.pack(fill="x", pady=(3, 8), ipady=4)
+
+        tk.Label(self.container, text="Tag Ankama (opcional, ex. Nome#1234):", fg="#F0E6D2", bg="#010A13", anchor="w").pack(fill="x")
+        self.entry_cadastro_ankama = tk.Entry(self.container, font=("Segoe UI", 10), bg="#091428", fg="#F0E6D2", insertbackground="#F0E6D2")
+        self.entry_cadastro_ankama.pack(fill="x", pady=(3, 8), ipady=4)
+
+        tk.Label(
+            self.container, text=f"Servidor: {SERVIDORES_DISPONIVEIS[0]}",
+            fg="#F0E6D2", bg="#010A13", anchor="w"
+        ).pack(fill="x", pady=(0, 8))
+
+        tk.Label(self.container, text="E-mail:", fg="#F0E6D2", bg="#010A13", anchor="w").pack(fill="x")
+        self.entry_cadastro_email = tk.Entry(self.container, font=("Segoe UI", 10), bg="#091428", fg="#F0E6D2", insertbackground="#F0E6D2")
+        self.entry_cadastro_email.pack(fill="x", pady=(3, 8), ipady=4)
+
+        tk.Label(self.container, text="Senha (mínimo 6 caracteres):", fg="#F0E6D2", bg="#010A13", anchor="w").pack(fill="x")
+        self.entry_cadastro_senha = tk.Entry(self.container, show="*", font=("Segoe UI", 10), bg="#091428", fg="#F0E6D2", insertbackground="#F0E6D2")
+        self.entry_cadastro_senha.pack(fill="x", pady=(3, 12), ipady=4)
+
+        tk.Button(
+            self.container, text="Criar conta e conectar",
+            font=("Segoe UI", 10, "bold"), bg="#0AC8B9", fg="#010A13", relief="flat",
+            command=self._acao_cadastro
+        ).pack(fill="x", ipady=6)
+        tk.Button(
+            self.container, text="Voltar para entrar",
+            font=("Segoe UI", 9), bg="#1E2328", fg="#F0E6D2", relief="flat",
+            command=self._mostrar_tela_login
+        ).pack(fill="x", pady=(8, 0), ipady=4)
+        tk.Label(
+            self.container, text="Seu perfil começa privado. Você poderá vincular personagens depois.",
+            font=("Segoe UI", 9), fg="#A09B8C", bg="#010A13", wraplength=360
+        ).pack(pady=(10, 0))
+
+    def _acao_cadastro(self):
+        nickname = self.entry_cadastro_nickname.get().strip()
+        email = self.entry_cadastro_email.get().strip()
+        senha = self.entry_cadastro_senha.get()
+        ankama_tag = self.entry_cadastro_ankama.get().strip()
+        servidor = SERVIDORES_DISPONIVEIS[0]
+        if not nickname or not email or not senha:
+            messagebox.showwarning("Cadastro", "Preencha nickname, e-mail, senha e Conta Ankama.")
+            return
+        if not ankama_tag or "#" not in ankama_tag:
+            messagebox.showwarning("Cadastro", "Informe uma Conta Ankama válida no formato Conta#1234.")
+            return
+        if len(senha) < 6:
+            messagebox.showwarning("Cadastro", "A senha deve ter pelo menos 6 caracteres.")
+            return
+
+        ok, mensagem = self.client.registrar_conta(email, senha, nickname, servidor, ankama_tag)
+        if not ok:
+            messagebox.showerror("Não foi possível criar a conta", mensagem)
+            return
+        if self.client.session_data:
+            self._mostrar_tela_conectado()
+            self._iniciar_monitoramento()
+            self._atualizar_labels_status(mensagem)
+            return
+
+        messagebox.showinfo("Cadastro criado", mensagem)
+        self._mostrar_tela_login()
+        self.entry_email.insert(0, email)
 
     def _acao_login(self):
         email = self.entry_email.get()
@@ -108,13 +352,23 @@ class WakfuCompanionApp:
         nick = sessao.get("nickname_wakfu", "Jogador")
         srv = sessao.get("servidor", "Ogrest")
 
+        linha_conta = tk.Frame(self.container, bg="#010A13")
+        linha_conta.pack(fill="x")
+        caminho_icone = _caminho_icone_personagem(sessao)
+        if caminho_icone:
+            try:
+                imagem = Image.open(caminho_icone).convert("RGBA").resize((36, 36), Image.Resampling.LANCZOS)
+                self.icone_personagem = ImageTk.PhotoImage(imagem)
+                tk.Label(linha_conta, image=self.icone_personagem, bg="#010A13").pack(side="left", padx=(0, 8))
+            except OSError:
+                self.icone_personagem = None
         tk.Label(
-            self.container, text=f"🟢 Conectado: {nick} ({srv})",
+            linha_conta, text=f"🟢 Conectado: {nick} ({srv})",
             font=("Segoe UI", 11, "bold"), fg="#0AC8B9", bg="#010A13"
-        ).pack(anchor="w")
+        ).pack(side="left", anchor="w")
 
         self.lbl_status = tk.Label(
-            self.container, text="Aguardando término de combate no Wakfu...",
+            self.container, text="Sincronização automática ativa; aguardando o fim do combate.",
             font=("Segoe UI", 10), fg="#F0E6D2", bg="#010A13", wraplength=365, justify="left"
         )
         self.lbl_status.pack(anchor="w", pady=(8, 10))
@@ -144,19 +398,13 @@ class WakfuCompanionApp:
         self.lbl_parser.pack(anchor="w", pady=(0, 8))
 
         tk.Button(
-            self.container, text="⚡ Sincronizar Última Luta do Log",
-            font=("Segoe UI", 9, "bold"), bg="#0AC8B9", fg="#010A13", relief="flat",
-            cursor="hand2", command=self._sincronizar_ultima_manual
-        ).pack(fill="x", pady=(10, 6), ipady=5)
-
-        tk.Button(
             self.container, text="📂 Selecionar wakfu_chat.log manualmente",
             font=("Segoe UI", 9), bg="#1E2328", fg="#F0E6D2", relief="flat",
             command=self._selecionar_log_manual
         ).pack(fill="x", pady=(0, 10), ipady=4)
 
         tk.Button(
-            self.container, text="Exportar logs de diagnóstico",
+            self.container, text="Exportar diagnóstico (ZIP)",
             font=("Segoe UI", 9), bg="#1E2328", fg="#F0E6D2", relief="flat",
             command=self._exportar_diagnostico
         ).pack(fill="x", pady=(0, 6), ipady=4)
@@ -170,59 +418,6 @@ class WakfuCompanionApp:
             command=self._acao_sair
         ).pack(fill="x", ipady=5)
 
-    def _sincronizar_ultima_manual(self):
-        if not self.caminho_log or not os.path.exists(self.caminho_log):
-            messagebox.showwarning(
-                "Log não encontrado",
-                "O arquivo wakfu_chat.log não foi encontrado. Clique em 'Selecionar wakfu_chat.log manualmente'."
-            )
-            return
-
-        try:
-            linhas = extrair_ultimo_combate_do_arquivo(self.caminho_log)
-        except Exception as e:
-            messagebox.showerror("Erro ao ler log", f"Ocorreu um erro ao ler o log do Wakfu:\n\n{e}")
-            return
-
-        if not linhas:
-            messagebox.showinfo(
-                "Nenhuma luta encontrada",
-                "Não foi encontrado nenhum combate finalizado recente no arquivo selecionado.\n\n"
-                "Certifique-se de que a luta foi concluída no jogo com a aba de chat ativa."
-            )
-            return
-
-        self._atualizar_labels_status("Enviando última luta encontrada...")
-
-        def _executar_sync():
-            try:
-                status, msg = self.client.enviar_combate_bruto(linhas)
-                if status == "ok":
-                    self.partidas_enviadas += 1
-                    self.root.after(0, lambda: self._atualizar_labels_status(msg))
-                    self.root.after(0, lambda: messagebox.showinfo(
-                        "Sucesso",
-                        f"Partida sincronizada com sucesso na nuvem!\n\nForam enviadas {len(linhas)} linhas de combate."
-                    ))
-                elif status == "duplicado":
-                    self.root.after(0, lambda: self._atualizar_labels_status(msg))
-                    self.root.after(0, lambda: messagebox.showinfo(
-                        "Partida já sincronizada",
-                        "Esta luta já foi enviada anteriormente para a nuvem."
-                    ))
-                else:
-                    self.root.after(0, lambda: self._atualizar_labels_status(msg))
-                    self.root.after(0, lambda: messagebox.showerror(
-                        "Falha na Sincronização",
-                        f"A sincronização com a nuvem não foi concluída:\n\n{msg}"
-                    ))
-            except Exception as e:
-                err_txt = str(e)
-                self.root.after(0, lambda: self._atualizar_labels_status(f"Erro: {err_txt}"))
-                self.root.after(0, lambda: messagebox.showerror("Erro Inesperado", f"Exceção ao sincronizar:\n\n{err_txt}"))
-
-        threading.Thread(target=_executar_sync, daemon=True).start()
-
     def _selecionar_log_manual(self):
         caminho = filedialog.askopenfilename(
             title="Selecione o arquivo wakfu_chat.log",
@@ -230,6 +425,7 @@ class WakfuCompanionApp:
         )
         if caminho:
             self.caminho_log = caminho
+            salvar_caminho_log(caminho)
             self._iniciar_monitoramento()
             self._mostrar_tela_conectado()
 
@@ -316,9 +512,14 @@ class WakfuCompanionApp:
         self.root.withdraw()
 
     def _restaurar_janela(self):
-        self.root.after(0, self.root.deiconify)
+        self.root.after(0, self._trazer_janela_para_frente)
 
     def _encerrar_tudo(self):
+        if self.ipc_socket:
+            try:
+                self.ipc_socket.close()
+            except OSError:
+                pass
         if self.watcher:
             self.watcher.parar()
         if self.tray_icon:
@@ -330,5 +531,11 @@ class WakfuCompanionApp:
 
 
 if __name__ == "__main__":
-    app = WakfuCompanionApp()
+    ipc_socket = tentar_iniciar_servidor_instancia()
+    if ipc_socket is None:
+        if not notificar_instancia_existente():
+            exibir_aviso_instancia_unica()
+        sys.exit(0)
+
+    app = WakfuCompanionApp(ipc_socket=ipc_socket)
     app.executar()

@@ -13,6 +13,7 @@ build/
 dist/
 *.exe
 *.spec
+!companion_agent/WakfuCombatSync.spec
 
 # Dados locais e diagnosticos
 *.log

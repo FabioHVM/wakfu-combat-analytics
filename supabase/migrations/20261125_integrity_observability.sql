@@ -40,11 +40,23 @@ on public.telemetry_events for select
 to authenticated
 using (user_id = auth.uid());
 
+drop policy if exists "telemetry_events_owner_delete" on public.telemetry_events;
+create policy "telemetry_events_owner_delete"
+on public.telemetry_events for delete
+to authenticated
+using (user_id = auth.uid());
+
+revoke all on table public.telemetry_events from anon, authenticated;
+grant select, insert, delete on table public.telemetry_events to authenticated;
+
 create index if not exists telemetry_events_match_id_idx
     on public.telemetry_events (match_id);
 
 create index if not exists telemetry_events_type_time_idx
     on public.telemetry_events (event_type, occurred_at desc);
+
+create index if not exists telemetry_events_user_id_idx
+    on public.telemetry_events (user_id);
 
 create index if not exists combates_confidence_idx
     on public.combates (confidence_score);
