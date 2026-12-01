@@ -179,7 +179,12 @@ def login_usuario(email: str, password: str) -> Tuple[bool, str, Optional[dict]]
 
             perfil = {}
             try:
-                perfil_resp = sb.table("profiles").select("*").eq("id", res.user.id).execute()
+                perfil_resp = (
+                    sb.table("profiles")
+                    .select("id,nickname_wakfu,personagens,servidor,elo_pvp,is_publico,ankama_tag_publica,consentimento_compartilhamento")
+                    .eq("id", res.user.id)
+                    .execute()
+                )
                 perfil = perfil_resp.data[0] if perfil_resp.data else {}
             except Exception:
                 perfil = {}
@@ -204,7 +209,7 @@ def login_usuario(email: str, password: str) -> Tuple[bool, str, Optional[dict]]
             tag_final = perfil.get("ankama_tag") or meta.get("ankama_tag", "")
             srv_final = perfil.get("servidor") or meta.get("servidor", "Ogrest")
 
-            if nick_final != nick_db or tag_final != perfil.get("ankama_tag", ""):
+            if nick_final != nick_db:
                 try:
                     sb.table("profiles").upsert({
                         "id": res.user.id,
@@ -643,6 +648,45 @@ def _mapear_donos_participantes(sb: Client, participantes: List[str], user_sessi
     return mapa_donos
 
 
+def _inferir_classes_comunitarias(
+    sb,
+    participantes: List[str],
+    classes: Dict[str, str],
+    mapa_donos: Dict[str, Optional[str]],
+) -> Dict[str, str]:
+    from analytics.class_inference_community import inferir_classe_comunitaria
+    from services.class_detector import normalizar_classe
+
+    resultado = dict(classes)
+    pendentes = [
+        nome for nome in participantes
+        if normalizar_classe(resultado.get(nome, "Desconhecida")) == "Desconhecida"
+        and mapa_donos.get(nome)
+    ]
+    if not pendentes:
+        return resultado
+
+    profile_ids = list({mapa_donos[nome] for nome in pendentes if mapa_donos.get(nome)})
+    try:
+        profiles = (
+            sb.table("profiles")
+            .select("id, servidor")
+            .in_("id", profile_ids)
+            .execute()
+            .data or []
+        )
+    except Exception:
+        return resultado
+    servers = {str(row["id"]): row.get("servidor") for row in profiles if row.get("id")}
+
+    for nome in pendentes:
+        servidor = servers.get(str(mapa_donos.get(nome)))
+        classe = inferir_classe_comunitaria(sb, nome, servidor or "")
+        if classe != "Desconhecida":
+            resultado[nome] = classe
+    return resultado
+
+
 def _sincronizar_modelo_canonico(
     sb,
     combate,
@@ -787,6 +831,9 @@ def salvar_combate_nuvem(
         return False, f"Partida rejeitada pela validação de integridade: {detalhes}"
 
     mapa_donos = _mapear_donos_participantes(sb, participantes, user_session)
+    config_classes = _inferir_classes_comunitarias(
+        sb, participantes, config_classes, mapa_donos
+    )
     usuario_participou = any(dono == uid for dono in mapa_donos.values())
 
     combate_id_criado = None
@@ -966,10 +1013,22 @@ def restaurar_sessao_por_user_id(user_id: str, access_token: str = "") -> Option
     try:
         if access_token:
             sb.postgrest.auth(access_token)
-        perfil_resp = sb.table("profiles").select("*").eq("id", str(user_id).strip()).execute()
+        perfil_resp = (
+            sb.table("profiles")
+            .select("id,nickname_wakfu,personagens,servidor,elo_pvp,is_publico,ankama_tag_publica,consentimento_compartilhamento")
+            .eq("id", str(user_id).strip())
+            .execute()
+        )
         if not perfil_resp.data:
             return None
         perfil = perfil_resp.data[0]
+        public_profile = (
+            sb.table("public_profiles")
+            .select("ankama_tag")
+            .eq("id", str(user_id).strip())
+            .execute()
+            .data or []
+        )
         chars = perfil.get("personagens") or []
         char_principal = chars[0]["nome"].strip() if (chars and chars[0].get("nome")) else ""
         nick_db = (perfil.get("nickname_wakfu") or "").strip()
@@ -979,7 +1038,7 @@ def restaurar_sessao_por_user_id(user_id: str, access_token: str = "") -> Option
             "id": str(user_id).strip(),
             "email": "",
             "access_token": access_token,
-            "ankama_tag": perfil.get("ankama_tag", ""),
+            "ankama_tag": public_profile[0].get("ankama_tag") if public_profile else "",
             "nickname_wakfu": nick_final,
             "personagens": chars,
             "servidor": perfil.get("servidor", "Ogrest"),
@@ -1078,7 +1137,7 @@ def buscar_jogadores_global(termo: str, servidor: Optional[str] = None, limite: 
     nomes_vistos: set = set()
 
     try:
-        q = sb.table("profiles").select("id, nickname_wakfu, ankama_tag, servidor, personagens, elo_pvp")
+        q = sb.table("public_profiles").select("id, nickname_wakfu, ankama_tag, servidor, personagens, elo_pvp")
         if servidor and servidor != "Todos":
             q = q.eq("servidor", servidor)
         res_prof = q.or_(

@@ -109,6 +109,21 @@ def assert_private_match(client: Client, match_id: str, table: str, key: str) ->
     require(not rows, f"{table} revelou partida privada {match_id}.")
 
 
+def assert_ankama_tag_hidden(client: Client, profile_id: str) -> None:
+    try:
+        rows = query_rows(client, "profiles", "ankama_tag", id=profile_id)
+    except Exception as error:
+        require(
+            "permission" in str(error).lower() or "privilege" in str(error).lower(),
+            f"Falha inesperada ao verificar ankama_tag na tabela base: {error}",
+        )
+        return
+    require(
+        not rows or all(row.get("ankama_tag") is None for row in rows),
+        "profiles revelou ankama_tag pela tabela base.",
+    )
+
+
 def run() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -162,15 +177,33 @@ def run() -> None:
     session_a = sign_in_client(url, anon_key, user_a)
     session_b = sign_in_client(url, anon_key, user_b)
     require(
+        app_db.atualizar_privacidade_usuario(user_a, is_publico=False, consentimento=False)[0],
+        "Nao foi possivel ocultar a Conta Ankama da Conta A.",
+    )
+    require(
         app_db.atualizar_privacidade_usuario(user_b, is_publico=True, consentimento=True)[0],
-        "Nao foi possivel publicar a Conta B com consentimento.",
+        "Nao foi possivel publicar a Conta Ankama da Conta B.",
     )
 
     profile_a = query_rows(session_a, "profiles", "id,is_publico,consentimento_compartilhamento", id=user_a["id"])
     profile_b = query_rows(session_b, "profiles", "id,is_publico,consentimento_compartilhamento", id=user_b["id"])
-    require(len(profile_a) == 1 and profile_a[0]["is_publico"] is False, "Conta A nao permaneceu privada.")
-    require(len(profile_b) == 1 and profile_b[0]["is_publico"] is True, "Conta B nao ficou publica.")
-    print("PASS: cadastro, login, perfil privado A e consentimento publico B")
+    require(len(profile_a) == 1 and profile_a[0]["is_publico"] is True, "Perfil A nao ficou publico.")
+    require(len(profile_b) == 1 and profile_b[0]["is_publico"] is True, "Perfil B nao ficou publico.")
+    for client, label in ((session_b, "authenticated"), (anonymous, "anon")):
+        for profile_id in (user_a["id"], user_b["id"]):
+            require(
+                query_rows(client, "public_profiles", "id", id=profile_id),
+                f"{label} nao leu o perfil publico {profile_id}.",
+            )
+            assert_ankama_tag_hidden(client, profile_id)
+        tag_a = query_rows(client, "public_profiles", "id,ankama_tag", id=user_a["id"])
+        tag_b = query_rows(client, "public_profiles", "id,ankama_tag", id=user_b["id"])
+        require(len(tag_a) == 1 and tag_a[0]["ankama_tag"] is None, f"{label} leu a Ankama tag privada de A.")
+        require(
+            len(tag_b) == 1 and tag_b[0]["ankama_tag"] == f"{nickname_b}#STAGING",
+            f"{label} nao leu a Ankama tag publica de B.",
+        )
+    print("PASS: perfis publicos e ankama_tag mascarada conforme a preferencia")
 
     combat, teams, classes = make_test_combat(character_a, character_b)
     scores = {participant: 0.0 for participant in combat.participantes}
@@ -216,6 +249,12 @@ def run() -> None:
     require(len(query_rows(admin, "match_participants", "id", match_id=combat.match_id)) == 2, "Duplicou participantes canonicos.")
     print("PASS: reenvio sem duplicacao")
 
+    session_a.table("matches").update({"is_public": False}).eq("match_id", combat.match_id).execute()
+    for client, label in ((session_b, "authenticated"), (anonymous, "anon")):
+        assert_private_match(client, combat.match_id, "matches", "match_id")
+        assert_private_match(client, combat.match_id, "match_participants", "match_id")
+    print("PASS: partidas privadas nao vazam partidas ou participantes")
+
     pending_match_id = hashlib.sha256((combat.match_id + ":pending").encode("utf-8")).hexdigest()
     pending_lines = ["staging-only pending combat"]
     session_a.table("logs_pendentes").insert({
@@ -239,18 +278,21 @@ def run() -> None:
     )
 
     for client, label in ((session_b, "Conta B"), (anonymous, "anon")):
-        require(not query_rows(client, "profiles", "id", id=user_a["id"]), f"{label} leu perfil privado A.")
-        require(not query_rows(client, "public_profiles", "id", id=user_a["id"]), f"{label} leu view do perfil privado A.")
+        require(query_rows(client, "profiles", "id", id=user_a["id"]), f"{label} nao leu perfil publico A.")
+        require(query_rows(client, "public_profiles", "id", id=user_a["id"]), f"{label} nao leu view publica de A.")
         require(query_rows(client, "profiles", "id", id=user_b["id"]), f"{label} nao leu perfil publico B.")
         require(query_rows(client, "public_profiles", "id", id=user_b["id"]), f"{label} nao leu view publica B.")
-        assert_private_match(client, combat.match_id, "combates", "match_id")
-        assert_private_match(client, combat.match_id, "matches", "match_id")
-    print("PASS: RLS bloqueia A e disponibiliza B para Conta B e anon")
+        assert_ankama_tag_hidden(client, user_a["id"])
+        for character in (character_a, character_b):
+            visible_characters = query_rows(client, "characters", "name", name=character)
+            require(visible_characters, f"{label} nao leu personagem publico {character}.")
+    print("PASS: perfis e personagens publicos para Conta B e anon; tag privada protegida")
 
     deleted, message = app_db.excluir_dados_usuario(user_a)
     require(deleted, f"Exclusao dos dados de A falhou: {message}")
 
     require(not query_rows(admin, "profiles", "id", id=user_a["id"]), "Perfil A permaneceu apos a exclusao.")
+    require(not query_rows(admin, "characters", "id", profile_id=user_a["id"]), "Personagens pessoais permaneceram.")
     require(not query_rows(admin, "logs_pendentes", "id", user_id=user_a["id"]), "Logs pendentes pessoais permaneceram.")
     require(not query_rows(admin, "telemetry_events", "id", user_id=user_a["id"]), "Telemetria pessoal permaneceu.")
 
