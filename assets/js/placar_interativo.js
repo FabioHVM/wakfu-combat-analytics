@@ -77,6 +77,35 @@ function gerarSvgRadarGpi(radarObj, radarVsObj = null) {
     return `<svg viewBox="0 0 320 236" width="100%" style="max-width:295px;display:block;">${teias}${eixosHtml}${vsLayer}<polygon points="${polyMain}" fill="rgba(200,170,110,0.24)" stroke="#C8AA6E" stroke-width="2.2" />${dotsMain}${labelsHtml}</svg>`;
 }
 
+function gerarUrlPerfil(nome) {
+    const params = new URLSearchParams();
+    params.set("player", nome);
+    if (payload.servidor) {
+        params.set("server", payload.servidor);
+    }
+    let basePath = "/";
+    try {
+        basePath = window.top.location.pathname || "/";
+    } catch (e) {
+        if (document.referrer) {
+            try {
+                basePath = new URL(document.referrer).pathname || "/";
+            } catch (_) {}
+        }
+    }
+    return `${basePath}?${params.toString()}`;
+}
+
+function visitarPerfilJogador(nome) {
+    if (!nome) return;
+    const targetUrl = gerarUrlPerfil(nome);
+    try {
+        window.top.location.href = targetUrl;
+    } catch (e) {
+        window.open(targetUrl, "_top");
+    }
+}
+
 function alterarComparacaoModal(nomeOp) {
     oponenteComparacao = nomeOp;
     if (jogadorModalAtual) abrirModalJogador(jogadorModalAtual, true);
@@ -156,7 +185,7 @@ function abrirModalJogador(j, manterComparacao = false) {
                 <div class="moba-identity-row">
                     <div class="moba-avatar-ring">${j.icone ? `<img src="${j.icone}">` : `<div>${j.emoji}</div>`}</div>
                     <div style="min-width:0;text-align:left;">
-                        <div class="moba-player-title">${j.nome}</div>
+                        <div class="moba-player-title moba-player-link" role="button" tabindex="0" title="Visitar perfil de ${j.nome}" onclick="visitarPerfilJogador(${JSON.stringify(j.nome).replace(/"/g, '&quot;')})">${j.nome} <span class="moba-player-link-icon">↗</span></div>
                         <div style="font-size:12px;color:#9AA3B8;">${j.classe} • Time ${j.time}</div>
                         <div class="moba-role-badge">🎯 Função: ${j.papel}</div>
                     </div>

@@ -46,6 +46,68 @@ class ProfileHistoryTests(unittest.TestCase):
         self.assertEqual(filtrar_historico_perfil(history, ["My Character"], "PvP")[0]["_modo_detectado"], "PvP")
         self.assertEqual(filtrar_historico_perfil(history, ["My Character"], "PvM"), [])
 
+    def test_uses_saved_mode_when_all_classes_are_unknown(self):
+        history = [{
+            "nome_personagem": "Belefone Azul",
+            "combates": {
+                "modo": "PvP",
+                "classes_json": {
+                    "Belefone Azul": "Desconhecida",
+                    "Belefone Vermelho": "Desconhecida",
+                },
+            },
+        }]
+
+        result = filtrar_historico_perfil(history, ["Belefone Azul"], "PvP")
+
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["_modo_detectado"], "PvP")
+
+    def test_deduplicates_identical_matches_with_different_timestamps_or_hashes(self):
+        eventos = [
+            {"Turno": 1, "Atacante": "Caius Vinius", "Alvo": "Jinn Kann", "Tipo": "Dano", "Valor": 5000},
+            {"Turno": 2, "Atacante": "Jinn Kann", "Alvo": "Caius Vinius", "Tipo": "Dano", "Valor": 3200},
+        ]
+        participantes = [
+            {"nome_personagem": "Caius Vinius", "classe": "Sram", "dano": 21073, "cura": 0, "armadura": 0},
+            {"nome_personagem": "Jinn Kann", "classe": "Xelor", "dano": 11790, "cura": 11839, "armadura": 0},
+        ]
+        history = [
+            {
+                "id": 20,
+                "nome_personagem": "Caius Vinius",
+                "combates": {
+                    "id": 200,
+                    "match_id": "new-sha256",
+                    "modo": "PvP",
+                    "turnos": 6,
+                    "criado_em": "2026-11-25T10:00:00Z",
+                    "eventos_json": eventos,
+                    "classes_json": {"Caius Vinius": "Sram", "Jinn Kann": "Xelor"},
+                    "combate_participantes": participantes,
+                },
+            },
+            {
+                "id": 10,
+                "nome_personagem": "Caius Vinius",
+                "combates": {
+                    "id": 100,
+                    "hash_luta": "legacy-md5",
+                    "modo": "PvP",
+                    "turnos": 6,
+                    "criado_em": "2026-11-24T10:00:00Z",
+                    "eventos_json": eventos,
+                    "classes_json": {"Caius Vinius": "Sram", "Jinn Kann": "Xelor"},
+                    "combate_participantes": participantes,
+                },
+            },
+        ]
+
+        result = filtrar_historico_perfil(history, ["Caius Vinius"])
+
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["id"], 20)
+
 
 if __name__ == "__main__":
     unittest.main()

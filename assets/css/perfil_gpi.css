@@ -217,6 +217,29 @@
     line-height: 1.2 !important;
 }
 
+.moba-player-link {
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    transition: color 0.15s ease !important;
+}
+
+.moba-player-link:hover {
+    color: #C8AA6E !important;
+    text-decoration: underline !important;
+}
+
+.moba-player-link-icon {
+    font-size: 13px !important;
+    color: #C8AA6E !important;
+    opacity: 0.75 !important;
+}
+
+.moba-player-link:hover .moba-player-link-icon {
+    opacity: 1 !important;
+}
+
 .moba-role-badge {
     display: inline-flex !important;
     align-items: center !important;

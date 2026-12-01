@@ -30,19 +30,22 @@ class _SupabaseStub:
 
 
 class PublicDatabaseVisibilityTests(unittest.TestCase):
-    def test_excludes_private_matches_and_senders_without_public_consent(self):
+    def test_excludes_only_private_matches(self):
         partidas = [
             {"match_id": "anonymous", "is_public": True, "sent_by": None},
             {"match_id": "consented", "is_public": True, "sent_by": "public-user"},
             {"match_id": "private", "is_public": False, "sent_by": "public-user"},
-            {"match_id": "no-consent", "is_public": True, "sent_by": "private-user"},
+            {"match_id": "other-user", "is_public": True, "sent_by": "private-user"},
         ]
 
         visibles = _filtrar_partidas_com_visibilidade_publica(
             _SupabaseStub({"public-user"}), partidas
         )
 
-        self.assertEqual([item["match_id"] for item in visibles], ["anonymous", "consented"])
+        self.assertEqual(
+            [item["match_id"] for item in visibles],
+            ["anonymous", "consented", "other-user"],
+        )
 
 
 if __name__ == "__main__":

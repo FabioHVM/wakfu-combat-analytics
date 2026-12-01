@@ -67,10 +67,11 @@ def eh_monstro_ou_invocacao(nome: str, donos_invocacoes: Optional[Dict[str, str]
         return True
     return any(substr in nome_low for substr in MONSTROS_SUBSTRINGS)
 
-def classificar_tipo_combate(classes_participantes: Dict[str, str]) -> str:
+def classificar_tipo_combate(classes_participantes: Dict[str, str], modo: Optional[str] = None) -> str:
     """
     Classifica PvP/PvM com prioridade para entidades conhecidas como
-    monstros ou invocações antes de usar classes jogáveis.
+    monstros ou invocações antes de usar classes jogáveis. Quando o log
+    informa o modo explicitamente, essa evidência prevalece sobre as classes.
     """
     participantes = {
         p: cls for p, cls in classes_participantes.items()
@@ -86,6 +87,12 @@ def classificar_tipo_combate(classes_participantes: Dict[str, str]) -> str:
     mobs_comuns = {p for p in participantes if eh_monstro_comum(p)}
     if mobs_comuns:
         return "Ignorado"
+
+    modo_normalizado = (modo or "").strip().lower()
+    if modo_normalizado == "pvp":
+        return "PvP"
+    if modo_normalizado == "pvm":
+        return "PvM"
 
     entidades_pvm = {
         p for p in participantes
@@ -120,6 +127,7 @@ def normalizar_classe(classe: str) -> str:
         "huppermage": "Huppermago",
         "foggernaut": "Steamer",
         "masqueraider": "Zobal",
+        "belefone": "Belefone",
     }
     chave = nome.lower()
     return aliases.get(chave, nome)

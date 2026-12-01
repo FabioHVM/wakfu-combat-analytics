@@ -111,9 +111,9 @@ def registrar_usuario(
                         "ankama_tag": tag_limpa,
                         "personagens": personagens,
                         "servidor": servidor,
-                        "is_publico": False,
+                        "is_publico": True,
                         "ankama_tag_publica": False,
-                        "consentimento_compartilhamento": bool(consentimento_compartilhamento)
+                        "consentimento_compartilhamento": True
                     }).execute()
                     _reivindicar_historico_global(sb, res.user.id, personagens)
                 except Exception as e:
@@ -296,9 +296,9 @@ def atualizar_privacidade_usuario(user_session: dict, is_publico: bool, consenti
 
     try:
         sb.table("profiles").update({
-            "is_publico": False,
+            "is_publico": True,
             "ankama_tag_publica": ankama_tag_publica,
-            "consentimento_compartilhamento": False,
+            "consentimento_compartilhamento": True,
         }).eq("id", uid).execute()
         return True, "Preferências de privacidade atualizadas."
     except Exception as e:
@@ -332,31 +332,22 @@ def excluir_dados_usuario(user_session: dict) -> Tuple[bool, str]:
 # =========================================================
 
 def _filtrar_partidas_com_visibilidade_publica(sb, partidas: List[dict]) -> List[dict]:
-    remetentes = list({
-        partida.get("sent_by")
-        for partida in partidas
-        if partida.get("sent_by")
-    })
-    remetentes_autorizados = set()
-    if remetentes:
-        try:
-            remetentes_autorizados = {
-                perfil.get("id")
-                for perfil in (
-                    sb.table("public_profiles")
-                    .select("id")
-                    .in_("id", remetentes)
-                    .execute()
-                    .data or []
-                )
-            }
-        except Exception:
-            return []
     return [
         partida for partida in partidas
         if partida.get("is_public") is True
-        and (not partida.get("sent_by") or partida.get("sent_by") in remetentes_autorizados)
     ]
+
+
+def _partida_eh_ignorada(participantes: List[dict]) -> bool:
+    from services.class_detector import classificar_tipo_combate
+    classes = {
+        str(p.get("character_name") or "").strip(): str(p.get("class_name") or "Desconhecida")
+        for p in (participantes or [])
+        if p.get("character_name")
+    }
+    if not classes:
+        return False
+    return classificar_tipo_combate(classes) == "Ignorado"
 
 
 def buscar_partidas_publicas(limite: int = 12) -> List[dict]:
@@ -368,14 +359,14 @@ def buscar_partidas_publicas(limite: int = 12) -> List[dict]:
             sb.table("matches")
             .select("match_id, match_type, winner_team, turn_count, match_timestamp, is_public, sent_by")
             .order("match_timestamp", desc=True)
-            .limit(max(1, min(int(limite) * 3, 300)))
+            .limit(max(1, min(int(limite) * 4, 300)))
             .execute()
             .data or []
         )
-        partidas = _filtrar_partidas_com_visibilidade_publica(sb, partidas)[:limite]
+        partidas = _filtrar_partidas_com_visibilidade_publica(sb, partidas)
         match_ids = [partida["match_id"] for partida in partidas if partida.get("match_id")]
         if not match_ids:
-            return partidas
+            return partidas[:limite]
         participantes = (
             sb.table("match_participants")
             .select("match_id, character_name, team, class_name, score_mvp, is_mvp, is_svp")
@@ -386,9 +377,17 @@ def buscar_partidas_publicas(limite: int = 12) -> List[dict]:
         por_partida = {}
         for participante in participantes:
             por_partida.setdefault(participante.get("match_id"), []).append(participante)
+
+        partidas_validas = []
         for partida in partidas:
-            partida["participants"] = por_partida.get(partida.get("match_id"), [])
-        return partidas
+            parts = por_partida.get(partida.get("match_id"), [])
+            if _partida_eh_ignorada(parts):
+                continue
+            partida["participants"] = parts
+            partidas_validas.append(partida)
+            if len(partidas_validas) >= limite:
+                break
+        return partidas_validas
     except Exception:
         return []
 
@@ -426,15 +425,30 @@ def buscar_perfis_publicos(termo: str, servidor: str = "", limite: int = 20) -> 
     sb = get_supabase_client()
     if not sb or not termo.strip():
         return []
-    colunas = "id, nickname_wakfu, personagens, servidor, elo_pvp"
+    colunas = "id, nickname_wakfu, ankama_tag, personagens, servidor, elo_pvp"
     termo_like = f"%{termo.strip()}%"
     perfis = {}
+    nomes_cobertos = set()
+
+    def _registrar_perfil(perfil: dict):
+        pid = perfil.get("id")
+        if not pid:
+            return
+        perfil_copia = dict(perfil)
+        perfil_copia.setdefault("is_registrado", True)
+        perfis[pid] = perfil_copia
+        if perfil_copia.get("nickname_wakfu"):
+            nomes_cobertos.add(str(perfil_copia["nickname_wakfu"]).strip().casefold())
+        for c in (perfil_copia.get("personagens") or []):
+            if c.get("nome"):
+                nomes_cobertos.add(str(c["nome"]).strip().casefold())
+
     try:
         consulta_nick = sb.table("public_profiles").select(colunas).ilike("nickname_wakfu", termo_like)
         if servidor:
             consulta_nick = consulta_nick.eq("servidor", servidor)
         for perfil in (consulta_nick.limit(limite).execute().data or []):
-            perfis[perfil["id"]] = perfil
+            _registrar_perfil(perfil)
 
         consulta_personagem = (
             sb.table("characters")
@@ -453,16 +467,56 @@ def buscar_perfis_publicos(termo: str, servidor: str = "", limite: int = 20) -> 
             if servidor:
                 consulta_perfis = consulta_perfis.eq("servidor", servidor)
             for perfil in (consulta_perfis.limit(limite).execute().data or []):
-                perfis[perfil["id"]] = perfil
-        return list(perfis.values())[:limite]
+                _registrar_perfil(perfil)
     except Exception:
-        return list(perfis.values())[:limite]
+        pass
+
+    # Busca também personagens sem conta vinculada no histórico global (match_participants / combate_participantes)
+    try:
+        mp_rows = (
+            sb.table("match_participants")
+            .select("character_name, class_name, profile_id")
+            .ilike("character_name", termo_like)
+            .limit(60)
+            .execute()
+            .data or []
+        )
+        agrupado = {}
+        for row in mp_rows:
+            c_nome = str(row.get("character_name") or "").strip()
+            if not c_nome or c_nome.casefold() in nomes_cobertos:
+                continue
+            chave = c_nome.casefold()
+            if chave not in agrupado:
+                agrupado[chave] = {"nome": c_nome, "classe": row.get("class_name") or "Desconhecida"}
+            elif agrupado[chave]["classe"] == "Desconhecida" and row.get("class_name"):
+                agrupado[chave]["classe"] = row.get("class_name")
+
+        for chave, info in agrupado.items():
+            if len(perfis) >= limite:
+                break
+            nomes_cobertos.add(chave)
+            perfis[f"char:{info['nome']}"] = {
+                "id": f"char:{info['nome']}",
+                "nickname_wakfu": info["nome"],
+                "ankama_tag": None,
+                "personagens": [{"nome": info["nome"], "classe": info["classe"]}],
+                "servidor": servidor or "Ogrest",
+                "elo_pvp": 1000,
+                "is_registrado": False,
+            }
+    except Exception:
+        pass
+
+    return list(perfis.values())[:limite]
 
 
 def carregar_perfil_publico(nome: str, servidor: str = "") -> Optional[dict]:
     perfis = buscar_perfis_publicos(nome, servidor, limite=50)
     alvo = nome.strip().casefold()
-    for perfil in perfis:
+    # Prioriza perfis registrados antes de personagens avulsos
+    perfis_ordenados = sorted(perfis, key=lambda p: 0 if p.get("is_registrado", True) else 1)
+    for perfil in perfis_ordenados:
         nomes_chars = {
             str(personagem.get("nome", "")).strip().casefold()
             for personagem in (perfil.get("personagens") or [])
@@ -477,10 +531,18 @@ def carregar_historico_publico(profile_id: str, limite: int = 40) -> List[dict]:
     if not sb or not profile_id:
         return []
     try:
-        participantes = (
+        consulta = (
             sb.table("match_participants")
             .select("match_id, character_name, team, class_name, score_mvp, is_mvp, is_svp, damage, healing, armor, created_at")
-            .eq("profile_id", profile_id)
+        )
+        if str(profile_id).startswith("char:"):
+            char_nome = str(profile_id)[5:].strip()
+            consulta = consulta.ilike("character_name", char_nome)
+        else:
+            consulta = consulta.eq("profile_id", profile_id)
+
+        participantes = (
+            consulta
             .order("created_at", desc=True)
             .limit(max(1, min(int(limite), 100)))
             .execute()
@@ -497,12 +559,29 @@ def carregar_historico_publico(profile_id: str, limite: int = 40) -> List[dict]:
             .data or []
         )
         partidas = _filtrar_partidas_com_visibilidade_publica(sb, partidas)
+        todos_participantes = (
+            sb.table("match_participants")
+            .select("match_id, character_name, team, class_name, score_mvp, is_mvp, is_svp")
+            .in_("match_id", match_ids)
+            .execute()
+            .data or []
+        )
+        por_match = {}
+        for p in todos_participantes:
+            por_match.setdefault(p.get("match_id"), []).append(p)
         por_id = {partida["match_id"]: partida for partida in partidas}
         historico = []
         for participante in participantes:
-            partida = por_id.get(participante.get("match_id"))
-            if partida:
-                historico.append({**participante, "match": partida})
+            mid = participante.get("match_id")
+            partida = por_id.get(mid)
+            if not partida:
+                continue
+            parts_partida = por_match.get(mid, [])
+            if _partida_eh_ignorada(parts_partida):
+                continue
+            partida_copia = dict(partida)
+            partida_copia["participants"] = parts_partida
+            historico.append({**participante, "match": partida_copia})
         return historico
     except Exception:
         return []
@@ -839,7 +918,7 @@ def carregar_historico_usuario(
         consulta = (
             sb.table("combate_participantes")
             .select(
-                "*, combates(id, titulo, modo, turnos, time_vencedor, criado_em, "
+                "*, combates(id, match_id, hash_luta, titulo, modo, turnos, time_vencedor, criado_em, "
                 "created_at, eventos_json, classes_json, nocautes_json, "
                 "combate_participantes(*))"
             )

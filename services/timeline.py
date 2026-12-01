@@ -81,6 +81,7 @@ def extrair_momentos_chave(
 
     if not df_danos.empty:
         fb = df_danos.iloc[0]
+        fb_detalhe = str(fb.get("Detalhe") or "").strip()
         momentos.append({
             "turno": int(fb["Turno"]),
             "ordem": 1,
@@ -89,7 +90,7 @@ def extrair_momentos_chave(
             "emoji": "🩸",
             "tag": '<span class="tl-tag tl-tag-fb">First Blood</span>',
             "titulo": f"<b>{fb['Atacante']}</b> abriu contra <b>{fb['Alvo']}</b> ({formatar_milhar_py(fb['Valor'])} PV)",
-            "sub": f"{fb['Magia']} ({fb['Detalhe']})"
+            "sub": f"{fb['Magia']} ({fb_detalhe})" if fb_detalhe else str(fb["Magia"]),
         })
 
         limiar_dano = df_danos["Valor"].quantile(0.75)
@@ -98,6 +99,7 @@ def extrair_momentos_chave(
         for idx, row in top_danos.iterrows():
             if idx == fb_idx and len(df_danos) > 1:
                 continue
+            row_detalhe = str(row.get("Detalhe") or "").strip()
             momentos.append({
                 "turno": int(row["Turno"]),
                 "ordem": 2,
@@ -106,7 +108,7 @@ def extrair_momentos_chave(
                 "emoji": "💥",
                 "tag": '<span class="tl-tag tl-tag-burst">Burst</span>',
                 "titulo": f"<b>{row['Atacante']}</b> causou <b>{formatar_milhar_py(row['Valor'])} PV</b> em <b>{row['Alvo']}</b>",
-                "sub": f"{row['Magia']} ({row['Detalhe']})"
+                "sub": f"{row['Magia']} ({row_detalhe})" if row_detalhe else str(row["Magia"]),
             })
 
     if not df_curas.empty:

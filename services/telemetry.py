@@ -23,11 +23,9 @@ from models.telemetry_contract import (
 
 def gerar_match_id(df: pd.DataFrame, participantes: list) -> str:
     nomes = sorted((str(p).strip().lower() for p in participantes))
-    amostra = df.head(15)[
-        ["Turno", "Atacante", "Alvo", "Tipo", "Valor"]
-    ].to_dict(orient="records") if not df.empty else []
+    eventos = df.to_dict(orient="records") if not df.empty else []
     payload = json.dumps(
-        {"participants": nomes, "events": amostra},
+        {"participants": nomes, "events": eventos},
         sort_keys=True,
         ensure_ascii=False,
     )

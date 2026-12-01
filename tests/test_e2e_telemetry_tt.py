@@ -112,6 +112,21 @@ class EndToEndTelemetryTTTest(unittest.TestCase):
         })
         self.assertEqual(tipo, "PvP")
 
+    def test_modo_explicito_do_log_prevalece_sobre_classes_desconhecidas(self):
+        from services.class_detector import classificar_tipo_combate
+        from config.constants import CLASSES_WAKFU
+        from services.class_detector import normalizar_classe
+
+        jogadores = {
+            "Belefone Azul": "Desconhecida",
+            "Belefone Vermelho": "Desconhecida",
+        }
+
+        self.assertEqual(classificar_tipo_combate(jogadores, "pvp"), "PvP")
+        self.assertEqual(classificar_tipo_combate(jogadores, "pvm"), "PvM")
+        self.assertEqual(normalizar_classe("belefone"), "Belefone")
+        self.assertIn("Belefone", CLASSES_WAKFU)
+
     def test_sem_vencedor_confirmado_nao_define_mvp_ou_svp(self):
         from services.mvp import identificar_mvp_e_svp
 

@@ -8,6 +8,7 @@ from services.profile_history import filtrar_historico_perfil
 from services.badges import calcular_badges_partida
 from services.score_tt import DEFAULT_SCORE_TT_WEIGHTS
 from ui.placar import renderizar_placar_interativo
+from ui.public_view import renderizar_busca_publica
 
 
 EIXOS_TEIA_METRICAS = [
@@ -716,6 +717,7 @@ def _renderizar_detalhes_partida_expandida(reg: dict, comb: dict, user_session: 
                 badges_jogadores=badges,
                 pesos_mvp=DEFAULT_SCORE_TT_WEIGHTS,
                 nocautes_turnos=nocautes,
+                servidor=user_session.get("servidor", "Ogrest"),
             )
 
     with tab_visao:
@@ -814,7 +816,7 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
     else:
         nick_plat = nick_raw or "Jogador"
 
-    tag_ankama_raw = (user_session.get("ankama_tag") or "").strip()
+    tag_ankama_raw = (user_session.get("ankama_tag") or "").strip() if user_session.get("ankama_tag_publica", False) else ""
     if "#" in tag_ankama_raw:
         n_acc, num_acc = tag_ankama_raw.split("#", 1)
         tag_formatada = f"{n_acc.strip()} #{num_acc.strip()}"
@@ -863,6 +865,11 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
             st.session_state["combates_sincronizados_sessao"] = set()
             st.toast("Histórico atualizado!", icon="✅")
             st.rerun()
+
+    st.write("")
+
+    with st.container(border=True):
+        renderizar_busca_publica(key_prefix="perfil", servidor_padrao=servidor)
 
     st.write("")
 

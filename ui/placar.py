@@ -190,7 +190,8 @@ def _ranquear_magias_por_mvp(relatorio_magias, participantes, pesos):
 def renderizar_placar_interativo(
     df, participantes, config_times, config_classes,
     scores_mvp, detalhes_papel, mvp_jogador, svp_jogador,
-    badges_jogadores=None, pesos_mvp=None, nocautes_turnos=None
+    badges_jogadores=None, pesos_mvp=None, nocautes_turnos=None,
+    servidor: str = "Ogrest"
 ):
     badges_jogadores = badges_jogadores or {}
     nocautes_turnos = nocautes_turnos or {}
@@ -285,7 +286,8 @@ def renderizar_placar_interativo(
         "svp": (svp_jogador or "").strip(),
         "magias": magias_ranqueadas,
         "radar": radar_jogadores,
-        "insights": coach_insights
+        "insights": coach_insights,
+        "servidor": servidor
     }, ensure_ascii=False)
 
     ROW_HEIGHT = 92

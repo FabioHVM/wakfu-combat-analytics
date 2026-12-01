@@ -16,7 +16,8 @@ CLASSES_WAKFU = {
     "Sram": "🗡️", "Iop": "⚔️", "Cra": "🏹", "Eniripsa": "💉", "Feca": "🛡️",
     "Sacrier": "🩸", "Pandawa": "🍺", "Xelor": "⏳", "Ecaflip": "🎲", "Osamodas": "🐉",
     "Sadida": "🌿", "Enutrof": "💰", "Huppermago": "✨", "Eliotrope": "🌀",
-    "Zobal": "🎭", "Ladino": "💣", "Steamer": "⚙️", "Ouginak": "🐺", "Desconhecida": "❓"
+    "Zobal": "🎭", "Ladino": "💣", "Steamer": "⚙️", "Ouginak": "🐺",
+    "Belefone": "🔮", "Desconhecida": "❓"
 }
 
 FEITICOS_BASE = {

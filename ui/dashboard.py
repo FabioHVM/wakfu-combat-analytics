@@ -100,18 +100,19 @@ def renderizar_bloco_conta_sidebar():
             if st.button("Ver perfil", use_container_width=True):
                 st.query_params.clear()
                 st.session_state["combate_historico_aberto"] = None
+                st.session_state["pagina_atual"] = "perfil"
                 st.session_state["aba_principal_selecionada"] = "👤 Meu Perfil & Histórico (tiktatics.gg)"
                 st.rerun(scope="app")
 
             with st.expander("Privacidade da Conta Ankama", expanded=True):
                 ankama_publica = st.toggle(
-                    "Mostrar minha Conta Ankama no Perfil pessoal",
-                    value=bool(user.get("ankama_tag_publica", user.get("is_publico", False))),
+                    "Mostrar minha Conta Ankama no Perfil",
+                    value=bool(user.get("ankama_tag_publica", False)),
                     key="privacidade_ankama_publica",
                 )
                 st.caption(
-                    "Essa opção controla apenas a exibição da Conta Ankama no seu perfil. "
-                    "Participantes podem aparecer em partidas públicas enviadas por outros jogadores."
+                    "Essa opção controla apenas se a sua Conta Ankama aparece no perfil. "
+                    "Perfis, personagens e partidas são públicos e pesquisáveis por padrão."
                 )
                 if st.button("Salvar privacidade", use_container_width=True):
                     ok, msg = atualizar_privacidade_usuario(user, ankama_publica, False)
@@ -136,6 +137,7 @@ def renderizar_bloco_conta_sidebar():
                 st.session_state["user_session"] = None
                 st.session_state["combates_sincronizados_sessao"] = set()
                 st.session_state["combate_historico_aberto"] = None
+                st.session_state["pagina_atual"] = "inicio"
                 st.session_state["aba_principal_selecionada"] = "📊 Placar Interativo & Análise"
                 st.rerun(scope="app")
         else:
@@ -147,6 +149,7 @@ def renderizar_bloco_conta_sidebar():
                     ok, msg, dados_u = login_usuario(email_in, senha_in)
                     if ok:
                         st.session_state["user_session"] = dados_u
+                        st.session_state["pagina_atual"] = "perfil"
                         st.session_state["aba_principal_selecionada"] = "👤 Meu Perfil & Histórico (tiktatics.gg)"
                         st.rerun(scope="app")
                     else:
@@ -228,6 +231,7 @@ def renderizar_sidebar():
         if st.button("Início", use_container_width=True):
             st.query_params.clear()
             st.session_state["combate_historico_aberto"] = None
+            st.session_state["pagina_atual"] = "inicio"
             st.session_state["aba_principal_selecionada"] = "📊 Placar Interativo & Análise"
             st.rerun(scope="app")
     with col_conta:
@@ -294,7 +298,7 @@ def _sincronizar_combates_automaticamente(combates_brutos: list, pesos_mvp: dict
             continue
 
         classes_c = {p: comb.classes.get(p, "Desconhecida") for p in parts}
-        tipo_c = classificar_tipo_combate(comb.classes)
+        tipo_c = classificar_tipo_combate(comb.classes, comb.mode)
         if tipo_c == "PvM":
             times_c = {p: ("Vermelho" if classes_c[p] == "Desconhecida" else "Azul") for p in parts}
         else:
@@ -341,7 +345,7 @@ def _renderizar_conteudo_dashboard(modo_jogo: str, caminho_log: str, modo_transm
     if rota_publica:
         renderizar_rota_publica(rota_publica)
         return
-    if not user_session:
+    if not user_session or st.session_state.get("pagina_atual") == "inicio":
         renderizar_home_publica()
         return
 
@@ -372,9 +376,9 @@ def _renderizar_conteudo_dashboard(modo_jogo: str, caminho_log: str, modo_transm
         return
 
     if modo_jogo == "⚔️ PvP (Jogadores)":
-        combates = [c for c in combates_todos if classificar_tipo_combate(c.classes) == "PvP"]
+        combates = [c for c in combates_todos if classificar_tipo_combate(c.classes, c.mode) == "PvP"]
     elif modo_jogo == "🐉 PvM (Chefes / Calabouço)":
-        combates = [c for c in combates_todos if classificar_tipo_combate(c.classes) == "PvM"]
+        combates = [c for c in combates_todos if classificar_tipo_combate(c.classes, c.mode) == "PvM"]
     else:
         combates = combates_todos
 
@@ -469,7 +473,7 @@ def _renderizar_conteudo_dashboard(modo_jogo: str, caminho_log: str, modo_transm
     participantes = combate_atual.participantes
     config_classes = {p: combate_atual.classes.get(p, "Desconhecida") for p in participantes}
 
-    tipo_partida = classificar_tipo_combate(combate_atual.classes)
+    tipo_partida = classificar_tipo_combate(combate_atual.classes, combate_atual.mode)
     if tipo_partida == "PvM":
         config_times = {
             p: ("Vermelho" if config_classes[p] == "Desconhecida" else "Azul")
@@ -622,10 +626,15 @@ def iniciar_aplicacao():
 
     modo_jogo, caminho_log, auto_refresh, modo_transmissao, pesos_mvp = renderizar_sidebar()
 
-    # Só ativa o auto-refresh de 3s quando estiver na aba de placar ao vivo (evita tela branca no login/perfil)
+    # Só ativa o auto-refresh de 3s quando estiver na aba de placar ao vivo (evita tela branca no login/perfil/busca)
     aba_ativa = st.session_state.get("aba_principal_selecionada", "")
-    usar_refresh_vivo = bool(st.session_state.get("user_session")) and auto_refresh and (
-        aba_ativa != "👤 Meu Perfil & Histórico (tiktatics.gg)"
+    pagina_atual = st.session_state.get("pagina_atual", "perfil" if st.session_state.get("user_session") else "inicio")
+    usar_refresh_vivo = (
+        bool(st.session_state.get("user_session"))
+        and auto_refresh
+        and not resolve_public_route(st.query_params)
+        and pagina_atual not in ("inicio", "perfil")
+        and aba_ativa != "👤 Meu Perfil & Histórico (tiktatics.gg)"
     )
 
     @st.fragment(run_every=3 if usar_refresh_vivo else None)

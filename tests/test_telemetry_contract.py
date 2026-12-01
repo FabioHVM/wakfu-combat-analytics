@@ -91,6 +91,21 @@ class TelemetryContractTest(unittest.TestCase):
         id_b = gerar_match_id(df_b, ["J1", "J2"])
         self.assertNotEqual(id_a, id_b)
 
+    def test_match_id_considera_todos_os_eventos_e_magias(self):
+        from services.telemetry import gerar_match_id
+
+        eventos_base = [
+            {"Turno": 1, "Atacante": "J1", "Alvo": "J2", "Magia": "Ataque", "Tipo": "Dano", "Valor": 10, "Detalhe": "Fogo"}
+            for _ in range(16)
+        ]
+        eventos_alterados = [dict(evento) for evento in eventos_base]
+        eventos_alterados[-1]["Magia"] = "Outro Ataque"
+
+        id_base = gerar_match_id(pd.DataFrame(eventos_base), ["J1", "J2"])
+        id_alterado = gerar_match_id(pd.DataFrame(eventos_alterados), ["J1", "J2"])
+
+        self.assertNotEqual(id_base, id_alterado)
+
     def test_quality_report_rejeita_equipe_vencedora_invalida(self):
         from services.data_quality import analisar_integridade
 

@@ -1,6 +1,6 @@
 # Relatório Completo — Wakfu Combat Analytics
 
-Data: 27 de novembro de 2026
+Data: 30 de novembro de 2026
 
 ## 1. Resumo executivo
 
@@ -8,7 +8,7 @@ O Wakfu Combat Analytics alcançou um ciclo funcional completo:
 
 **Wakfu → log local → parser → telemetria normalizada → validação → Companion Agent → Supabase → dashboard**
 
-A plataforma já possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.0, RLS, modelo canonico de entidades, privacidade por consentimento, observabilidade local, empacotamento Windows e uma suíte automatizada com 56 testes. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
+A plataforma possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.0, RLS, modelo canonico de entidades, observabilidade local, empacotamento Windows e uma suíte automatizada. A política de privacidade está em transição para perfis públicos por padrão, com a tag Ankama protegida por preferência individual. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
 
 A versão atual é adequada para um piloto fechado. Os principais pontos que ainda devem ser concluídos antes de um lançamento público são:
 
@@ -55,7 +55,9 @@ O motor identifica:
 - Nocautes por turno.
 - Resultado, participantes e equipes.
 
-O parser possui versão `1.0` e produz um identificador SHA-256 deterministico por participantes e eventos essenciais.
+O parser possui versão `1.0`. O `match_id` SHA-256 é determinístico pelos participantes e por todos os eventos normalizados, incluindo magia e detalhes; a chave não depende apenas dos primeiros 15 eventos.
+
+A classificação usa o modo PvP/PvM explícito do log quando disponível, preservando a detecção de mobs conhecidos. Isso evita classificar duelos de classes ainda desconhecidas como PvM. Belefone foi incluído no catálogo de classes e seu ícone local é reconhecido; a detecção automática da classe ainda depende do catálogo de magias ou do perfil Ankama.
 
 ### 2.3 Classes e identificação
 
@@ -132,18 +134,21 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 - Índices por perfil, personagem, temporada e timestamp.
 - Enforcement de consentimento público.
 - Visibilidade Ankama e claim global (`20261126_ankama_visibility_and_global_claim.sql`).
+- Perfis públicos por padrão e preferência separada para exibição da tag Ankama (`20261127_public_profiles_ankama_privacy_only.sql`).
 
 ## 5. Segurança e privacidade
 
 ### Controles implementados
 
 - RLS em perfis, partidas, participantes e fila privada.
-- Perfis privados por padrão.
-- Consentimento obrigatório para tornar perfil público.
-- Visibilidade pública opcional por perfil e partida.
+- A migração de 27/11 define perfis públicos por padrão e atualiza perfis existentes para `is_publico = true` e `consentimento_compartilhamento = true`.
+- A tag Ankama só é exibida quando `ankama_tag_publica` está habilitado.
+- A leitura de perfis e personagens passa a ser pública; partidas continuam sujeitas aos campos de visibilidade e às policies do remetente.
 - Escritura restrita ao proprietário ou remetente.
 - Exclusão remove fila, eventos pessoais e vínculos.
 - Dados comunitários são preservados anonimizados.
+
+Essa migração altera materialmente a privacidade dos perfis existentes. Ela deve ser aplicada primeiro em staging e validada com sessões `anon` e `authenticated`; ainda não foi executada no Supabase remoto.
 
 ### Controles e homologação disponíveis
 
@@ -202,7 +207,7 @@ O JSONL local é protegido no export, que não inclui token ou sessão.
 
 ## 8. Qualidade automatizada
 
-A suíte atual contém 56 testes, incluindo:
+A suíte automatizada cobre, entre outros:
 
 - Contrato da telemetria.
 - Parser com fixture anonimizada.
@@ -221,19 +226,23 @@ A suíte atual contém 56 testes, incluindo:
 - Auditoria dos scripts de staging.
 - Insights de partida, histórico de perfil, rotas públicas e visibilidade pública no banco.
 - Detecção de log e ícone de personagem no agente.
+- Classificação com modo explícito, suporte inicial a Belefone e hash que considera todos os eventos.
 
 Resultado verificável:
 
 ```text
-Ran 56 tests
-OK
+Resultado mais recente: 60 testes executados localmente, todos aprovados.
 ```
 
 ## 9. Riscos técnicos restantes
 
 ### Supabase real
 
-Os modelos e migrations estão implementados no repositório, mas ainda precisam ser aplicados e auditados no ambiente remoto.
+Os modelos e migrations estão implementados no repositório, mas ainda precisam ser aplicados e auditados no ambiente remoto. Em particular, a migração de privacidade torna públicos perfis existentes; revisar os dados expostos em staging antes de produção.
+
+### Compatibilidade da deduplicação
+
+A composição do `match_id` foi ampliada para considerar todos os eventos e seus detalhes. IDs gerados pela versão anterior não são automaticamente convertidos; reprocessar logs antigos antes de reconciliar IDs pode inserir registros duplicados, pois o índice único só compara chaves idênticas.
 
 ### Identificação humana
 
@@ -317,11 +326,12 @@ flowchart LR
 
 O próximo ato recomendado é validar o ambiente Supabase já preparado:
 
-1. Executar todas as migrações em uma base de staging dedicada.
-2. Executar `scripts/audit_supabase_rls.sql` e exigir somente `PASS`.
+1. Executar todas as migrações, incluindo a política de privacidade de 27/11, em uma base de staging dedicada.
+2. Revisar a exposição dos perfis existentes e executar `scripts/audit_supabase_rls.sql`, exigindo somente `PASS`.
 3. Configurar as variáveis do `test_supabase_e2e_staging.py`.
-4. Executar o teste com `--confirm-staging`.
-5. Aplicar as migrações em produção somente após as validações.
+4. Executar o teste com `--confirm-staging` e validar usuários `anon` e `authenticated`.
+5. Planejar a reconciliação de `match_id` legado antes de reprocessar logs antigos.
+6. Aplicar as migrações em produção somente após as validações.
 
 Passos adicionais já preparados:
 
