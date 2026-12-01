@@ -8,7 +8,7 @@ O Wakfu Combat Analytics alcançou um ciclo funcional completo:
 
 **Wakfu → log local → parser → telemetria normalizada → validação → Companion Agent → Supabase → dashboard**
 
-A plataforma possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.0, RLS, modelo canonico de entidades, observabilidade local, empacotamento Windows e uma suíte automatizada. A política de privacidade está em transição para perfis públicos por padrão, com a tag Ankama protegida por preferência individual. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
+A plataforma possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.0, RLS, modelo canonico de entidades, observabilidade local, empacotamento Windows e uma suíte automatizada. Todos os perfis são públicos; somente a exibição da tag Ankama pode ser ocultada pelo usuário. A visibilidade de partidas continua sujeita às regras próprias. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
 
 A versão atual é adequada para um piloto fechado. Os principais pontos que ainda devem ser concluídos antes de um lançamento público são:
 
@@ -84,7 +84,7 @@ O Score TT foi formalizado para:
 
 O dashboard Streamlit oferece:
 
-- Perfil público e privado.
+- Perfil público com preferência independente para exibição da tag Ankama.
 - Histórico de partidas.
 - Timeline por turno.
 - Análise de equipe.
@@ -148,7 +148,7 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 - Exclusão remove fila, eventos pessoais e vínculos.
 - Dados comunitários são preservados anonimizados.
 
-Essa migração altera materialmente a privacidade dos perfis existentes. Ela deve ser aplicada primeiro em staging e validada com sessões `anon` e `authenticated`; ainda não foi executada no Supabase remoto.
+Essa migração torna públicos os perfis existentes e define esse comportamento como padrão. A única opção de ocultação de perfil é a tag Ankama; a migração deve ser aplicada primeiro em staging e validada com sessões `anon` e `authenticated`. Ela ainda não foi executada no Supabase remoto.
 
 ### Controles e homologação disponíveis
 
@@ -161,7 +161,7 @@ Essa migração altera materialmente a privacidade dos perfis existentes. Ela de
 
 - Executar todas as migrações no ambiente Supabase staging.
 - Testar usuários diferentes com `anon` e `authenticated`.
-- Confirmar que um perfil público nunca aparece sem consentimento.
+- Confirmar que a tag Ankama fica oculta quando `ankama_tag_publica` está desabilitado.
 - Validar que uma partida privada não expõe participantes.
 - Testar a exclusão da conta ponta a ponta.
 - Revisar policies após alterações nas tabelas canonicas.
@@ -278,7 +278,7 @@ Prioridade: validar qualidade, privacidade e utilidade.
 - Convidar organizadores de torneios e equipes do WDA.
 - Executar partidas reais Pvp e PvM.
 - Coletar casos de erro do parser.
-- Medir satisfação dos perfis público e privado.
+- Medir a experiência dos perfis públicos e da preferência de exibição da tag Ankama.
 - Registrar feedback sobre MVP, SVP e Score TT.
 
 Critério de conclusão: pelo menos um ciclo completo de usuário com registro, sincronização, perfil, partida, privacidade e exclusão funciona sem intervenção manual.
@@ -292,7 +292,7 @@ Depois da qualidade básica ser estabilizada:
 - Criar comparações dentro de faixas competitivas.
 - Filtrar dados por tamanho de amostra mínima.
 - Marcar amostras pequenas com baixa confiança.
-- Preparar rankings públicos sem expor perfis privados.
+- Preparar rankings públicos sem revelar tags Ankama ocultas nem dados de partidas privadas.
 - Criar views ou tabelas agregadas para consulta rápida.
 
 Critério de conclusão: benchmarks reproduzíveis e explicáveis por classe, personagem e temporada.
@@ -337,7 +337,7 @@ Passos adicionais já preparados:
 
 1. Revisar as tabelas e policies criadas.
 2. Criar dois usuários de teste.
-3. Testar perfil público, perfil privado e partida privada.
+3. Testar perfil público com tag Ankama visível/oculta e partida privada.
 5. Executar exclusão completa em uma conta teste.
 6. Inserir uma partida simulada em ambos os modelos.
 7. Confirmar deduplicação por `match_id`.
