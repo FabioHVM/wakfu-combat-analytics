@@ -50,7 +50,7 @@ def renderizar_botao_companion():
             )
         else:
             st.button("⬇️ Instalador indisponível neste servidor", use_container_width=True, disabled=True)
-            st.caption("Configure COMPANION_DOWNLOAD_URL ou publique dist/WakfuCombatSync.exe junto ao app.")
+            st.caption("O instalador não está disponível nesta versão publicada.")
 
 
 def renderizar_card_destaque(titulo, valor_str, subtitulo, nome_magia=None, icone_custom_b64=None):

@@ -53,6 +53,10 @@ def buscar_personagens_ankama(ankama_tag: str, servidor_alvo: str = "Ogrest") ->
             return False, f"Perfil '{tag_padrao}' não encontrado na Ankama.", []
         if resp.status_code == 403:
             return False, "Acesso bloqueado pela Ankama (use o campo manual abaixo).", []
+        if resp.status_code == 405:
+            return False, "A Ankama recusou temporariamente esta consulta (HTTP 405). Aguarde alguns minutos e tente novamente.", []
+        if resp.status_code == 429:
+            return False, "Muitas consultas à Ankama foram feitas. Aguarde alguns minutos antes de tentar novamente.", []
         resp.raise_for_status()
 
         html = resp.text
