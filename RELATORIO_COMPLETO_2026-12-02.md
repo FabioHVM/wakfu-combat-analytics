@@ -1,6 +1,6 @@
 # Relatório Completo — Wakfu Combat Analytics
 
-Data: 30 de novembro de 2026
+Data: 2 de dezembro de 2026
 
 ## 1. Resumo executivo
 
@@ -8,7 +8,7 @@ O Wakfu Combat Analytics alcançou um ciclo funcional completo:
 
 **Wakfu → log local → parser → telemetria normalizada → validação → Companion Agent → Supabase → dashboard**
 
-A plataforma possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.0, RLS, modelo canonico de entidades, observabilidade local, empacotamento Windows e uma suíte automatizada. Todos os perfis são públicos; somente a exibição da tag Ankama pode ser ocultada pelo usuário. A visibilidade de partidas continua sujeita às regras próprias. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
+A plataforma possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.0, RLS, modelo canonico de entidades, observabilidade local, empacotamento Windows e uma suíte automatizada. O modelo de privacidade prevê perfis públicos; somente a exibição da tag Ankama pode ser ocultada pelo usuário. A visibilidade de partidas continua sujeita às regras próprias. As alterações recentes e a migração de proteção da tag estão no repositório, mas a validação do Supabase remoto ainda está pendente. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
 
 A versão atual é adequada para um piloto fechado. Os principais pontos que ainda devem ser concluídos antes de um lançamento público são:
 
@@ -59,6 +59,8 @@ O parser possui versão `1.0`. O `match_id` SHA-256 é determinístico pelos par
 
 A classificação usa o modo PvP/PvM explícito do log quando disponível, preservando a detecção de mobs conhecidos. Isso evita classificar duelos de classes ainda desconhecidas como PvM. Belefone foi incluído no catálogo de classes e seu ícone local é reconhecido; a detecção automática da classe ainda depende do catálogo de magias ou do perfil Ankama.
 
+Foi adicionado `scripts/reconcile_legacy_match_ids.py` para recalcular os IDs com os eventos normalizados já persistidos nos modelos legado e canônico. O modo padrão é `--dry-run`; `--apply` é explícito. Duplicatas são consolidadas preservando os vínculos dos participantes, e referências canônicas ao registro legado sobrevivente são atualizadas antes da remoção de duplicatas. A execução requer `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`.
+
 ### 2.3 Classes e identificação
 
 A detecção de classe usa:
@@ -68,6 +70,9 @@ A detecção de classe usa:
 - Perfil Ankama quando disponível.
 - Diferenciação entre humanos, chefes, mobs e invocações.
 - Conservadorismo: conflitos ou falta de evidência permanecem como `Desconhecida`.
+- Inferência comunitária auxiliar para participantes ainda desconhecidos: considera partidas públicas recentes e validadas do mesmo personagem/servidor, e só escolhe uma classe quando a evidência concorda.
+
+A inferência comunitária usa uma janela de 90 dias e confiança mínima de 80. Se houver classes diferentes, dados insuficientes ou nenhuma associação segura entre personagem e servidor, o resultado continua `Desconhecida`. Ela é aplicada no salvamento em nuvem; o parser offline não consulta o Supabase.
 
 ### 2.4 Score TT 1.0
 
@@ -100,7 +105,7 @@ O dashboard Streamlit oferece:
 - Repositório Git: `https://github.com/FabioHVM/wakfu-combat-analytics`.
 - Branch principal: `main`.
 - Commit inicial registrado: `75089d0`.
-- Branch local e remota sincronizadas sem alterações pendentes no último checkpoint.
+- Branch local `main` e remota `origin/main` sincronizadas no commit `03fabac` no último checkpoint.
 - Secrets locais protegidos pelo `.gitignore`.
 - Executáveis, caches, ambientes virtuais, logs e filas locais excluídos do versionamento.
 - Link de download do Companion Agent configurável por `COMPANION_DOWNLOAD_URL` no Streamlit.
@@ -135,6 +140,8 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 - Enforcement de consentimento público.
 - Visibilidade Ankama e claim global (`20261126_ankama_visibility_and_global_claim.sql`).
 - Perfis públicos por padrão e preferência separada para exibição da tag Ankama (`20261127_public_profiles_ankama_privacy_only.sql`).
+- Concessão explícita de leitura da view pública de perfis (`20261202_restrict_public_profiles_grants.sql`).
+- Proteção por grants de coluna para impedir leitura direta de `ankama_tag`, mantendo a view pública mascarada (`20261203_profiles_ankama_column_privacy.sql`). Essa migração está no repositório e ainda precisa ser aplicada em staging.
 
 ## 5. Segurança e privacidade
 
@@ -143,6 +150,7 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 - RLS em perfis, partidas, participantes e fila privada.
 - A migração de 27/11 define perfis públicos por padrão e atualiza perfis existentes para `is_publico = true` e `consentimento_compartilhamento = true`.
 - A tag Ankama só é exibida quando `ankama_tag_publica` está habilitado.
+- A migração de 02/12 concede leitura da view `public_profiles` a `anon` e `authenticated`; a migração de 03/12 restringe a leitura direta de `ankama_tag` em `profiles` e expõe o valor apenas pela view, com `security_barrier` e `NULL` quando a preferência está desabilitada. O aplicativo foi ajustado para não selecionar a coluna protegida diretamente.
 - A leitura de perfis e personagens passa a ser pública; partidas continuam sujeitas aos campos de visibilidade e às policies do remetente.
 - Escritura restrita ao proprietário ou remetente.
 - Exclusão remove fila, eventos pessoais e vínculos.
@@ -153,18 +161,20 @@ Essa migração torna públicos os perfis existentes e define esse comportamento
 ### Controles e homologação disponíveis
 
 - Migração de exclusão segura por RPC `delete_own_user_data`.
-- Script read-only de auditoria RLS, grants, policies, views e índices.
-- Script E2E destruivo opt-in exclusivamente para staging.
+- Script read-only de auditoria RLS, grants por coluna, policies de visibilidade de partidas, view mascarada, RPC e índices.
+- Script E2E destrutivo opt-in exclusivamente para staging; verifica perfis/personagens públicos, visibilidade da tag, partidas privadas e exclusão/anonimização.
 - Testes locais de exclusão por RPC e preservação de dados comunitários.
 
 ### Controles ainda pendentes de validação
 
 - Executar todas as migrações no ambiente Supabase staging.
 - Testar usuários diferentes com `anon` e `authenticated`.
-- Confirmar que a tag Ankama fica oculta quando `ankama_tag_publica` está desabilitado.
-- Validar que uma partida privada não expõe participantes.
-- Testar a exclusão da conta ponta a ponta.
+- Executar a auditoria SQL e exigir somente `PASS`.
+- Executar o E2E com `--confirm-staging`; ele apaga a Conta A de teste.
+- Aplicar e validar a migração de grants de coluna antes de considerar a tag protegida no banco remoto.
 - Revisar policies após alterações nas tabelas canonicas.
+
+O E2E deve receber `SUPABASE_URL` como URL raiz do projeto Supabase. O valor atualmente mostrado no `secrets.toml` local aponta para o endpoint JWKS (`/auth/v1/.well-known/jwks.json`), não para a raiz; confirme/corrija a variável de ambiente usada pelo teste antes da homologação. O arquivo local permanece ignorado pelo Git.
 
 ## 6. Integridade e qualidade
 
@@ -227,12 +237,16 @@ A suíte automatizada cobre, entre outros:
 - Insights de partida, histórico de perfil, rotas públicas e visibilidade pública no banco.
 - Detecção de log e ícone de personagem no agente.
 - Classificação com modo explícito, suporte inicial a Belefone e hash que considera todos os eventos.
+- Reconciliação/mesclagem de IDs legado e canônico e preservação de vínculos dos participantes.
+- Inferência comunitária conservadora: histórico consistente, conflito de classes e descarte de evidência privada, antiga ou abaixo da confiança mínima.
 
-Resultado verificável:
+Último resultado verificável no checkpoint de 1º de dezembro:
 
 ```text
-Resultado mais recente: 60 testes executados localmente, todos aprovados.
+67 testes executados localmente, todos aprovados (OK).
 ```
+
+A suíte não foi reexecutada nesta atualização: o ambiente disponível não tem `pytest` instalado e o comando `python` não aponta para uma instalação utilizável.
 
 ## 9. Riscos técnicos restantes
 
@@ -242,11 +256,11 @@ Os modelos e migrations estão implementados no repositório, mas ainda precisam
 
 ### Compatibilidade da deduplicação
 
-A composição do `match_id` foi ampliada para considerar todos os eventos e seus detalhes. IDs gerados pela versão anterior não são automaticamente convertidos; reprocessar logs antigos antes de reconciliar IDs pode inserir registros duplicados, pois o índice único só compara chaves idênticas.
+A composição do `match_id` foi ampliada para considerar todos os eventos e seus detalhes. O script `scripts/reconcile_legacy_match_ids.py` agora recalcula IDs usando eventos salvos, identifica divergências e mescla duplicatas nos modelos legado e canônico. Antes de reprocessar logs antigos, revisar a saída do dry-run; `--apply` exige chave `service_role` e altera dados remotos.
 
 ### Identificação humana
 
-Jogadores sem feitiço conhecido ou perfil Ankama ainda podem permanecer como `Desconhecida`. O histórico comunitário de personagem pode melhorar essa inferência com preservação de ambiguidades.
+Jogadores sem feitiço conhecido ou perfil Ankama ainda podem permanecer como `Desconhecida`. A inferência comunitária reduz esses casos quando há histórico público, recente e consistente do mesmo personagem/servidor; conflitos continuam desconhecidos. A qualidade dessa inferência depende da associação correta do personagem e da confiança dos registros históricos.
 
 ### Crescimento de dados
 
@@ -326,22 +340,22 @@ flowchart LR
 
 O próximo ato recomendado é validar o ambiente Supabase já preparado:
 
-1. Executar todas as migrações, incluindo a política de privacidade de 27/11, em uma base de staging dedicada.
-2. Revisar a exposição dos perfis existentes e executar `scripts/audit_supabase_rls.sql`, exigindo somente `PASS`.
-3. Configurar as variáveis do `test_supabase_e2e_staging.py`.
-4. Executar o teste com `--confirm-staging` e validar usuários `anon` e `authenticated`.
-5. Planejar a reconciliação de `match_id` legado antes de reprocessar logs antigos.
-6. Aplicar as migrações em produção somente após as validações.
+1. Configurar `SUPABASE_URL` com a URL raiz do projeto e preparar credenciais separadas para staging; não usar o endpoint JWKS como URL do cliente.
+2. Executar as migrações pendentes, incluindo a política de privacidade de 27/11 e a migração de proteção por coluna, em uma base de staging dedicada.
+3. Revisar a exposição dos perfis existentes e executar `scripts/audit_supabase_rls.sql`, exigindo somente `PASS`.
+4. Executar `scripts/test_supabase_e2e_staging.py --confirm-staging` em staging descartável e validar usuários `anon` e `authenticated`.
+5. Executar `scripts/reconcile_legacy_match_ids.py` em dry-run, revisar o plano e só então decidir pelo `--apply`.
+6. Aplicar as migrações e executar a reconciliação em produção somente após as validações e backup apropriado.
 
 Passos adicionais já preparados:
 
 1. Revisar as tabelas e policies criadas.
 2. Criar dois usuários de teste.
 3. Testar perfil público com tag Ankama visível/oculta e partida privada.
-5. Executar exclusão completa em uma conta teste.
-6. Inserir uma partida simulada em ambos os modelos.
-7. Confirmar deduplicação por `match_id`.
-8. Só então iniciar o piloto fechado com usuários reais.
+4. Executar exclusão completa em uma conta teste.
+5. Inserir uma partida simulada em ambos os modelos.
+6. Confirmar deduplicação por `match_id`.
+7. Só então iniciar o piloto fechado com usuários reais.
 
 ## 13. Conclusão
 
@@ -350,6 +364,7 @@ A plataforma já deixou de ser apenas um MVP local. Ela possui os blocos essenci
 - Telemetria normalizada.
 - Score interpretável.
 - Duplicação controlada.
+- Reconciliação explícita de IDs legados e inferência comunitária conservadora de classes.
 - Integridade validada.
 - Privacidade e RLS.
 - Fila resiliente.
@@ -358,6 +373,6 @@ A plataforma já deixou de ser apenas um MVP local. Ela possui os blocos essenci
 - Repositório publicado no GitHub.
 - Botão preparado para distribuição do agente.
 - Build seguro e auditavel do Companion Agent.
-- Homologação E2E preparada para staging.
+- Homologação E2E preparada para staging, ainda não executada no projeto remoto.
 
 O principal direcionamento agora não é adicionar mais funcionalidades ao dashboard. É estabilizar o sistema real, validar o Supabase, medir a qualidade com partidas reais e só então expandir benchmarks, API e frontend público.
