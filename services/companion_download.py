@@ -3,6 +3,11 @@ from pathlib import Path
 
 import streamlit as st
 
+URL_DOWNLOAD_COMPANION = (
+    "https://github.com/FabioHVM/wakfu-combat-analytics/"
+    "raw/refs/heads/main/dist/WakfuCombatSync.exe"
+)
+
 
 @st.cache_data(show_spinner=False)
 def carregar_companion_agent():
@@ -18,4 +23,8 @@ def obter_url_download_companion() -> str:
         url = str(st.secrets.get("COMPANION_DOWNLOAD_URL", "")).strip()
     except Exception:
         url = ""
-    return url or os.environ.get("COMPANION_DOWNLOAD_URL", "").strip()
+    return (
+        url
+        or os.environ.get("COMPANION_DOWNLOAD_URL", "").strip()
+        or URL_DOWNLOAD_COMPANION
+    )
