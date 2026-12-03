@@ -10,14 +10,14 @@ O Wakfu Combat Analytics alcançou um ciclo funcional completo:
 
 A plataforma possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.0, RLS, modelo canonico de entidades, observabilidade local, empacotamento Windows e uma suíte automatizada. O modelo de privacidade prevê perfis públicos; somente a exibição da tag Ankama pode ser ocultada pelo usuário. A visibilidade de partidas continua sujeita às regras próprias.
 
-A entrega mais recente adicionou o cadastro pela máquina do usuário: o Companion Agent consulta o perfil público da Ankama pela rede local, vincula os personagens encontrados ao perfil Supabase e permite a criação da conta sem depender da consulta HTTP bloqueada pelo servidor do Streamlit. O site mantém o login e passou a orientar o download do Companion para novos cadastros, removendo o formulário duplicado e o bloco público de onboarding. As migrações recentes de reconciliação e de proteção da tag estão no repositório, mas sua validação no Supabase remoto continua pendente. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
+A entrega mais recente adicionou o cadastro pela máquina do usuário: o Companion Agent consulta o perfil público da Ankama pela rede local, vincula os personagens encontrados ao perfil Supabase e permite a criação da conta sem depender da consulta HTTP bloqueada pelo servidor do Streamlit. O site mantém o login e passou a orientar o download do Companion para novos cadastros, removendo o formulário duplicado e o bloco público de onboarding. O Supabase de staging já passou pela auditoria RLS, pelo teste E2E e pela reconciliação dos IDs legado/canônico; a aplicação em produção ainda depende de backup e homologação explícita. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
 
 O Companion agora também permite sincronizar personagens Ankama manualmente e tenta atualizá-los silenciosamente uma vez por dia ao abrir uma sessão conectada. Nomes, classes e níveis são enviados à entidade canônica `characters`, e a lista do perfil é atualizada; a data só é gravada após as gravações remotas confirmarem sucesso. A migration que adiciona `characters.level` e as alterações locais de grants ainda precisam ser aplicadas e homologadas em staging.
 
-A versão atual é adequada para um piloto fechado. Os principais pontos que ainda devem ser concluídos antes de um lançamento público são:
+A versão atual é adequada para um piloto fechado após a homologação de staging. Os principais pontos que ainda devem ser concluídos antes de um lançamento público são:
 
-1. Executar todas as migrações e a auditoria RLS no projeto Supabase staging.
-2. Executar o teste E2E de contas, privacidade, duplicidade e exclusão.
+1. Aplicar e validar as migrações restantes em produção, incluindo `characters.level`, com backup prévio.
+2. Executar o dry-run pós-reconciliação e o audit RLS no projeto real.
 3. Fazer uma revisão com usuários competitivos e organizadores.
 4. Publicar o primeiro instalador em GitHub Releases e construir benchmarks.
 
@@ -155,7 +155,7 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 - Visibilidade Ankama e claim global (`20261126_ankama_visibility_and_global_claim.sql`).
 - Perfis públicos por padrão e preferência separada para exibição da tag Ankama (`20261127_public_profiles_ankama_privacy_only.sql`).
 - Concessão explícita de leitura da view pública de perfis (`20261202_restrict_public_profiles_grants.sql`).
-- Proteção por grants de coluna para impedir leitura direta de `ankama_tag`, mantendo a view pública mascarada (`20261203_profiles_ankama_column_privacy.sql`). Essa migração está no repositório e ainda precisa ser aplicada em staging.
+- Proteção por grants de coluna para impedir leitura direta de `ankama_tag`, mantendo a view pública mascarada (`20261203_profiles_ankama_column_privacy.sql`). A migration foi aplicada e validada no staging.
 - Cascade do relacionamento `match_participants.match_id` durante reconciliação de IDs (`20261204_match_participants_match_id_update_cascade.sql`).
 - Concessão de `select`, `update` e `delete` em tabelas de reconciliação para `service_role` (`20261205_reconcile_service_role_table_grants.sql`). Essas migrações foram incluídas no repositório, mas não substituem a homologação real no Supabase.
 - Grants autenticados para escrita de perfil sem leitura direta de `ankama_tag`, além da recriação da view mascarada e RPC `upsert_own_profile` (`20261206_profiles_authenticated_write_grants.sql`).
@@ -174,7 +174,7 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 - Exclusão remove fila, eventos pessoais e vínculos.
 - Dados comunitários são preservados anonimizados.
 
-Essa migração torna públicos os perfis existentes e define esse comportamento como padrão. A única opção de ocultação de perfil é a tag Ankama; a migração deve ser aplicada primeiro em staging e validada com sessões `anon` e `authenticated`. Ela ainda não foi executada no Supabase remoto.
+Essa migração torna públicos os perfis existentes e define esse comportamento como padrão. A única opção de ocultação de perfil é a tag Ankama. As migrações de privacidade foram aplicadas e validadas no staging; produção ainda aguarda backup e aplicação controlada.
 
 ### Controles e homologação disponíveis
 
@@ -183,17 +183,16 @@ Essa migração torna públicos os perfis existentes e define esse comportamento
 - Script E2E destrutivo opt-in exclusivamente para staging; verifica perfis/personagens públicos, visibilidade da tag, partidas privadas e exclusão/anonimização.
 - Testes locais de exclusão por RPC e preservação de dados comunitários.
 
-### Controles ainda pendentes de validação
+### Estado da homologação e controles pendentes
 
-- Executar todas as migrações no ambiente Supabase staging.
-- Incluir `20261206_profiles_authenticated_write_grants.sql` e `20261207_characters_level.sql` na aplicação em staging; confirmar que a sessão autenticada pode atualizar seu perfil e fazer upsert apenas dos próprios personagens.
-- Testar usuários diferentes com `anon` e `authenticated`.
-- Executar a auditoria SQL e exigir somente `PASS`.
-- Executar o E2E com `--confirm-staging`; ele apaga a Conta A de teste.
-- Aplicar e validar a migração de grants de coluna antes de considerar a tag protegida no banco remoto.
-- Revisar policies após alterações nas tabelas canonicas.
+- A auditoria RLS no staging foi concluída com todos os controles em `PASS`.
+- O E2E de staging foi concluído com perfis públicos, tag mascarada, partidas privadas, deduplicação e exclusão ponta a ponta.
+- A reconciliação foi aplicada no staging: `45` grupos tiveram referências atualizadas na primeira execução; o pós-aplicação retornou `0` novos mapeamentos e nenhum registro incompleto.
+- Os dados legados e canônicos não devem mais exigir reconciliação no staging, mas o dry-run deve ser repetido antes de tocar a produção.
+- `20261207_characters_level.sql` ainda precisa ser aplicada e homologada em staging para validar o nível dos personagens; confirmar que a sessão autenticada faz upsert apenas dos próprios personagens.
+- Produção ainda aguarda backup, aplicação das migrações validadas e nova auditoria RLS.
 
-O E2E deve receber `SUPABASE_URL` como URL raiz do projeto Supabase. O valor atualmente mostrado no `secrets.toml` local aponta para o endpoint JWKS (`/auth/v1/.well-known/jwks.json`), não para a raiz; confirme/corrija a variável de ambiente usada pelo teste antes da homologação. O arquivo local permanece ignorado pelo Git.
+O E2E recebeu `SUPABASE_URL` como URL raiz do projeto Supabase e concluiu a homologação em staging. Antes de qualquer execução adicional, confirme que o valor não seja o endpoint JWKS (`/auth/v1/.well-known/jwks.json`) nem pertença ao ambiente de produção. O arquivo local permanece ignorado pelo Git.
 
 ## 6. Integridade e qualidade
 
@@ -266,7 +265,7 @@ A suíte automatizada cobre, entre outros:
 76 testes executados localmente após a implementação, todos aprovados (OK).
 ```
 
-Os testes existentes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico e rotas públicas. A sincronização nova foi validada com respostas HTTP simuladas; a migration `characters.level` e os grants ainda precisam de validação em staging.
+Os testes existentes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico e rotas públicas. A sincronização nova foi validada com respostas HTTP simuladas. O staging já validou auditoria RLS, E2E e reconciliação; a migration `characters.level` ainda precisa ser aplicada e validada com o banco remoto.
 
 ## 9. Riscos técnicos restantes
 
@@ -358,14 +357,14 @@ flowchart LR
 
 ## 12. Recomendação prática imediata
 
-O próximo ato recomendado é validar o ambiente Supabase já preparado:
+O ambiente de staging já foi homologado. A próxima etapa é preparar a produção com controle explícito:
 
-1. Configurar `SUPABASE_URL` com a URL raiz do projeto e preparar credenciais separadas para staging; não usar o endpoint JWKS como URL do cliente.
-2. Executar as migrações pendentes, incluindo a política de privacidade de 27/11 e a migração de proteção por coluna, em uma base de staging dedicada.
-3. Revisar a exposição dos perfis existentes e executar `scripts/audit_supabase_rls.sql`, exigindo somente `PASS`.
-4. Executar `scripts/test_supabase_e2e_staging.py --confirm-staging` em staging descartável e validar usuários `anon` e `authenticated`.
-5. Executar `scripts/reconcile_legacy_match_ids.py` em dry-run, revisar o plano e só então decidir pelo `--apply`.
-6. Aplicar as migrações e executar a reconciliação em produção somente após as validações e backup apropriado.
+1. Fazer o backup completo do projeto Supabase de produção.
+2. Aplicar em ordem todas as migrações pendentes, incluindo `20261207_characters_level.sql`, antes de usar a sincronização Ankama ampliada.
+3. Executar `scripts/audit_supabase_rls.sql` em produção e exigir somente `PASS`.
+4. Executar `scripts/reconcile_legacy_match_ids.py --dry-run` em produção e revisar o plano antes de qualquer alteração.
+5. Aplicar `--apply --confirm-staging` somente após a aprovação formal do plano e manter o backup disponível para reversão.
+6. Executar novamente o E2E com contas e dados descartáveis em um staging atualizado; não executar o teste destrutivo em produção.
 
 Passos adicionais já preparados:
 
@@ -397,6 +396,7 @@ A plataforma já deixou de ser apenas um MVP local. Ela possui os blocos essenci
 - Build seguro e auditável do Companion Agent, com executável atualizado no repositório.
 - Página pública sem o onboarding duplicado de sincronização.
 - Reconciliação de IDs legado/canônico com proteção por grants e cascade.
-- Homologação E2E preparada para staging, ainda não executada no projeto remoto.
+- Homologação E2E concluída no staging, com auditoria RLS total em `PASS`.
+- Reconciliação aplicada no staging e estabilizada no pós-aplicação, sem registros incompletos ou novos mapeamentos pendentes.
 
 O principal direcionamento agora não é adicionar mais funcionalidades ao dashboard. É estabilizar o sistema real, validar o Supabase, medir a qualidade com partidas reais e só então expandir benchmarks, API e frontend público.
