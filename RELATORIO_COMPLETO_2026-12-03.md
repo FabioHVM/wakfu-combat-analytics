@@ -1,6 +1,6 @@
 # Relatório Completo — Wakfu Combat Analytics
 
-Data: 2 de dezembro de 2026
+Data: 3 de dezembro de 2026
 
 ## 1. Resumo executivo
 
@@ -8,7 +8,9 @@ O Wakfu Combat Analytics alcançou um ciclo funcional completo:
 
 **Wakfu → log local → parser → telemetria normalizada → validação → Companion Agent → Supabase → dashboard**
 
-A plataforma possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.0, RLS, modelo canonico de entidades, observabilidade local, empacotamento Windows e uma suíte automatizada. O modelo de privacidade prevê perfis públicos; somente a exibição da tag Ankama pode ser ocultada pelo usuário. A visibilidade de partidas continua sujeita às regras próprias. As alterações recentes e a migração de proteção da tag estão no repositório, mas a validação do Supabase remoto ainda está pendente. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
+A plataforma possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.0, RLS, modelo canonico de entidades, observabilidade local, empacotamento Windows e uma suíte automatizada. O modelo de privacidade prevê perfis públicos; somente a exibição da tag Ankama pode ser ocultada pelo usuário. A visibilidade de partidas continua sujeita às regras próprias.
+
+A entrega mais recente adicionou o cadastro pela máquina do usuário: o Companion Agent consulta o perfil público da Ankama pela rede local, vincula os personagens encontrados ao perfil Supabase e permite a criação da conta sem depender da consulta HTTP bloqueada pelo servidor do Streamlit. O site mantém o login e passou a orientar o download do Companion para novos cadastros, removendo o formulário duplicado e o bloco público de onboarding. As migrações recentes de reconciliação e de proteção da tag estão no repositório, mas sua validação no Supabase remoto continua pendente. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
 
 A versão atual é adequada para um piloto fechado. Os principais pontos que ainda devem ser concluídos antes de um lançamento público são:
 
@@ -34,8 +36,13 @@ O agente desktop oferece:
 - Contador de partidas processadas e enviadas.
 - Exportação sanitizada de diagnóstico em ZIP.
 - Botão configurável no dashboard para baixar o Companion Agent.
+- Cadastro de conta com e-mail, senha, nickname, servidor e tag Ankama.
+- Busca opcional de personagens no perfil público da Ankama feita pela rede local do usuário.
+- Persistência dos personagens encontrados no perfil Supabase durante o cadastro.
+- Cadastro resiliente: a conta pode ser criada mesmo quando a Ankama bloqueia temporariamente a consulta.
 - Empacotamento one-file em `WakfuCombatSync.exe`.
 - Verificação pré-build que bloqueia secrets, sessões, logs e filas locais.
+- Binário atualizado versionado em `dist/WakfuCombatSync.exe`.
 - Hash SHA-256 registrável no GitHub Release.
 
 O export não inclui o token de sessão.
@@ -99,13 +106,15 @@ O dashboard Streamlit oferece:
 - Filtros por PvP e PvM.
 - Rotas públicas e visualização pública dedicada (`ui/public_view.py`, `analytics/public_routes.py`).
 - Insights de partida (`analytics/match_insights.py`) e histórico de perfil (`services/profile_history.py`).
+- Login único no popover da barra superior, com criação de conta orientada ao Companion Agent.
+- Remoção do bloco público duplicado de onboarding/download; o instalador continua disponível no fluxo de login e em estados próprios do perfil.
 
 ## 3. Distribuição e código-fonte
 
 - Repositório Git: `https://github.com/FabioHVM/wakfu-combat-analytics`.
 - Branch principal: `main`.
 - Commit inicial registrado: `75089d0`.
-- Branch local `main` e remota `origin/main` sincronizadas no commit `03fabac` no último checkpoint.
+- Branch local `main` e remota `origin/main` sincronizadas no commit `46aaa1e` após a atualização geral do repositório.
 - Secrets locais protegidos pelo `.gitignore`.
 - Executáveis, caches, ambientes virtuais, logs e filas locais excluídos do versionamento.
 - Link de download do Companion Agent configurável por `COMPANION_DOWNLOAD_URL` no Streamlit.
@@ -142,6 +151,8 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 - Perfis públicos por padrão e preferência separada para exibição da tag Ankama (`20261127_public_profiles_ankama_privacy_only.sql`).
 - Concessão explícita de leitura da view pública de perfis (`20261202_restrict_public_profiles_grants.sql`).
 - Proteção por grants de coluna para impedir leitura direta de `ankama_tag`, mantendo a view pública mascarada (`20261203_profiles_ankama_column_privacy.sql`). Essa migração está no repositório e ainda precisa ser aplicada em staging.
+- Cascade do relacionamento `match_participants.match_id` durante reconciliação de IDs (`20261204_match_participants_match_id_update_cascade.sql`).
+- Concessão de `select`, `update` e `delete` em tabelas de reconciliação para `service_role` (`20261205_reconcile_service_role_table_grants.sql`). Essas migrações foram incluídas no repositório, mas não substituem a homologação real no Supabase.
 
 ## 5. Segurança e privacidade
 
@@ -240,13 +251,13 @@ A suíte automatizada cobre, entre outros:
 - Reconciliação/mesclagem de IDs legado e canônico e preservação de vínculos dos participantes.
 - Inferência comunitária conservadora: histórico consistente, conflito de classes e descarte de evidência privada, antiga ou abaixo da confiança mínima.
 
-Último resultado verificável no checkpoint de 1º de dezembro:
+Últimos resultados verificáveis nesta atualização:
 
 ```text
-67 testes executados localmente, todos aprovados (OK).
+72 testes executados localmente, todos aprovados (OK).
 ```
 
-A suíte não foi reexecutada nesta atualização: o ambiente disponível não tem `pytest` instalado e o comando `python` não aponta para uma instalação utilizável.
+Os testes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico e rotas públicas. A consulta Ankama no Companion foi validada separadamente com a conta pública de exemplo e os testes instrumentados do cadastro.
 
 ## 9. Riscos técnicos restantes
 
@@ -276,7 +287,7 @@ Consultas comunitárias amplas exigirão índices adicionais, paginação por ch
 
 ### Distribuição do Companion Agent
 
-O instalador ainda não deve ser considerado distribuído automaticamente até existir um GitHub Release público. O dashboard possui estado desabilitado até `COMPANION_DOWNLOAD_URL` ser configurado nos Secrets do Streamlit. O binário deve ter SHA-256 publicado junto ao release.
+O binário foi atualizado e versionado em `dist/WakfuCombatSync.exe`, mas o fluxo de distribuição via GitHub Releases ainda precisa ser formalizado para fornecer integridade e atualização previsível. O dashboard já reconhece `COMPANION_DOWNLOAD_URL` nos Secrets do Streamlit e mantém um fallback para o binário versionado ou um estado desabilitado caso o artefato não esteja disponível. O SHA-256 do artefato publicado deve continuar sendo registrado em conjunto com cada Release.
 
 ### Migração de frontend
 
@@ -371,8 +382,12 @@ A plataforma já deixou de ser apenas um MVP local. Ela possui os blocos essenci
 - Observabilidade.
 - Pipeline automatizado.
 - Repositório publicado no GitHub.
-- Botão preparado para distribuição do agente.
-- Build seguro e auditavel do Companion Agent.
+- Download do Companion disponível no login e no contexto adequado do perfil.
+- Cadastro através do Companion, com busca Ankama pela rede local do usuário.
+- Personagens vinculados ao perfil durante o cadastro e persistidos no Supabase.
+- Build seguro e auditável do Companion Agent, com executável atualizado no repositório.
+- Página pública sem o onboarding duplicado de sincronização.
+- Reconciliação de IDs legado/canônico com proteção por grants e cascade.
 - Homologação E2E preparada para staging, ainda não executada no projeto remoto.
 
 O principal direcionamento agora não é adicionar mais funcionalidades ao dashboard. É estabilizar o sistema real, validar o Supabase, medir a qualidade com partidas reais e só então expandir benchmarks, API e frontend público.
