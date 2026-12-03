@@ -295,7 +295,7 @@ Consultas comunitárias amplas exigirão índices adicionais, paginação por ch
 
 ### Distribuição do Companion Agent
 
-O binário foi atualizado e versionado em `dist/WakfuCombatSync.exe`, mas o fluxo de distribuição via GitHub Releases ainda precisa ser formalizado para fornecer integridade e atualização previsível. O dashboard já reconhece `COMPANION_DOWNLOAD_URL` nos Secrets do Streamlit e mantém um fallback para o binário versionado ou um estado desabilitado caso o artefato não esteja disponível. O SHA-256 do artefato publicado deve continuar sendo registrado em conjunto com cada Release.
+O Companion está publicado em GitHub Releases como `v1.0.0`. O dashboard usa `COMPANION_DOWNLOAD_URL` quando configurado e agora aponta por padrão para o asset da Release, inclusive em implantações sem esse Secret. O SHA-256 do artefato publicado deve continuar sendo registrado em conjunto com cada Release; a atualização automática do agente ainda não está implementada.
 
 ### Migração de frontend
 

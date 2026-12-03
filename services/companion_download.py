@@ -4,8 +4,8 @@ from pathlib import Path
 import streamlit as st
 
 URL_DOWNLOAD_COMPANION = (
-    "https://github.com/FabioHVM/wakfu-combat-analytics/"
-    "raw/refs/heads/main/dist/WakfuCombatSync.exe"
+    "https://github.com/FabioHVM/wakfu-combat-analytics/releases/"
+    "download/v1.0.0/WakfuCombatSync.exe"
 )
 
 
