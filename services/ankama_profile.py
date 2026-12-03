@@ -1,5 +1,6 @@
 import re
 from typing import Dict, List, Tuple
+from urllib.parse import quote
 import requests
 
 CLASSES_ANKAMA_HTML = {
@@ -28,7 +29,8 @@ def formatar_ankama_tag(tag: str) -> Tuple[str, str]:
     nome, numero = nome.strip(), numero.strip()
     if not nome or not numero.isdigit():
         return limpa, ""
-    return f"{nome}#{numero}", f"{nome}-{numero}"
+    slug_nome = re.sub(r"\s+", "-", nome)
+    return f"{nome}#{numero}", f"{slug_nome}-{numero}"
 
 
 def buscar_personagens_ankama(ankama_tag: str, servidor_alvo: str = "Ogrest") -> Tuple[bool, str, List[Dict[str, str]]]:
@@ -36,7 +38,7 @@ def buscar_personagens_ankama(ankama_tag: str, servidor_alvo: str = "Ogrest") ->
     if not slug:
         return False, "Informe o nome da conta e a # numérico (ex: Daarc #7516).", []
 
-    url = f"https://account.ankama.com/en/ankama-profile/{slug}/Wakfu"
+    url = f"https://account.ankama.com/en/ankama-profile/{quote(slug, safe='-')}/Wakfu"
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "

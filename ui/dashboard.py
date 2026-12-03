@@ -1,4 +1,5 @@
 import os
+from urllib.parse import quote
 import pandas as pd
 import streamlit as st
 from analytics.public_routes import resolve_public_route
@@ -186,6 +187,12 @@ def renderizar_bloco_conta_sidebar():
                 tag_in = f"{acc_nome.strip()}#{acc_num}" if (acc_nome.strip() or acc_num) else ""
                 srv_in = SERVIDORES_DISPONIVEIS[0]
                 st.caption(f"Servidor: {srv_in}")
+
+                if acc_nome.strip() and acc_num:
+                    slug_nome = acc_nome.strip().replace(" ", "-")
+                    slug_seguro = quote(slug_nome, safe="-")
+                    url_perfil_ankama = f"https://account.ankama.com/en/ankama-profile/{slug_seguro}-{acc_num}/Wakfu"
+                    st.link_button("🔗 Conferir perfil Ankama", url_perfil_ankama, use_container_width=True)
 
                 if st.button("🔍 Buscar Personagens", use_container_width=True):
                     ok_b, msg_b, lista_p = buscar_personagens_ankama(tag_in, srv_in)
