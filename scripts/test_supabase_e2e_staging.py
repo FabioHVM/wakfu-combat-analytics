@@ -8,6 +8,11 @@ import sys
 from pathlib import Path
 from typing import Dict, Tuple
 
+try:
+    import tomllib
+except ImportError:
+    tomllib = None
+
 from supabase import Client, create_client
 
 
@@ -28,6 +33,26 @@ def env_required(name: str) -> str:
     value = os.environ.get(name, "").strip()
     require(bool(value), f"Variavel obrigatoria ausente: {name}")
     return value
+
+
+def load_local_supabase_secrets() -> None:
+    secrets_path = ROOT / ".streamlit" / "secrets.toml"
+    if not tomllib or not secrets_path.exists():
+        return
+    try:
+        data = tomllib.loads(secrets_path.read_text(encoding="utf-8"))
+    except Exception:
+        return
+
+    url = str(data.get("SUPABASE_URL", "")).strip()
+    key = str(data.get("SUPABASE_KEY", "") or data.get("SUPABASE_ANON_KEY", "")).strip()
+    if url and not os.environ.get("SUPABASE_URL"):
+        os.environ["SUPABASE_URL"] = url
+    if key:
+        if not os.environ.get("SUPABASE_ANON_KEY"):
+            os.environ["SUPABASE_ANON_KEY"] = key
+        if not os.environ.get("SUPABASE_KEY"):
+            os.environ["SUPABASE_KEY"] = key
 
 
 def query_rows(client: Client, table: str, columns: str, **filters) -> list:
@@ -139,6 +164,7 @@ def run() -> None:
     args = parser.parse_args()
     require(args.confirm_staging, "Use --confirm-staging somente em um projeto de staging descartavel.")
 
+    load_local_supabase_secrets()
     url = env_required("SUPABASE_URL").rstrip("/")
     anon_key = os.environ.get("SUPABASE_ANON_KEY", "").strip() or env_required("SUPABASE_KEY")
     service_key = env_required("SUPABASE_SERVICE_ROLE_KEY")

@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 """Reconcile legacy and canonical match IDs using saved normalized events.
 
-Dry-run is the default. Pass --apply explicitly to modify Supabase records.
+Dry-run is the default. Applying changes requires the update-cascade migration
+and explicit confirmation that the Supabase project is staging.
 """
 
 import argparse
@@ -284,7 +285,15 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="Report planned changes (default).")
     mode.add_argument("--apply", action="store_true", help="Apply ID updates and duplicate merges.")
+    parser.add_argument(
+        "--confirm-staging",
+        action="store_true",
+        help="Confirms that --apply targets a dedicated staging project.",
+    )
     args = parser.parse_args()
+
+    if args.apply and not args.confirm_staging:
+        parser.error("--apply requires --confirm-staging.")
 
     url = os.environ.get("SUPABASE_URL", "").strip()
     service_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()

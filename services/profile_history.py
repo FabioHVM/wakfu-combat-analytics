@@ -1,6 +1,166 @@
+from collections import defaultdict
 from typing import Iterable, List, Mapping
 
 from services.class_detector import classificar_tipo_combate
+
+
+def _contexto_partida_perfil(partida: Mapping) -> dict:
+    combate = partida.get("match") or partida.get("combates") or {}
+    nome = str(
+        partida.get("character_name")
+        or partida.get("nome_personagem")
+        or partida.get("player_name")
+        or ""
+    ).strip()
+    participantes = combate.get("participants") or combate.get("combate_participantes") or []
+    participante_proprio = next(
+        (
+            participante for participante in participantes
+            if isinstance(participante, Mapping)
+            and str(participante.get("character_name") or participante.get("nome_personagem") or "").strip().casefold()
+            == nome.casefold()
+        ),
+        {},
+    )
+    classes = combate.get("classes_json") or {}
+    classe = (
+        partida.get("class_name")
+        or partida.get("classe")
+        or participante_proprio.get("class_name")
+        or participante_proprio.get("classe")
+        or next(
+            (valor for chave, valor in classes.items() if str(chave).strip().casefold() == nome.casefold()),
+            None,
+        )
+        or "Desconhecida"
+    )
+    team = partida.get("team") or participante_proprio.get("team") or participante_proprio.get("time")
+    winner = combate.get("winner_team") or combate.get("time_vencedor")
+    turnos = int(combate.get("turn_count") or combate.get("turnos") or 0)
+    if not turnos:
+        eventos = combate.get("telemetry_json") or combate.get("eventos_json") or []
+        turnos = max(
+            (int(evento.get("Turno", evento.get("turn", 0)) or 0) for evento in eventos if isinstance(evento, Mapping)),
+            default=0,
+        )
+    id_partida = (
+        combate.get("match_id")
+        or partida.get("match_id")
+        or combate.get("id")
+        or partida.get("id")
+    )
+    return {
+        "combate": combate,
+        "nome": nome,
+        "participantes": participantes,
+        "participante_proprio": participante_proprio,
+        "classe": str(classe).strip() or "Desconhecida",
+        "team": team,
+        "winner": winner,
+        "turnos": max(1, turnos),
+        "id_partida": str(id_partida) if id_partida is not None else None,
+    }
+
+
+def _venceu_partida(contexto: Mapping) -> bool:
+    return bool(contexto.get("team") and contexto.get("winner") and contexto["team"] == contexto["winner"])
+
+
+def calcular_maestria_classes(partidas: Iterable[Mapping]) -> List[dict]:
+    """Aggregate a profile's games by class, preserving stable output ordering."""
+    acumulado = defaultdict(lambda: {
+        "classe": "", "partidas": 0, "vitorias": 0, "derrotas": 0,
+        "score_total": 0.0, "dano_total": 0, "cura_total": 0, "turnos_total": 0,
+    })
+    for partida in partidas:
+        if not isinstance(partida, Mapping):
+            continue
+        contexto = _contexto_partida_perfil(partida)
+        if not contexto["nome"]:
+            continue
+        combatente = contexto["participante_proprio"]
+        score = float(partida.get("score_mvp") or partida.get("score_tt") or 0.0)
+        dano = int(partida.get("damage") or partida.get("dano") or combatente.get("damage") or combatente.get("dano") or 0)
+        cura = int(partida.get("healing") or partida.get("cura") or combatente.get("healing") or combatente.get("cura") or 0)
+        classe = contexto["classe"]
+        stats = acumulado[classe.casefold()]
+        stats["classe"] = classe
+        stats["partidas"] += 1
+        stats["vitorias"] += int(_venceu_partida(contexto))
+        stats["derrotas"] += int(
+            bool(contexto.get("team") and contexto.get("winner") and not _venceu_partida(contexto))
+        )
+        stats["score_total"] += score
+        stats["dano_total"] += dano
+        stats["cura_total"] += cura
+        stats["turnos_total"] += contexto["turnos"]
+
+    resultado = []
+    for stats in acumulado.values():
+        jogos = stats["partidas"]
+        resultado.append({
+            "classe": stats["classe"],
+            "partidas": jogos,
+            "vitorias": stats["vitorias"],
+            "derrotas": stats["derrotas"],
+            "win_rate": round(
+                100 * stats["vitorias"] / (stats["vitorias"] + stats["derrotas"]), 1
+            ) if stats["vitorias"] + stats["derrotas"] else 0,
+            "score_tt_medio": round(stats["score_total"] / jogos, 2),
+            "dano_por_turno_medio": round(stats["dano_total"] / stats["turnos_total"], 2),
+            "cura_por_turno_media": round(stats["cura_total"] / stats["turnos_total"], 2),
+        })
+    return sorted(resultado, key=lambda item: (-item["partidas"], item["classe"].casefold()))
+
+
+def calcular_aliados_frequentes(partidas: Iterable[Mapping], limite: int = 5) -> List[dict]:
+    """Return teammates most often seen alongside the profile, in stable order."""
+    acumulado = defaultdict(lambda: {"nome": "", "partidas_juntos": 0, "vitorias": 0, "derrotas": 0})
+    partidas_processadas = set()
+    for partida in partidas:
+        if not isinstance(partida, Mapping):
+            continue
+        contexto = _contexto_partida_perfil(partida)
+        nome_proprio = contexto["nome"]
+        time_proprio = contexto["team"]
+        if not nome_proprio or not time_proprio:
+            continue
+        id_partida = contexto["id_partida"]
+        chave_partida = (id_partida, nome_proprio.casefold()) if id_partida else None
+        if chave_partida and chave_partida in partidas_processadas:
+            continue
+        if chave_partida:
+            partidas_processadas.add(chave_partida)
+        venceu = _venceu_partida(contexto)
+        aliados_vistos = set()
+        for participante in contexto["participantes"]:
+            if not isinstance(participante, Mapping):
+                continue
+            nome_aliado = str(participante.get("character_name") or participante.get("nome_personagem") or "").strip()
+            time_aliado = participante.get("team") or participante.get("time")
+            if not nome_aliado or nome_aliado.casefold() == nome_proprio.casefold() or time_aliado != time_proprio:
+                continue
+            chave_aliado = nome_aliado.casefold()
+            if chave_aliado in aliados_vistos:
+                continue
+            aliados_vistos.add(chave_aliado)
+            stats = acumulado[chave_aliado]
+            stats["nome"] = nome_aliado
+            stats["partidas_juntos"] += 1
+            stats["vitorias"] += int(venceu)
+            stats["derrotas"] += int(bool(contexto.get("winner") and not venceu))
+
+    resultado = []
+    for stats in acumulado.values():
+        jogos = stats["partidas_juntos"]
+        resultado.append({
+            **stats,
+            "win_rate": round(
+                100 * stats["vitorias"] / (stats["vitorias"] + stats["derrotas"]), 1
+            ) if stats["vitorias"] + stats["derrotas"] else 0,
+        })
+    resultado.sort(key=lambda item: (-item["partidas_juntos"], item["nome"].casefold()))
+    return resultado[:max(0, int(limite))]
 
 
 def _chaves_dedup_partida(registro: Mapping, combate: Mapping) -> List[tuple]:

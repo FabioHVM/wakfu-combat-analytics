@@ -1,8 +1,7 @@
-from collections import defaultdict
 from html import escape
+from urllib.parse import quote
 
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -18,6 +17,7 @@ from services.database import (
 from services.companion_download import carregar_companion_agent, obter_url_download_companion
 from services.icon_cache import carregar_icone_local
 from services.mvp import calcular_pontuacao_mvp, identificar_mvp_e_svp
+from services.profile_history import calcular_aliados_frequentes, calcular_maestria_classes
 from services.score_tt import DEFAULT_SCORE_TT_WEIGHTS, SCORE_TT_VERSION
 from ui.team_analysis import renderizar_analise_equipes
 from ui.timeline_view import renderizar_linha_do_tempo
@@ -65,31 +65,6 @@ def _renderizar_botao_copiar_link(rotulo: str):
         """,
         height=42,
     )
-
-
-def _renderizar_onboarding():
-    with st.container(border=True):
-        st.markdown("#### Sincronize suas lutas")
-        st.caption("Registre partidas no perfil e compartilhe relatórios quando habilitar a visibilidade pública.")
-        url = obter_url_download_companion()
-        if url:
-            st.link_button("⬇️ Baixar Companion Agent", url, use_container_width=True)
-        else:
-            agente = carregar_companion_agent()
-            if agente:
-                st.download_button(
-                    "⬇️ Baixar Companion Agent para Windows",
-                    data=agente,
-                    file_name="WakfuCombatSync.exe",
-                    mime="application/vnd.microsoft.portable-executable",
-                    use_container_width=True,
-                )
-            else:
-                st.button("⬇️ Instalador indisponível neste servidor", disabled=True, use_container_width=True)
-        passo_1, passo_2, passo_3 = st.columns(3)
-        passo_1.markdown("**1. Instale**\n\nBaixe e execute o Companion Agent.")
-        passo_2.markdown("**2. Entre**\n\nConecte sua conta Wakfu Combat Analytics.")
-        passo_3.markdown("**3. Jogue**\n\nAs lutas detectadas são sincronizadas automaticamente.")
 
 
 def _html_publico(conteudo: str):
@@ -313,7 +288,134 @@ def renderizar_home_publica():
     else:
         _renderizar_lista_partidas_paginada(feed, key_prefix="home_feed")
 
-    _renderizar_onboarding()
+def _renderizar_empty_state_perfil():
+    with st.container(border=True):
+        st.markdown("#### Suas partidas ainda não chegaram ao perfil")
+        st.caption("Sincronize suas lutas para montar seu histórico competitivo público.")
+        url = obter_url_download_companion()
+        if url:
+            st.link_button("Baixar WakfuCombatSync.exe", url, type="primary", use_container_width=True)
+        else:
+            agente = carregar_companion_agent()
+            if agente:
+                st.download_button(
+                    "Baixar WakfuCombatSync.exe", data=agente,
+                    file_name="WakfuCombatSync.exe",
+                    mime="application/vnd.microsoft.portable-executable",
+                    type="primary", use_container_width=True,
+                )
+            else:
+                st.button("Download indisponível neste servidor", disabled=True, use_container_width=True)
+        primeiro, segundo, terceiro = st.columns(3)
+        primeiro.markdown("**1. Baixe e execute**\n\nInstale o WakfuCombatSync no Windows.")
+        segundo.markdown("**2. Conecte sua conta**\n\nEntre com a conta do Wakfu Combat Analytics.")
+        terceiro.markdown("**3. Jogue uma luta**\n\nAs partidas detectadas aparecem aqui automaticamente.")
+
+
+def _link_perfil_participante(nome: str, servidor: str) -> str:
+    return f"?player={quote(nome, safe='')}&amp;server={quote(servidor, safe='')}"
+
+
+def _renderizar_card_partida_perfil(item: dict, indice: int, servidor: str, key_prefix: str):
+    partida = item.get("match") or {}
+    participantes = partida.get("participants") or []
+    nome_proprio = str(item.get("character_name") or "")
+    time_proprio = item.get("team")
+    vencedor = partida.get("winner_team")
+    venceu = bool(time_proprio and vencedor and time_proprio == vencedor)
+    cor_status = "#168a68" if venceu else "#cf5148" if time_proprio and vencedor else "#9b8a5e"
+    resultado = "VITÓRIA" if venceu else "DERROTA" if time_proprio and vencedor else "INDEFINIDO"
+    score = float(item.get("score_mvp") or 0)
+    modo = str(partida.get("match_type") or "Partida")
+    turnos = partida.get("turn_count") or "?"
+    timestamp = str(partida.get("match_timestamp") or "")[:16].replace("T", " ")
+    selo = "MVP" if item.get("is_mvp") else "SVP" if item.get("is_svp") else ""
+    status_label = "🟢 VITÓRIA" if venceu else "🔴 DERROTA" if time_proprio and vencedor else "⚪ SEM RESULTADO"
+    classe_propria = str(item.get("class_name") or "Desconhecida")
+    selo_label = f" · {selo}" if selo else ""
+    with st.expander(
+        f"{status_label}  ·  {modo}  ·  {turnos} turnos  ·  {classe_propria}  ·  {score:.1f} TT{selo_label}  ·  {timestamp or 'Recente'}",
+        expanded=False,
+    ):
+        eventos = _normalizar_eventos(partida.get("telemetry_json") or [], participantes)
+        nomes = [str(p.get("character_name") or "") for p in participantes if p.get("character_name")]
+        times = {str(p.get("character_name")): str(p.get("team") or "") for p in participantes if p.get("character_name")}
+        diagnosticos = generate_match_insights(
+            eventos, nomes, times, partida.get("knockouts_json") or {}
+        )
+        badges = diagnosticos.get(nome_proprio, [])
+        if badges:
+            badges_html = []
+            for badge in badges:
+                cor_badge = "#168a68" if badge["type"] == "strength" else "#cf8b36" if badge["type"] == "attention" else "#87929b"
+                badges_html.append(
+                    f'<span style="display:inline-block;margin:0 5px 5px 0;padding:3px 7px;border:1px solid {cor_badge};border-radius:3px;font-size:10px;color:#e3eaf0;">{escape(badge["title"])}</span>'
+                )
+            _html_publico("".join(badges_html))
+
+        blocos_times = []
+        for nome_time, cor_time in (("Azul", "#3478c8"), ("Vermelho", "#c74c45")):
+            links = []
+            for participante in participantes:
+                if participante.get("team") != nome_time:
+                    continue
+                nome_participante = str(participante.get("character_name") or "Jogador")
+                classe = str(participante.get("class_name") or "Desconhecida")
+                icone = carregar_icone_local(classe)
+                mini_icone = f'<img src="{icone}" width="15" height="15" style="vertical-align:middle;border-radius:50%;margin-right:4px;">' if icone else ""
+                links.append(
+                    f'<a href="{_link_perfil_participante(nome_participante, servidor)}" style="display:inline-block;color:#e3eaf0;text-decoration:none;margin:0 12px 5px 0;font-size:12px;">'
+                    f'{mini_icone}{escape(nome_participante)} <span style="color:#9ba8b5;">{escape(classe)}</span></a>'
+                )
+            blocos_times.append(
+                f'<div style="margin:0 0 6px;"><b style="display:inline-block;width:58px;color:{cor_time};font-size:10px;">{nome_time}</b>'
+                f'{"".join(links) or "<span style=\"color:#9ba8b5;font-size:11px;\">—</span>"}</div>'
+            )
+        _html_publico(f'<div style="padding:8px 0 5px;border-bottom:1px solid #263343;margin-bottom:8px;">{"".join(blocos_times)}</div>')
+
+        metricas = {}
+        for participante in participantes:
+            nome_participante = str(participante.get("character_name") or "")
+            if nome_participante:
+                metricas[nome_participante] = {
+                    "Dano Causado": int(participante.get("damage") or 0),
+                    "Dano Tanqueado": 0,
+                    "Cura": int(participante.get("healing") or 0),
+                    "Armadura": int(participante.get("armor") or 0),
+                    "Controle PA/PM": 0,
+                }
+        for evento in eventos:
+            tipo = str(evento.get("Tipo") or "").casefold()
+            alvo = str(evento.get("Alvo") or "")
+            ator = str(evento.get("Atacante") or "")
+            valor = max(0, int(evento.get("Valor") or 0))
+            if tipo == "dano" and alvo in metricas:
+                metricas[alvo]["Dano Tanqueado"] += valor
+            elif tipo in {"armadura_quebrada", "armadura quebrada"} and alvo in metricas:
+                metricas[alvo]["Dano Tanqueado"] += valor
+            elif tipo in {"pa_pm_perdido", "res_removida"} and ator in metricas:
+                metricas[ator]["Controle PA/PM"] += valor
+
+        linhas = []
+        for metrica in ("Dano Causado", "Dano Tanqueado", "Cura", "Armadura", "Controle PA/PM"):
+            maior = max((valores[metrica] for valores in metricas.values()), default=0) or 1
+            linhas.append(f'<div style="font-size:11px;font-weight:800;color:#cbd5df;margin:10px 0 3px;">{metrica}</div>')
+            for participante in participantes:
+                nome_participante = str(participante.get("character_name") or "")
+                if nome_participante not in metricas:
+                    continue
+                valor = metricas[nome_participante][metrica]
+                largura = round(100 * valor / maior)
+                cor_barra = "#3478c8" if participante.get("team") == "Azul" else "#c74c45"
+                link_nome = f'<a href="{_link_perfil_participante(nome_participante, servidor)}" style="color:#e3eaf0;text-decoration:none;">{escape(nome_participante)}</a>'
+                linhas.append(
+                    f'<div style="display:grid;grid-template-columns:minmax(90px,130px) 1fr 54px;gap:8px;align-items:center;margin:3px 0;font-size:10px;">'
+                    f'<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e3eaf0;">{link_nome}</span>'
+                    f'<span style="height:7px;background:#263343;border-radius:5px;overflow:hidden;"><span style="display:block;width:{largura}%;height:100%;background:{cor_barra};"></span></span>'
+                    f'<span style="text-align:right;color:#cbd5df;">{valor:,}</span></div>'
+                )
+        st.markdown("**Comparativo da partida**")
+        _html_publico("".join(linhas) or "<span style='color:#9ba8b5;font-size:12px;'>Sem estatísticas comparativas disponíveis.</span>")
 
 
 def _renderizar_perfil_publico(nome: str, servidor: str):
@@ -340,59 +442,100 @@ def _renderizar_perfil_publico(nome: str, servidor: str):
     _renderizar_botao_copiar_link("🔗 Copiar Link do Perfil")
 
     historico = carregar_historico_publico(str(perfil["id"]), 40)
-    total = len(historico)
-    vitorias = sum(1 for item in historico if item.get("team") == (item.get("match") or {}).get("winner_team"))
-    derrotas = total - vitorias
-    win_rate = round(100 * vitorias / total) if total else 0
-    media_score = sum(float(item.get("score_mvp") or 0) for item in historico) / total if total else 0
-    dano_total = sum(int(item.get("damage") or 0) for item in historico)
-    cura_total = sum(int(item.get("healing") or 0) for item in historico)
-    armadura_total = sum(int(item.get("armor") or 0) for item in historico)
-
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Partidas", total)
-    k2.metric("Win rate", f"{win_rate}%", f"{vitorias}V / {derrotas}D")
-    k3.metric("Score TT médio", f"{media_score:.1f}")
-    k4.metric("MVP / SVP", f"{sum(bool(i.get('is_mvp')) for i in historico)} / {sum(bool(i.get('is_svp')) for i in historico)}")
-
-    coluna_radar, coluna_ranking = st.columns([1.2, 1])
-    with coluna_radar:
-        st.subheader("Radar de atributos")
-        radar = go.Figure(go.Scatterpolar(
-            r=[dano_total, cura_total, armadura_total, media_score, win_rate],
-            theta=["Dano", "Cura", "Escudo", "Score TT", "Win rate"],
-            fill="toself",
-            line_color="#0b9a91",
-            fillcolor="rgba(11,154,145,0.22)",
-        ))
-        radar.update_layout(
-            polar=dict(radialaxis=dict(visible=True, gridcolor="#d8e0de")),
-            showlegend=False,
-            margin=dict(l=25, r=25, t=24, b=24),
-            height=330,
-        )
-        st.plotly_chart(radar, use_container_width=True, config={"displayModeBar": False})
-
-    with coluna_ranking:
-        st.subheader("Ranking de personagens")
-        ranking = defaultdict(lambda: {"classe": "Desconhecida", "jogos": 0, "vitorias": 0, "mvps": 0, "score": 0.0})
-        for item in historico:
-            personagem = ranking[item.get("character_name") or "Desconhecido"]
-            personagem["classe"] = item.get("class_name") or personagem["classe"]
-            personagem["jogos"] += 1
-            personagem["vitorias"] += int(item.get("team") == (item.get("match") or {}).get("winner_team"))
-            personagem["mvps"] += int(bool(item.get("is_mvp")))
-            personagem["score"] += float(item.get("score_mvp") or 0)
-        for posicao, (char, stats) in enumerate(sorted(ranking.items(), key=lambda row: (row[1]["mvps"], row[1]["score"]), reverse=True), start=1):
-            taxa = round(100 * stats["vitorias"] / stats["jogos"]) if stats["jogos"] else 0
-            st.markdown(f"**#{posicao} {char}** · {stats['classe']} · {taxa}% WR · {stats['jogos']} partidas · {stats['mvps']} MVP")
-
-    st.subheader("Histórico recente")
     if not historico:
-        st.info("Este perfil ainda não tem partidas públicas vinculadas.")
-    else:
-        partidas_perfil = [item["match"] for item in historico if item.get("match")]
-        _renderizar_lista_partidas_paginada(partidas_perfil, key_prefix=f"perfil_pub_{perfil.get('id')}")
+        _renderizar_empty_state_perfil()
+        return
+
+    total = len(historico)
+    resultados_confirmados = [
+        item for item in historico
+        if item.get("team") and (item.get("match") or {}).get("winner_team")
+    ]
+    vitorias = sum(1 for item in resultados_confirmados if item["team"] == item["match"]["winner_team"])
+    derrotas = len(resultados_confirmados) - vitorias
+    sem_resultado = total - len(resultados_confirmados)
+    win_rate = round(100 * vitorias / len(resultados_confirmados), 1) if resultados_confirmados else 0
+    media_score = sum(float(item.get("score_mvp") or 0) for item in historico) / total
+    maestria = calcular_maestria_classes(historico)
+    aliados = calcular_aliados_frequentes(historico, limite=5)
+    coluna_resumo, coluna_historico = st.columns([1, 2.4], gap="large")
+
+    with coluna_resumo:
+        st.subheader("Resumo competitivo")
+        st.metric("Score TT médio", f"{media_score:.1f}")
+        st.caption(f"{total} partidas · {vitorias} vitórias · {derrotas} derrotas · {sem_resultado} sem resultado")
+        _html_publico(f"""
+        <div style="height:9px;display:flex;overflow:hidden;border-radius:5px;background:#263343;margin:5px 0 3px;">
+          <div style="width:{win_rate}%;background:#168a68;"></div><div style="width:{100-win_rate}%;background:#cf5148;"></div>
+        </div><div style="display:flex;justify-content:space-between;font-size:11px;color:#9ba8b5;">
+          <span>{win_rate:.1f}% Win Rate</span><span>{vitorias}V / {derrotas}D</span></div>
+        """)
+
+        st.markdown("**Maestria por Classe**")
+        linhas_maestria = []
+        for stats in maestria:
+            classe = stats["classe"]
+            icone = carregar_icone_local(classe)
+            imagem = f'<img src="{icone}" width="18" height="18" style="border-radius:50%;vertical-align:middle;margin-right:5px;">' if icone else ""
+            linhas_maestria.append(
+                f'<tr style="color:#d6dee7;"><td style="padding:6px 3px;white-space:nowrap;">{imagem}{escape(classe)}</td>'
+                f'<td style="text-align:right;padding:6px 3px;">{stats["partidas"]}</td>'
+                f'<td style="text-align:right;padding:6px 3px;">{stats["win_rate"]:.1f}%</td>'
+                f'<td style="text-align:right;padding:6px 3px;">{stats["score_tt_medio"]:.1f}</td></tr>'
+            )
+        tabela = (
+            '<table style="width:100%;border-collapse:collapse;font-size:11px;color:#d6dee7;"><thead>'
+            '<tr style="color:#9ba8b5;border-bottom:1px solid #263343;">'
+            '<th style="text-align:left;padding:5px 3px;font-weight:600;">Classe</th>'
+            '<th style="text-align:right;padding:5px 3px;font-weight:600;">Jogos</th>'
+            '<th style="text-align:right;padding:5px 3px;font-weight:600;">WR</th>'
+            '<th style="text-align:right;padding:5px 3px;font-weight:600;">TT</th></tr></thead><tbody>'
+            + "".join(linhas_maestria) + "</tbody></table>"
+        )
+        _html_publico(tabela)
+
+        st.markdown("**Jogou recentemente com**")
+        if aliados:
+            linhas_aliados = []
+            for aliado in aliados:
+                href = _link_perfil_participante(aliado["nome"], str(servidor_perfil))
+                linhas_aliados.append(
+                    f'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid #e7ecef;font-size:11px;">'
+                    f'<a href="{href}" style="color:#263743;text-decoration:none;font-weight:700;">{escape(aliado["nome"])}</a>'
+                    f'<span style="color:#9ba8b5;white-space:nowrap;">{aliado["partidas_juntos"]}J · {aliado["win_rate"]:.0f}% WR</span></div>'
+                )
+            _html_publico("".join(linhas_aliados))
+        else:
+            st.caption("Ainda não há aliados recorrentes registrados.")
+
+    with coluna_historico:
+        st.subheader("Histórico de partidas")
+        seletor_modo, seletor_classe = st.columns([2, 1], vertical_alignment="bottom")
+        with seletor_modo:
+            modo_selecionado = st.pills(
+                "Modo", ["Todas", "PvP", "PvM"], selection_mode="single",
+                default="Todas", label_visibility="collapsed",
+                key=f"perfil_modo_{perfil.get('id')}", width="stretch",
+            )
+        classes = sorted({str(item.get("class_name") or "Desconhecida") for item in historico}, key=str.casefold)
+        with seletor_classe:
+            classe_selecionada = st.selectbox(
+                "Classe", ["Todas"] + classes, key=f"perfil_classe_{perfil.get('id')}"
+            )
+        filtradas = []
+        for item in historico:
+            partida = item.get("match") or {}
+            modo = str(partida.get("match_type") or "").strip().casefold()
+            modo_ok = modo_selecionado == "Todas" or modo_selecionado.casefold() in modo
+            classe_ok = classe_selecionada == "Todas" or str(item.get("class_name") or "Desconhecida") == classe_selecionada
+            if modo_ok and classe_ok:
+                filtradas.append(item)
+        st.caption(f"{len(filtradas)} de {total} partidas")
+        if not filtradas:
+            st.info("Nenhuma partida corresponde aos filtros selecionados.")
+        else:
+            for indice, item in enumerate(filtradas):
+                _renderizar_card_partida_perfil(item, indice, str(servidor_perfil), f"perfil_pub_{perfil.get('id')}")
 
 
 def _normalizar_eventos(payload: object, participantes: list) -> list:

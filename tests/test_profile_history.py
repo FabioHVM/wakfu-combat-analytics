@@ -1,9 +1,95 @@
 import unittest
 
-from services.profile_history import filtrar_historico_perfil
+from services.profile_history import (
+    calcular_aliados_frequentes,
+    calcular_maestria_classes,
+    filtrar_historico_perfil,
+)
 
 
 class ProfileHistoryTests(unittest.TestCase):
+    def test_calculates_class_mastery_including_belefone(self):
+        history = [
+            {
+                "character_name": "Aria", "class_name": "Belefone", "team": "Azul",
+                "score_mvp": 24, "damage": 1200, "healing": 300,
+                "match": {"turn_count": 4, "winner_team": "Azul"},
+            },
+            {
+                "character_name": "Aria", "class_name": "Belefone", "team": "Vermelho",
+                "score_mvp": 16, "damage": 800, "healing": 100,
+                "match": {"turn_count": 2, "winner_team": "Azul"},
+            },
+            {
+                "character_name": "Aria", "class_name": "Iop", "team": "Azul",
+                "score_mvp": 20, "damage": 900, "healing": 0,
+                "match": {"turn_count": 3, "winner_team": "Azul"},
+            },
+        ]
+
+        result = calcular_maestria_classes(history)
+
+        self.assertEqual(result[0], {
+            "classe": "Belefone", "partidas": 2, "vitorias": 1, "derrotas": 1,
+            "win_rate": 50.0, "score_tt_medio": 20.0,
+            "dano_por_turno_medio": 333.33, "cura_por_turno_media": 66.67,
+        })
+        self.assertEqual(result[1]["classe"], "Iop")
+
+    def test_calculates_frequent_allies_and_orders_ties_by_name(self):
+        history = [
+            {
+                "character_name": "Aria", "team": "Azul", "match_id": "m1",
+                "match": {
+                    "winner_team": "Azul",
+                    "participants": [
+                        {"character_name": "Aria", "team": "Azul"},
+                        {"character_name": "Zed", "team": "Azul"},
+                        {"character_name": "Bea", "team": "Azul"},
+                        {"character_name": "Rival", "team": "Vermelho"},
+                    ],
+                },
+            },
+            {
+                "character_name": "Aria", "team": "Azul", "match_id": "m2",
+                "match": {
+                    "winner_team": "Vermelho",
+                    "participants": [
+                        {"character_name": "Aria", "team": "Azul"},
+                        {"character_name": "Bea", "team": "Azul"},
+                        {"character_name": "Rival", "team": "Vermelho"},
+                    ],
+                },
+            },
+        ]
+
+        result = calcular_aliados_frequentes(history, limite=5)
+
+        self.assertEqual(result[0], {
+            "nome": "Bea", "partidas_juntos": 2, "vitorias": 1,
+            "derrotas": 1, "win_rate": 50.0,
+        })
+        self.assertEqual(result[1]["nome"], "Zed")
+        self.assertEqual(len(result), 2)
+
+    def test_unresolved_matches_are_not_counted_as_losses(self):
+        history = [{
+            "character_name": "Aria", "class_name": "Sram", "team": None,
+            "match": {
+                "turn_count": 3,
+                "participants": [
+                    {"character_name": "Aria", "team": "Azul"},
+                    {"character_name": "Bea", "team": "Azul"},
+                ],
+            },
+        }]
+
+        mastery = calcular_maestria_classes(history)[0]
+        allies = calcular_aliados_frequentes(history)[0]
+
+        self.assertEqual((mastery["partidas"], mastery["vitorias"], mastery["derrotas"], mastery["win_rate"]), (1, 0, 0, 0))
+        self.assertEqual((allies["partidas_juntos"], allies["vitorias"], allies["derrotas"], allies["win_rate"]), (1, 0, 0, 0))
+
     def test_removes_spectator_rows_not_owned_by_the_profile(self):
         history = [
             {"nome_personagem": "My Character", "created_at": "2026-11-25", "combates": {"modo": "PvP", "classes_json": {"My Character": "Iop", "Opponent": "Sram"}}},

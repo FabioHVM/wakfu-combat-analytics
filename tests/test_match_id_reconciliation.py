@@ -1,9 +1,11 @@
+from io import StringIO
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from scripts.reconcile_legacy_match_ids import (
     build_model_plan,
     calculate_saved_match_id,
+    main,
     merge_participant_values,
     _remap_legacy_references,
 )
@@ -70,6 +72,17 @@ class MatchIdReconciliationTests(unittest.TestCase):
         client.table.return_value.update.return_value.eq.assert_called_once_with(
             "legacy_combate_id", "legacy-deleted"
         )
+
+    def test_apply_requires_explicit_staging_confirmation(self):
+        error_output = StringIO()
+        with patch("sys.argv", ["reconcile_legacy_match_ids.py", "--apply"]), patch(
+            "sys.stderr", error_output
+        ):
+            with self.assertRaises(SystemExit) as error:
+                main()
+
+        self.assertEqual(error.exception.code, 2)
+        self.assertIn("--apply requires --confirm-staging", error_output.getvalue())
 
 
 if __name__ == "__main__":

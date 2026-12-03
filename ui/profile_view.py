@@ -1,10 +1,17 @@
 import re
+from html import escape as escape_html
+from urllib.parse import quote
+
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 from services.icon_cache import carregar_icone_local
 from services.database import carregar_historico_usuario, carregar_historico_personagem
-from services.profile_history import filtrar_historico_perfil
+from services.profile_history import (
+    calcular_aliados_frequentes,
+    calcular_maestria_classes,
+    filtrar_historico_perfil,
+)
 from services.badges import calcular_badges_partida
 from services.score_tt import DEFAULT_SCORE_TT_WEIGHTS
 from ui.placar import renderizar_placar_interativo
@@ -900,6 +907,12 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
         nomes_personagens=sorted(nomes_proprios),
     )
     historico = filtrar_historico_perfil(historico_bruto, nomes_proprios, filtro_modo)
+    classes_disponiveis = sorted({str(reg.get("classe") or "Desconhecida") for reg in historico}, key=str.casefold)
+    classe_selecionada = st.selectbox(
+        "Classe", ["Todas"] + classes_disponiveis, key=f"opgg_filtro_classe_{uid}"
+    )
+    if classe_selecionada != "Todas":
+        historico = [reg for reg in historico if str(reg.get("classe") or "Desconhecida") == classe_selecionada]
 
     st.divider()
 
@@ -988,6 +1001,35 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
                 if st.button(rotulo_btn, key="btn_ver_mais_ranking", use_container_width=True):
                     st.session_state["ver_todos_chars_ranking"] = not mostrar_todos
                     st.rerun()
+
+        st.markdown("#### Maestria por Classe")
+        maestria = calcular_maestria_classes(historico)
+        if maestria:
+            linhas_maestria = []
+            for stats in maestria:
+                icone = carregar_icone_local(stats["classe"])
+                imagem = f'<img src="{icone}" width="17" height="17" style="border-radius:50%;vertical-align:middle;margin-right:5px;">' if icone else ""
+                linhas_maestria.append(
+                    f'<tr><td style="padding:5px 2px;white-space:nowrap;">{imagem}{escape_html(stats["classe"])}</td>'
+                    f'<td style="text-align:right;padding:5px 2px;">{stats["partidas"]}</td>'
+                    f'<td style="text-align:right;padding:5px 2px;">{stats["win_rate"]:.0f}%</td>'
+                    f'<td style="text-align:right;padding:5px 2px;">{stats["score_tt_medio"]:.1f}</td></tr>'
+                )
+            _html(
+                '<table style="width:100%;border-collapse:collapse;font-size:10.5px;color:#C8C5BD;">'
+                '<thead><tr style="color:#A09B8C;border-bottom:1px solid #1E2328;">'
+                '<th style="text-align:left;padding:4px 2px;">Classe</th><th style="text-align:right;padding:4px 2px;">J</th>'
+                '<th style="text-align:right;padding:4px 2px;">WR</th><th style="text-align:right;padding:4px 2px;">TT</th>'
+                '</tr></thead><tbody>' + "".join(linhas_maestria) + '</tbody></table>'
+            )
+            st.markdown("#### Jogou recentemente com")
+            for aliado in calcular_aliados_frequentes(historico, limite=5):
+                href = f'?player={quote(aliado["nome"], safe="")}&amp;server={quote(str(servidor), safe="")}'
+                _html(
+                    f'<div style="display:flex;justify-content:space-between;gap:6px;padding:5px 1px;border-bottom:1px solid #1E2328;font-size:10.5px;">'
+                    f'<a href="{href}" style="color:#F0E6D2;text-decoration:none;font-weight:700;">{escape_html(aliado["nome"])}</a>'
+                    f'<span style="color:#A09B8C;white-space:nowrap;">{aliado["partidas_juntos"]}J · {aliado["win_rate"]:.0f}% WR</span></div>'
+                )
 
     # COLUNA DIREITA: RESUMO + REFACTOR DO HISTÓRICO DE PARTIDAS
     with col_dir:

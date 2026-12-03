@@ -22,6 +22,18 @@ allowed_grants as (
     select table_name, 'service_role'::text as grantee, 'SELECT'::text as privilege_type
     from expected_access
     where table_name <> 'public_profiles'
+    union all
+    select table_name, 'service_role'::text as grantee, privilege_type
+    from (values
+        ('combates'::text, 'UPDATE'::text),
+        ('combates', 'DELETE'),
+        ('combate_participantes', 'UPDATE'),
+        ('combate_participantes', 'DELETE'),
+        ('matches', 'UPDATE'),
+        ('matches', 'DELETE'),
+        ('match_participants', 'UPDATE'),
+        ('match_participants', 'DELETE')
+    ) as service_role_write_access(table_name, privilege_type)
 ),
 profile_column_status as (
     select

@@ -558,7 +558,7 @@ def carregar_historico_publico(profile_id: str, limite: int = 40) -> List[dict]:
             return []
         partidas = (
             sb.table("matches")
-            .select("match_id, match_type, winner_team, turn_count, match_timestamp, is_public, sent_by")
+            .select("match_id, match_type, winner_team, turn_count, match_timestamp, telemetry_json, knockouts_json, is_public, sent_by")
             .in_("match_id", match_ids)
             .execute()
             .data or []
@@ -566,7 +566,7 @@ def carregar_historico_publico(profile_id: str, limite: int = 40) -> List[dict]:
         partidas = _filtrar_partidas_com_visibilidade_publica(sb, partidas)
         todos_participantes = (
             sb.table("match_participants")
-            .select("match_id, character_name, team, class_name, score_mvp, is_mvp, is_svp")
+            .select("match_id, character_name, team, class_name, score_mvp, is_mvp, is_svp, damage, healing, armor")
             .in_("match_id", match_ids)
             .execute()
             .data or []
@@ -678,7 +678,6 @@ def _inferir_classes_comunitarias(
     except Exception:
         return resultado
     servers = {str(row["id"]): row.get("servidor") for row in profiles if row.get("id")}
-
     for nome in pendentes:
         servidor = servers.get(str(mapa_donos.get(nome)))
         classe = inferir_classe_comunitaria(sb, nome, servidor or "")
