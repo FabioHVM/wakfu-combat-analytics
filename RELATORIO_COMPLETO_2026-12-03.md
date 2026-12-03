@@ -51,7 +51,7 @@ O agente desktop oferece:
 - Empacotamento one-file em `WakfuCombatSync.exe`.
 - Verificação pré-build que bloqueia secrets, sessões, logs e filas locais.
 - Binário atualizado versionado em `dist/WakfuCombatSync.exe`.
-- Hash SHA-256 registrável no GitHub Release.
+- Hash SHA-256 registrável no GitHub Release. O build atual é `96C311D84E535DD0B7844C0D3899ED4BC944320FD670854A0393B510E6E72DDF`.
 
 O export não inclui o token de sessão.
 
