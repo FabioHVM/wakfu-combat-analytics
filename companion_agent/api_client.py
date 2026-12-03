@@ -9,6 +9,7 @@ import requests
 from parser.combat_parser import extrair_combates_do_log
 from services.telemetry import gerar_match_id
 from models.telemetry_contract import PARSER_VERSION, TELEMETRY_SCHEMA_VERSION
+from services.ankama_profile import buscar_personagens_ankama
 from config.constants import SERVIDORES_DISPONIVEIS
 
 
@@ -165,8 +166,10 @@ class SupabaseAgentClient:
         nickname_wakfu: str,
         servidor: str,
         ankama_tag: str = "",
+        personagens: Optional[List[dict]] = None,
     ) -> Tuple[bool, str]:
         ankama_tag = ankama_tag.strip()
+        personagens = _filtrar_personagens(personagens or [])
         if not ankama_tag or "#" not in ankama_tag:
             return False, "Informe uma Conta Ankama válida no formato Conta#1234."
         if servidor not in SERVIDORES_DISPONIVEIS:
@@ -181,7 +184,7 @@ class SupabaseAgentClient:
                     "data": {
                         "nickname_wakfu": nickname_wakfu.strip(),
                         "ankama_tag": ankama_tag.strip(),
-                        "personagens": [],
+                        "personagens": personagens,
                         "servidor": servidor,
                         "is_publico": False,
                         "ankama_tag_publica": False,
@@ -213,7 +216,7 @@ class SupabaseAgentClient:
                 "email": user.get("email") or email.strip(),
                 "nickname_wakfu": nickname_wakfu.strip(),
                 "ankama_tag": ankama_tag.strip(),
-                "personagens": [],
+                "personagens": personagens,
                 "servidor": servidor,
                 "access_token": access_token,
                 "refresh_token": data.get("refresh_token", ""),
@@ -231,7 +234,7 @@ class SupabaseAgentClient:
                         "id": user_id,
                         "nickname_wakfu": sessao["nickname_wakfu"],
                         "ankama_tag": sessao["ankama_tag"],
-                        "personagens": [],
+                        "personagens": personagens,
                         "servidor": servidor,
                         "is_publico": False,
                         "ankama_tag_publica": False,
@@ -249,6 +252,9 @@ class SupabaseAgentClient:
             return True, "Conta criada e conectada. O perfil será sincronizado ao entrar no painel web."
         except (requests.RequestException, ValueError, TypeError) as exc:
             return False, f"Falha ao criar conta: {exc}"
+
+    def buscar_personagens_ankama(self, ankama_tag: str, servidor: str = "Ogrest"):
+        return buscar_personagens_ankama(ankama_tag, servidor)
 
     def _carregar_personagens_perfil(self, user_id: Optional[str], access_token: str) -> List[dict]:
         if not user_id or not access_token:

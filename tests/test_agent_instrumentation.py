@@ -74,6 +74,7 @@ class AgentInstrumentationTest(unittest.TestCase):
         self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer access-token")
 
     def test_cadastro_cria_perfil_privado_e_inicia_sessao(self):
+        personagens = [{"nome": "Personagem", "classe": "Cra", "nivel": 200, "servidor": "Ogrest"}]
         auth = Mock(status_code=200)
         auth.json.return_value = {
             "access_token": "access-token",
@@ -83,7 +84,7 @@ class AgentInstrumentationTest(unittest.TestCase):
         profile = Mock(status_code=201)
         with patch.object(api_client.requests, "post", side_effect=[auth, profile]) as post:
             ok, mensagem = self.client.registrar_conta(
-                "player@example.com", "senha-segura", "Jogador Wakfu", "Ogrest", "Conta#1234"
+                "player@example.com", "senha-segura", "Jogador Wakfu", "Ogrest", "Conta#1234", personagens
             )
 
         self.assertTrue(ok)
@@ -94,6 +95,19 @@ class AgentInstrumentationTest(unittest.TestCase):
         self.assertFalse(perfil_enviado["ankama_tag_publica"])
         self.assertFalse(perfil_enviado["consentimento_compartilhamento"])
         self.assertEqual(perfil_enviado["ankama_tag"], "Conta#1234")
+        self.assertEqual(perfil_enviado["personagens"], personagens)
+
+    def test_busca_personagens_ankama_no_cliente_local(self):
+        resposta = Mock(status_code=200, text=(
+            "<table><tr><td>Avatar</td><td>Personagem</td><td>cra</td>"
+            "<td>Lvl 200</td><td>Ogrest</td></tr></table>"
+        ))
+        with patch.object(api_client.requests, "get", return_value=resposta) as get:
+            ok, mensagem, personagens = self.client.buscar_personagens_ankama("Conta#1234")
+
+        self.assertTrue(ok, mensagem)
+        self.assertEqual(personagens[0]["nome"], "Personagem")
+        self.assertEqual(get.call_args.args[0], "https://account.ankama.com/en/ankama-profile/Conta-1234/Wakfu")
 
     def test_cadastro_com_confirmacao_de_email_nao_inicia_sessao(self):
         auth = Mock(status_code=200)

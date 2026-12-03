@@ -1,5 +1,4 @@
 import os
-from urllib.parse import quote
 import pandas as pd
 import streamlit as st
 from analytics.public_routes import resolve_public_route
@@ -12,9 +11,8 @@ from services.companion_download import carregar_companion_agent, obter_url_down
 from services.mvp import detectar_time_vencedor, calcular_pontuacao_mvp, identificar_mvp_e_svp
 from services.class_detector import classificar_tipo_combate
 from services.badges import calcular_badges_partida
-from services.ankama_profile import buscar_personagens_ankama
 from services.database import (
-    get_supabase_client, registrar_usuario, login_usuario,
+    get_supabase_client, login_usuario,
     salvar_combate_nuvem, gerar_hash_luta, carregar_combate_por_id,
     restaurar_sessao_por_user_id, buscar_logs_pendentes_usuario,
     marcar_log_pendente_processado,
@@ -142,91 +140,30 @@ def renderizar_bloco_conta_sidebar():
                 st.session_state["aba_principal_selecionada"] = "📊 Placar Interativo & Análise"
                 st.rerun(scope="app")
         else:
-            aba_login, aba_reg = st.tabs(["Entrar", "Criar Conta"])
-            with aba_login:
-                email_in = st.text_input("E-mail:", key="login_email")
-                senha_in = st.text_input("Senha:", type="password", key="login_senha")
-                if st.button("🔐 Entrar", use_container_width=True):
-                    ok, msg, dados_u = login_usuario(email_in, senha_in)
-                    if ok:
-                        st.session_state["user_session"] = dados_u
-                        st.session_state["pagina_atual"] = "perfil"
-                        st.session_state["aba_principal_selecionada"] = "👤 Meu Perfil & Histórico (tiktatics.gg)"
-                        st.rerun(scope="app")
-                    else:
-                        st.error(msg)
+            st.subheader("Entrar")
+            email_in = st.text_input("E-mail:", key="login_email")
+            senha_in = st.text_input("Senha:", type="password", key="login_senha")
+            if st.button("🔐 Entrar", use_container_width=True):
+                ok, msg, dados_u = login_usuario(email_in, senha_in)
+                if ok:
+                    st.session_state["user_session"] = dados_u
+                    st.session_state["pagina_atual"] = "perfil"
+                    st.session_state["aba_principal_selecionada"] = "👤 Meu Perfil & Histórico (tiktatics.gg)"
+                    st.rerun(scope="app")
+                else:
+                    st.error(msg)
 
-            with aba_reg:
-                nick_plat = st.text_input(
-                    "Seu Nickname na Plataforma:",
-                    placeholder="Ex: Caius Vinius",
-                    key="reg_nick_plat"
-                )
-
-                st.caption("Conta Ankama (para vincular seus personagens):")
-                col_nome_acc, col_num_acc = st.columns([1.8, 1.3])
-                with col_nome_acc:
-                    acc_nome = st.text_input(
-                        "Conta:",
-                        placeholder="Daarc",
-                        label_visibility="collapsed",
-                        key="reg_acc_nome"
-                    )
-                with col_num_acc:
-                    acc_num_raw = st.text_input(
-                        "Tag:",
-                        placeholder="7516",
-                        max_chars=6,
-                        label_visibility="collapsed",
-                        key="reg_acc_num"
-                    )
-                    acc_num = "".join(ch for ch in acc_num_raw if ch.isdigit())
-                    if acc_num != acc_num_raw:
-                        st.caption("⚠️ Apenas números (0-9).")
-
-                tag_in = f"{acc_nome.strip()}#{acc_num}" if (acc_nome.strip() or acc_num) else ""
-                srv_in = SERVIDORES_DISPONIVEIS[0]
-                st.caption(f"Servidor: {srv_in}")
-
-                if acc_nome.strip() and acc_num:
-                    slug_nome = acc_nome.strip().replace(" ", "-")
-                    slug_seguro = quote(slug_nome, safe="-")
-                    url_perfil_ankama = f"https://account.ankama.com/en/ankama-profile/{slug_seguro}-{acc_num}/Wakfu"
-                    st.link_button("🔗 Conferir perfil Ankama", url_perfil_ankama, use_container_width=True)
-
-                if st.button("🔍 Buscar Personagens", use_container_width=True):
-                    ok_b, msg_b, lista_p = buscar_personagens_ankama(tag_in, srv_in)
-                    st.session_state["chars_encontrados_reg"] = lista_p
-                    if ok_b:
-                        st.success(msg_b)
-                    else:
-                        st.warning(msg_b)
-
-                chars_reg = st.session_state["chars_encontrados_reg"]
-                if chars_reg:
-                    resumo_chars = ", ".join(
-                        f"{c['nome']} ({c['classe']}{' • Nvl ' + str(c['nivel']) if c.get('nivel') else ''})"
-                        for c in chars_reg
-                    )
-                    st.caption(f"Personagens vinculados: **{resumo_chars}**")
-
-                email_reg = st.text_input("E-mail:", key="reg_email")
-                senha_reg = st.text_input("Senha (mín. 6 caracteres):", type="password", key="reg_senha")
-                if st.button("✨ Registrar", use_container_width=True):
-                    if not nick_plat.strip():
-                        st.warning("Escolha seu Nickname na Plataforma.")
-                    elif not acc_nome.strip() or not acc_num:
-                        st.warning("Informe sua Conta Ankama e os números após o # (ex: Daarc #7516).")
-                    else:
-                        ok, msg = registrar_usuario(
-                            email_reg, senha_reg, nick_plat, tag_in, chars_reg,
-                            srv_in, consentimento_compartilhamento=False
-                        )
-                        if ok:
-                            st.session_state["chars_encontrados_reg"] = []
-                            st.success(msg)
-                        else:
-                            st.error(msg)
+            st.divider()
+            st.markdown("**Criar uma conta nova**")
+            st.caption(
+                "Baixe e abra o Companion Agent para cadastrar seu e-mail, senha e Conta Ankama. "
+                "A busca de personagens será feita no seu computador."
+            )
+            renderizar_botao_companion()
+            st.caption(
+                "1. Instale e abra o Companion Agent. 2. Selecione **Criar conta**. "
+                "3. Informe seus dados e busque os personagens. 4. Use o mesmo e-mail e senha para entrar aqui."
+            )
 
 
 def renderizar_sidebar():

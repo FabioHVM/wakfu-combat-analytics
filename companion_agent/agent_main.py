@@ -131,6 +131,7 @@ class WakfuCompanionApp:
         self.ipc_socket = ipc_socket
         self._aviso_instancia_aberto = False
         self.client = SupabaseAgentClient()
+        self.personagens_cadastro = []
         self.watcher: WakfuLogWatcher | None = None
         self.watcher_thread: threading.Thread | None = None
         self.tray_icon: pystray.Icon | None = None
@@ -274,6 +275,16 @@ class WakfuCompanionApp:
         tk.Label(self.container, text="Tag Ankama (opcional, ex. Nome#1234):", fg="#F0E6D2", bg="#010A13", anchor="w").pack(fill="x")
         self.entry_cadastro_ankama = tk.Entry(self.container, font=("Segoe UI", 10), bg="#091428", fg="#F0E6D2", insertbackground="#F0E6D2")
         self.entry_cadastro_ankama.pack(fill="x", pady=(3, 8), ipady=4)
+        tk.Button(
+            self.container, text="Buscar personagens na Ankama",
+            font=("Segoe UI", 9), bg="#1E2328", fg="#F0E6D2", relief="flat",
+            command=self._acao_buscar_personagens_cadastro
+        ).pack(fill="x", pady=(0, 4), ipady=4)
+        self.label_cadastro_busca = tk.Label(
+            self.container, text="A busca é feita pelo seu computador e é opcional.",
+            font=("Segoe UI", 8), fg="#A09B8C", bg="#010A13", wraplength=360, justify="left"
+        )
+        self.label_cadastro_busca.pack(fill="x", pady=(0, 8))
 
         tk.Label(
             self.container, text=f"Servidor: {SERVIDORES_DISPONIVEIS[0]}",
@@ -319,7 +330,9 @@ class WakfuCompanionApp:
             messagebox.showwarning("Cadastro", "A senha deve ter pelo menos 6 caracteres.")
             return
 
-        ok, mensagem = self.client.registrar_conta(email, senha, nickname, servidor, ankama_tag)
+        ok, mensagem = self.client.registrar_conta(
+            email, senha, nickname, servidor, ankama_tag, self.personagens_cadastro
+        )
         if not ok:
             messagebox.showerror("Não foi possível criar a conta", mensagem)
             return
@@ -332,6 +345,27 @@ class WakfuCompanionApp:
         messagebox.showinfo("Cadastro criado", mensagem)
         self._mostrar_tela_login()
         self.entry_email.insert(0, email)
+
+    def _acao_buscar_personagens_cadastro(self):
+        ankama_tag = self.entry_cadastro_ankama.get().strip()
+        if not ankama_tag or "#" not in ankama_tag:
+            messagebox.showwarning("Conta Ankama", "Informe a tag no formato Nome#1234.")
+            return
+
+        self.label_cadastro_busca.config(text="Consultando o perfil público da Ankama...")
+        self.root.update_idletasks()
+        ok, mensagem, personagens = self.client.buscar_personagens_ankama(
+            ankama_tag, SERVIDORES_DISPONIVEIS[0]
+        )
+        self.personagens_cadastro = personagens if ok else []
+        if ok:
+            nomes = ", ".join(personagem["nome"] for personagem in personagens)
+            texto = f"{mensagem}\n{nomes}"
+            cor = "#0AC8B9"
+        else:
+            texto = f"{mensagem}\nVocê ainda pode criar a conta sem personagens vinculados."
+            cor = "#E6B84A"
+        self.label_cadastro_busca.config(text=texto, fg=cor)
 
     def _acao_login(self):
         email = self.entry_email.get()
