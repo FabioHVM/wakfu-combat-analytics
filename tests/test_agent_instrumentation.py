@@ -73,7 +73,7 @@ class AgentInstrumentationTest(unittest.TestCase):
         self.assertEqual(get.call_args.kwargs["params"]["id"], "eq.user-123")
         self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer access-token")
 
-    def test_cadastro_cria_perfil_privado_e_inicia_sessao(self):
+    def test_cadastro_cria_perfil_publico_e_inicia_sessao(self):
         personagens = [{"nome": "Personagem", "classe": "Cra", "nivel": 200, "servidor": "Ogrest"}]
         auth = Mock(status_code=200)
         auth.json.return_value = {
@@ -91,9 +91,9 @@ class AgentInstrumentationTest(unittest.TestCase):
         self.assertIn("conectada", mensagem)
         self.assertEqual(self.client.session_data["id"], "user-123")
         perfil_enviado = post.call_args_list[1].kwargs["json"]
-        self.assertFalse(perfil_enviado["is_publico"])
-        self.assertFalse(perfil_enviado["ankama_tag_publica"])
-        self.assertFalse(perfil_enviado["consentimento_compartilhamento"])
+        self.assertTrue(perfil_enviado["is_publico"])
+        self.assertTrue(perfil_enviado["ankama_tag_publica"])
+        self.assertTrue(perfil_enviado["consentimento_compartilhamento"])
         self.assertEqual(perfil_enviado["ankama_tag"], "Conta#1234")
         self.assertEqual(perfil_enviado["personagens"], personagens)
 
@@ -119,45 +119,44 @@ class AgentInstrumentationTest(unittest.TestCase):
         }
         personagem = {"nome": "Personagem", "classe": "Cra", "nivel": 200, "servidor": "Ogrest"}
         characters_response = Mock(status_code=204, text="")
-        profile_response = Mock(status_code=200)
-        profile_response.json.return_value = [{"id": "user-123"}]
+        profile_response = Mock(status_code=204)
         with patch.object(
             self.client, "buscar_personagens_ankama", return_value=(True, "1 personagem encontrado", [personagem])
-        ), patch.object(api_client.requests, "post", return_value=characters_response) as post, patch.object(
-            api_client.requests, "patch", return_value=profile_response
-        ) as patch_request:
+        ), patch.object(api_client.requests, "post", side_effect=[characters_response, profile_response]) as post:
             ok, mensagem, quantidade = self.client.sincronizar_personagens_ankama()
 
         self.assertTrue(ok, mensagem)
         self.assertEqual(quantidade, 1)
-        personagem_enviado = post.call_args.kwargs["json"][0]
+        personagem_enviado = post.call_args_list[0].kwargs["json"][0]
         self.assertEqual(personagem_enviado["profile_id"], "user-123")
         self.assertEqual(personagem_enviado["class_name"], "Cra")
         self.assertEqual(personagem_enviado["level"], 200)
-        self.assertEqual(patch_request.call_args.kwargs["json"]["personagens"], [personagem])
+        self.assertEqual(post.call_args_list[1].kwargs["json"]["p_personagens"], [personagem])
         self.assertFalse(self.client.precisa_sincronizar_personagens_hoje())
         self.assertEqual(self.client.session_data["personagens"], [personagem])
 
-    def test_perfil_sem_linha_atualizada_nao_marca_sincronizacao(self):
+    def test_rpc_de_perfil_rejeitado_nao_marca_sincronizacao(self):
         self.client.session_data = {
             "user_id": "user-123",
             "access_token": "access-token",
             "ankama_tag": "Conta#1234",
             "servidor": "Ogrest",
         }
-        profile_response = Mock(status_code=200)
-        profile_response.json.return_value = []
+        profile_response = Mock(status_code=403, text="permission denied")
+        profile_response.json.return_value = {"message": "permission denied"}
         with patch.object(
             self.client,
             "buscar_personagens_ankama",
             return_value=(True, "1 personagem encontrado", [{"nome": "Personagem", "classe": "Cra", "nivel": 200}]),
-        ), patch.object(api_client.requests, "post", return_value=Mock(status_code=204)), patch.object(
-            api_client.requests, "patch", return_value=profile_response
+        ), patch.object(
+            api_client.requests,
+            "post",
+            side_effect=[Mock(status_code=204), profile_response],
         ):
             ok, mensagem, quantidade = self.client.sincronizar_personagens_ankama()
 
         self.assertFalse(ok)
-        self.assertIn("nao confirmou", mensagem)
+        self.assertIn("perfil", mensagem.lower())
         self.assertEqual(quantidade, 0)
         self.assertTrue(self.client.precisa_sincronizar_personagens_hoje())
 

@@ -823,7 +823,7 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
     else:
         nick_plat = nick_raw or "Jogador"
 
-    tag_ankama_raw = (user_session.get("ankama_tag") or "").strip() if user_session.get("ankama_tag_publica", False) else ""
+    tag_ankama_raw = (user_session.get("ankama_tag") or "").strip() if user_session.get("ankama_tag_publica", True) else ""
     if "#" in tag_ankama_raw:
         n_acc, num_acc = tag_ankama_raw.split("#", 1)
         tag_formatada = f"{n_acc.strip()} #{num_acc.strip()}"

@@ -16,6 +16,8 @@ O Companion agora também permite sincronizar personagens Ankama manualmente e t
 
 A sincronização de partidas passou a incluir um marcador local por usuário e partida. Uma mesma conta não reenvia combate já processado; a mesma luta enviada por outra conta pode vincular os participantes à nova conta sem duplicar a partida. No banco, a migração `20261208_match_deduplication_by_user.sql` substitui a unicidade global da fila por uma unicidade composta de `match_id` e `user_id`.
 
+A Conta Ankama passou a ser pública por padrão em contas novas e perfis existentes. O usuário pode alterá-la posteriormente no painel de privacidade dentro do site. A sincronização de personagens usa o RPC proprietário `upsert_own_profile`, evitando atualizações diretas inseguras em `profiles`.
+
 A versão atual é adequada para um piloto fechado após a homologação de staging. Os principais pontos que ainda devem ser concluídos antes de um lançamento público são:
 
 1. Aplicar e validar as migrações restantes em produção, incluindo `characters.level`, com backup prévio.
@@ -51,7 +53,7 @@ O agente desktop oferece:
 - Empacotamento one-file em `WakfuCombatSync.exe`.
 - Verificação pré-build que bloqueia secrets, sessões, logs e filas locais.
 - Binário atualizado versionado em `dist/WakfuCombatSync.exe`.
-- Hash SHA-256 registrável no GitHub Release. O build atual é `96C311D84E535DD0B7844C0D3899ED4BC944320FD670854A0393B510E6E72DDF`.
+- Hash SHA-256 registrável no GitHub Release. O build atual é `03A7D9FDF928EC7C14800F34B981F754DE7D1E973DD1B1B6E3D2A9ABAA1556C6`.
 
 O export não inclui o token de sessão.
 
@@ -167,6 +169,7 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 - Grants autenticados para escrita de perfil sem leitura direta de `ankama_tag`, além da recriação da view mascarada e RPC `upsert_own_profile` (`20261206_profiles_authenticated_write_grants.sql`).
 - Coluna `characters.level` com validação de valor não negativo (`20261207_characters_level.sql`), usada pela sincronização recorrente do Companion. A migração precisa ser aplicada em staging antes de habilitar a sincronização contra o banco remoto.
 - Deduplicação da fila por jogador e partida (`20261208_match_deduplication_by_user.sql`) aplicada no projeto remoto informado pelo usuário. A chave composta permite vincular uma luta já existente a outros participantes sem permitir repetição da mesma partida pela mesma conta.
+- Conta Ankama pública por padrão (`20261209_ankama_public_by_default.sql`), com alteração posterior disponível no painel de privacidade do site.
 
 ## 5. Segurança e privacidade
 
@@ -174,7 +177,7 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 
 - RLS em perfis, partidas, participantes e fila privada.
 - A migração de 27/11 define perfis públicos por padrão e atualiza perfis existentes para `is_publico = true` e `consentimento_compartilhamento = true`.
-- A tag Ankama só é exibida quando `ankama_tag_publica` está habilitado.
+- A tag Ankama é pública por padrão em cadastros novos e perfis normalizados; o usuário pode desativar `ankama_tag_publica` no painel de privacidade do site.
 - A migração de 02/12 concede leitura da view `public_profiles` a `anon` e `authenticated`; a migração de 03/12 restringe a leitura direta de `ankama_tag` em `profiles` e expõe o valor apenas pela view, com `security_barrier` e `NULL` quando a preferência está desabilitada. O aplicativo foi ajustado para não selecionar a coluna protegida diretamente.
 - A leitura de perfis e personagens passa a ser pública; partidas continuam sujeitas aos campos de visibilidade e às policies do remetente.
 - Escritura restrita ao proprietário ou remetente.

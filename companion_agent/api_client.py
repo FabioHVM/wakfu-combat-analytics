@@ -187,9 +187,9 @@ class SupabaseAgentClient:
                         "ankama_tag": ankama_tag.strip(),
                         "personagens": personagens,
                         "servidor": servidor,
-                        "is_publico": False,
-                        "ankama_tag_publica": False,
-                        "consentimento_compartilhamento": False,
+                        "is_publico": True,
+                        "ankama_tag_publica": True,
+                        "consentimento_compartilhamento": True,
                     },
                 },
                 timeout=12,
@@ -219,6 +219,7 @@ class SupabaseAgentClient:
                 "ankama_tag": ankama_tag.strip(),
                 "personagens": personagens,
                 "servidor": servidor,
+                "ankama_tag_publica": True,
                 "access_token": access_token,
                 "refresh_token": data.get("refresh_token", ""),
             }
@@ -237,9 +238,9 @@ class SupabaseAgentClient:
                         "ankama_tag": sessao["ankama_tag"],
                         "personagens": personagens,
                         "servidor": servidor,
-                        "is_publico": False,
-                        "ankama_tag_publica": False,
-                        "consentimento_compartilhamento": False,
+                        "is_publico": True,
+                        "ankama_tag_publica": True,
+                        "consentimento_compartilhamento": True,
                     },
                     timeout=12,
                 )
@@ -317,25 +318,23 @@ class SupabaseAgentClient:
             if resposta_personagens.status_code not in (200, 201, 204):
                 return False, f"Falha ao atualizar personagens: {self._extrair_mensagem_erro(resposta_personagens)}", 0
 
-            resposta_perfil = requests.patch(
-                f"{SUPABASE_URL}/rest/v1/profiles",
-                params={"id": f"eq.{user_id}"},
-                headers={**headers, "Prefer": "return=representation"},
-                json={"personagens": personagens},
+            resposta_perfil = requests.post(
+                f"{SUPABASE_URL}/rest/v1/rpc/upsert_own_profile",
+                headers={**headers, "Prefer": "return=minimal"},
+                json={
+                    "p_expected_user_id": user_id,
+                    "p_nickname": str(sessao.get("nickname_wakfu") or "Jogador"),
+                    "p_ankama_tag": ankama_tag,
+                    "p_personagens": personagens,
+                    "p_servidor": servidor,
+                    "p_is_publico": True,
+                    "p_ankama_tag_publica": bool(sessao.get("ankama_tag_publica", True)),
+                    "p_consentimento": True,
+                },
                 timeout=12,
             )
-            if resposta_perfil.status_code != 200:
+            if resposta_perfil.status_code not in (200, 204):
                 return False, f"Personagens atualizados, mas falhou a atualizacao do perfil: {self._extrair_mensagem_erro(resposta_perfil)}", 0
-            try:
-                perfis_atualizados = resposta_perfil.json()
-            except (ValueError, TypeError):
-                perfis_atualizados = []
-            if not isinstance(perfis_atualizados, list) or not any(
-                str(perfil.get("id")) == str(user_id)
-                for perfil in perfis_atualizados
-                if isinstance(perfil, dict)
-            ):
-                return False, "Os personagens foram gravados, mas o perfil nao confirmou a atualizacao.", 0
         except requests.RequestException as exc:
             return False, f"Falha de conexao ao salvar personagens: {exc}", 0
 

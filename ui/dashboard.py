@@ -106,7 +106,7 @@ def renderizar_bloco_conta_sidebar():
             with st.expander("Privacidade da Conta Ankama", expanded=True):
                 ankama_publica = st.toggle(
                     "Mostrar minha Conta Ankama no Perfil",
-                    value=bool(user.get("ankama_tag_publica", False)),
+                    value=bool(user.get("ankama_tag_publica", True)),
                     key="privacidade_ankama_publica",
                 )
                 st.caption(

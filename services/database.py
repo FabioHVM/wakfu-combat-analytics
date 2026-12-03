@@ -75,7 +75,7 @@ def registrar_usuario(
     ankama_tag: str,
     personagens: List[dict],
     servidor: str = "Ogrest",
-    consentimento_compartilhamento: bool = False
+    consentimento_compartilhamento: bool = True
 ) -> Tuple[bool, str]:
     if servidor not in SERVIDORES_DISPONIVEIS:
         return False, f"Servidor indisponível. Atualmente, somente {SERVIDORES_DISPONIVEIS[0]} está liberado."
@@ -112,7 +112,7 @@ def registrar_usuario(
                         "p_personagens": personagens,
                         "p_servidor": servidor,
                         "p_is_publico": True,
-                        "p_ankama_tag_publica": False,
+                        "p_ankama_tag_publica": True,
                         "p_consentimento": True,
                     }).execute()
                     _reivindicar_historico_global(sb, res.user.id, personagens)
@@ -218,7 +218,7 @@ def login_usuario(email: str, password: str) -> Tuple[bool, str, Optional[dict]]
                         "p_personagens": chars_final,
                         "p_servidor": srv_final,
                         "p_is_publico": True,
-                        "p_ankama_tag_publica": bool(perfil.get("ankama_tag_publica", False)),
+                        "p_ankama_tag_publica": bool(perfil.get("ankama_tag_publica", True)),
                         "p_consentimento": True,
                     }).execute()
                 except Exception:
@@ -233,9 +233,9 @@ def login_usuario(email: str, password: str) -> Tuple[bool, str, Optional[dict]]
                 "personagens": chars_final,
                 "servidor": srv_final,
                 "elo_pvp": perfil.get("elo_pvp", 1000),
-                "is_publico": bool(perfil.get("is_publico", False)),
-                "ankama_tag_publica": bool(perfil.get("ankama_tag_publica", False)),
-                "consentimento_compartilhamento": bool(perfil.get("consentimento_compartilhamento", False))
+                "is_publico": bool(perfil.get("is_publico", True)),
+                "ankama_tag_publica": bool(perfil.get("ankama_tag_publica", True)),
+                "consentimento_compartilhamento": bool(perfil.get("consentimento_compartilhamento", True))
             }
             return True, "Login realizado!", user_data
         return False, "Credenciais inválidas.", None
@@ -1063,9 +1063,9 @@ def restaurar_sessao_por_user_id(user_id: str, access_token: str = "") -> Option
             "personagens": chars,
             "servidor": perfil.get("servidor", "Ogrest"),
             "elo_pvp": perfil.get("elo_pvp", 1000),
-            "is_publico": bool(perfil.get("is_publico", False)),
-            "ankama_tag_publica": bool(perfil.get("ankama_tag_publica", False)),
-            "consentimento_compartilhamento": bool(perfil.get("consentimento_compartilhamento", False))
+            "is_publico": bool(perfil.get("is_publico", True)),
+            "ankama_tag_publica": bool(perfil.get("ankama_tag_publica", True)),
+            "consentimento_compartilhamento": bool(perfil.get("consentimento_compartilhamento", True))
         }
     except Exception:
         return None
