@@ -16,11 +16,11 @@ O Companion agora também permite sincronizar personagens Ankama manualmente e t
 
 A sincronização de partidas passou a incluir um marcador local por usuário e partida. Uma mesma conta não reenvia combate já processado; a mesma luta enviada por outra conta pode vincular os participantes à nova conta sem duplicar a partida. No banco, a migração `20261208_match_deduplication_by_user.sql` substitui a unicidade global da fila por uma unicidade composta de `match_id` e `user_id`.
 
-A Conta Ankama passou a ser pública por padrão em contas novas e perfis existentes. O usuário pode alterá-la posteriormente no painel de privacidade dentro do site. A sincronização de personagens usa o RPC proprietário `upsert_own_profile`, evitando atualizações diretas inseguras em `profiles`.
+A Conta Ankama passou a ser pública por padrão no código de novas contas. A migration `20261209_ankama_public_by_default.sql` foi criada para tornar novos perfis públicos por padrão e normalizar perfis existentes ao ser aplicada. O usuário pode alterar essa preferência posteriormente no painel de privacidade dentro do site. A sincronização de personagens usa o RPC proprietário `upsert_own_profile`, evitando atualizações diretas inseguras em `profiles`.
 
 A versão atual é adequada para um piloto fechado após a homologação de staging. Os principais pontos que ainda devem ser concluídos antes de um lançamento público são:
 
-1. Aplicar e validar as migrações restantes em produção, incluindo `characters.level`, com backup prévio.
+1. Aplicar e validar as migrações restantes em produção, incluindo `characters.level` e `20261209_ankama_public_by_default.sql`, com backup prévio.
 2. Executar o dry-run pós-reconciliação e o audit RLS no projeto real.
 3. Fazer uma revisão com usuários competitivos e organizadores.
 4. Publicar o primeiro instalador em GitHub Releases e construir benchmarks.
@@ -169,7 +169,7 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 - Grants autenticados para escrita de perfil sem leitura direta de `ankama_tag`, além da recriação da view mascarada e RPC `upsert_own_profile` (`20261206_profiles_authenticated_write_grants.sql`).
 - Coluna `characters.level` com validação de valor não negativo (`20261207_characters_level.sql`), usada pela sincronização recorrente do Companion. A migração precisa ser aplicada em staging antes de habilitar a sincronização contra o banco remoto.
 - Deduplicação da fila por jogador e partida (`20261208_match_deduplication_by_user.sql`) aplicada no projeto remoto informado pelo usuário. A chave composta permite vincular uma luta já existente a outros participantes sem permitir repetição da mesma partida pela mesma conta.
-- Conta Ankama pública por padrão (`20261209_ankama_public_by_default.sql`), com alteração posterior disponível no painel de privacidade do site.
+- Conta Ankama pública por padrão no fluxo do Companion (`20261209_ankama_public_by_default.sql`), com alteração posterior disponível no painel de privacidade do site. A migration foi adicionada ao repositório e ainda aguarda aplicação e homologação no Supabase.
 
 ## 5. Segurança e privacidade
 
@@ -177,7 +177,7 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 
 - RLS em perfis, partidas, participantes e fila privada.
 - A migração de 27/11 define perfis públicos por padrão e atualiza perfis existentes para `is_publico = true` e `consentimento_compartilhamento = true`.
-- A tag Ankama é pública por padrão em cadastros novos e perfis normalizados; o usuário pode desativar `ankama_tag_publica` no painel de privacidade do site.
+- A tag Ankama é pública por padrão em cadastros novos; o usuário pode desativar `ankama_tag_publica` no painel de privacidade do site. A normalização dos perfis existentes dependerá da aplicação da migration `20261209_ankama_public_by_default.sql`.
 - A migração de 02/12 concede leitura da view `public_profiles` a `anon` e `authenticated`; a migração de 03/12 restringe a leitura direta de `ankama_tag` em `profiles` e expõe o valor apenas pela view, com `security_barrier` e `NULL` quando a preferência está desabilitada. O aplicativo foi ajustado para não selecionar a coluna protegida diretamente.
 - A leitura de perfis e personagens passa a ser pública; partidas continuam sujeitas aos campos de visibilidade e às policies do remetente.
 - Escritura restrita ao proprietário ou remetente.
@@ -200,6 +200,7 @@ Essa migração torna públicos os perfis existentes e define esse comportamento
 - A reconciliação foi aplicada no staging: `45` grupos tiveram referências atualizadas na primeira execução; o pós-aplicação retornou `0` novos mapeamentos e nenhum registro incompleto.
 - Os dados legados e canônicos não devem mais exigir reconciliação no staging, mas o dry-run deve ser repetido antes de tocar a produção.
 - `20261207_characters_level.sql` ainda precisa ser aplicada e homologada em staging para validar o nível dos personagens; confirmar que a sessão autenticada faz upsert apenas dos próprios personagens.
+- `20261209_ankama_public_by_default.sql` precisa ser aplicada e validada antes da normalização remota dos perfis existentes; até lá, os usuários remotos continuam sujeitos ao valor já armazenado em `ankama_tag_publica`.
 - Produção ainda aguarda backup, aplicação das migrações validadas e nova auditoria RLS.
 
 O E2E recebeu `SUPABASE_URL` como URL raiz do projeto Supabase e concluiu a homologação em staging. Antes de qualquer execução adicional, confirme que o valor não seja o endpoint JWKS (`/auth/v1/.well-known/jwks.json`) nem pertença ao ambiente de produção. O arquivo local permanece ignorado pelo Git.
@@ -270,6 +271,7 @@ A suíte automatizada cobre, entre outros:
 - Inferência comunitária conservadora: histórico consistente, conflito de classes e descarte de evidência privada, antiga ou abaixo da confiança mínima.
 - Marcador local por conta para impedir repetição silenciosa da mesma luta.
 - Vinculação da mesma partida por contas diferentes e ordenação do histórico pela data real da partida.
+- Conta Ankama pública por padrão no fluxo de cadastro, com opção de ocultação no perfil.
 
 Últimos resultados verificáveis nesta atualização:
 
@@ -283,7 +285,7 @@ Os testes existentes cobrem o Companion, o parser, telemetria, perfil, partidas 
 
 ### Supabase real
 
-Os modelos e migrations estão implementados no repositório, mas ainda precisam ser aplicados e auditados no ambiente remoto. Em particular, a migração de privacidade torna públicos perfis existentes; revisar os dados expostos em staging antes de produção.
+Os modelos e migrations estão implementados no repositório, mas ainda precisam ser aplicados e auditados no ambiente remoto. Em particular, a migração de privacidade torna públicos perfis existentes; revisar os dados expostos em staging antes de produção. `20261209_ankama_public_by_default.sql` foi criada e enviada ao GitHub, mas ainda aguarda aplicação remota.
 
 ### Compatibilidade da deduplicação
 
@@ -374,7 +376,7 @@ flowchart LR
 O ambiente de staging já foi homologado. A próxima etapa é preparar a produção com controle explícito:
 
 1. Fazer o backup completo do projeto Supabase de produção.
-2. Aplicar em ordem todas as migrações pendentes, incluindo `20261207_characters_level.sql`, antes de usar a sincronização Ankama ampliada.
+2. Aplicar em ordem todas as migrações pendentes, incluindo `20261207_characters_level.sql` e `20261209_ankama_public_by_default.sql`, antes de usar a sincronização Ankama ampliada.
 3. Executar `scripts/audit_supabase_rls.sql` em produção e exigir somente `PASS`.
 4. Executar `scripts/reconcile_legacy_match_ids.py --dry-run` em produção e revisar o plano antes de qualquer alteração.
 5. Aplicar `--apply --confirm-staging` somente após a aprovação formal do plano e manter o backup disponível para reversão.
