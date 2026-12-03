@@ -52,6 +52,25 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(payload["linhas_combate"], linhas)
         self.assertEqual(len(payload["match_id"]), 64)
 
+    def test_marcador_silencioso_impede_reenvio_da_mesma_conta(self):
+        linhas = [
+            "[12:00:01][Registro de Lutas] Jogador Azul lança Espada.",
+            "[12:00:02][Registro de Lutas] Jogador Vermelho: -100 PV (Fogo)",
+            "[12:00:03][Registro de Lutas] O combate terminou",
+        ]
+
+        with patch.object(self.client, "_post_payload", return_value=("ok", "OK")) as post:
+            primeiro = self.client.enviar_combate_bruto(linhas)
+            segundo = self.client.enviar_combate_bruto(linhas)
+            self.assertEqual(primeiro[0], "ok")
+            self.assertEqual(segundo[0], "duplicado")
+            self.assertEqual(post.call_count, 1)
+
+            self.client.session_data = {"user_id": "outro-user", "access_token": "token-outro"}
+            terceiro = self.client.enviar_combate_bruto(linhas)
+        self.assertEqual(terceiro[0], "ok")
+        self.assertEqual(post.call_count, 2)
+
     def test_fila_recupera_apos_falha_e_retorna_sucesso(self):
         caminho = os.path.join(api_client.PASTA_FILA_OFFLINE, "offline.json")
         with open(caminho, "w", encoding="utf-8") as arquivo:

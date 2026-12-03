@@ -456,7 +456,7 @@ def _renderizar_perfil_publico(nome: str, servidor: str):
     sem_resultado = total - len(resultados_confirmados)
     win_rate = round(100 * vitorias / len(resultados_confirmados), 1) if resultados_confirmados else 0
     media_score = sum(float(item.get("score_mvp") or 0) for item in historico) / total
-    maestria = calcular_maestria_classes(historico)
+    maestria = calcular_maestria_classes(historico, perfil.get("personagens") or [])
     aliados = calcular_aliados_frequentes(historico, limite=5)
     coluna_resumo, coluna_historico = st.columns([1, 2.4], gap="large")
 
@@ -477,8 +477,10 @@ def _renderizar_perfil_publico(nome: str, servidor: str):
             classe = stats["classe"]
             icone = carregar_icone_local(classe)
             imagem = f'<img src="{icone}" width="18" height="18" style="border-radius:50%;vertical-align:middle;margin-right:5px;">' if icone else ""
+            nivel = stats.get("nivel") or 0
+            nivel_html = f'<span style="color:#9ba8b5;">Nv. {nivel}</span>' if nivel else '<span style="color:#6f7d89;">Nv. —</span>'
             linhas_maestria.append(
-                f'<tr style="color:#d6dee7;"><td style="padding:6px 3px;white-space:nowrap;">{imagem}{escape(classe)}</td>'
+                f'<tr style="color:#d6dee7;"><td style="padding:6px 3px;white-space:nowrap;">{imagem}{escape(classe)}<br>{nivel_html}</td>'
                 f'<td style="text-align:right;padding:6px 3px;">{stats["partidas"]}</td>'
                 f'<td style="text-align:right;padding:6px 3px;">{stats["win_rate"]:.1f}%</td>'
                 f'<td style="text-align:right;padding:6px 3px;">{stats["score_tt_medio"]:.1f}</td></tr>'

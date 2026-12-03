@@ -14,6 +14,8 @@ A entrega mais recente adicionou o cadastro pela máquina do usuário: o Compani
 
 O Companion agora também permite sincronizar personagens Ankama manualmente e tenta atualizá-los silenciosamente uma vez por dia ao abrir uma sessão conectada. Nomes, classes e níveis são enviados à entidade canônica `characters`, e a lista do perfil é atualizada; a data só é gravada após as gravações remotas confirmarem sucesso. A migration que adiciona `characters.level` e as alterações locais de grants ainda precisam ser aplicadas e homologadas em staging.
 
+A sincronização de partidas passou a incluir um marcador local por usuário e partida. Uma mesma conta não reenvia combate já processado; a mesma luta enviada por outra conta pode vincular os participantes à nova conta sem duplicar a partida. No banco, a migração `20261208_match_deduplication_by_user.sql` substitui a unicidade global da fila por uma unicidade composta de `match_id` e `user_id`.
+
 A versão atual é adequada para um piloto fechado após a homologação de staging. Os principais pontos que ainda devem ser concluídos antes de um lançamento público são:
 
 1. Aplicar e validar as migrações restantes em produção, incluindo `characters.level`, com backup prévio.
@@ -31,7 +33,8 @@ O agente desktop oferece:
 - Detecção de fim de combate.
 - Sincronização automática com Supabase.
 - Fila local offline.
-- Retentativas de envio.
+- Marcador local de partidas sincronizadas por conta.
+- Retentativas de envio sem reprocessamento silencioso da mesma luta.
 - Sessão persistida localmente.
 - Ícone na bandeja do Windows.
 - Status de parsing e sincronização.
@@ -102,7 +105,10 @@ O Score TT foi formalizado para:
 O dashboard Streamlit oferece:
 
 - Perfil público com preferência independente para exibição da tag Ankama.
-- Histórico de partidas.
+- Histórico de partidas em layout compacto de duas colunas, estilo OP.GG.
+- Filtros rápidos por modo e classe, maestria por classe com nível atual e aliados frequentes.
+- Cards expansíveis com MVP/SVP, Score TT, badges de insights e comparação das métricas dos participantes.
+- Ordenação do histórico público pelo `match_timestamp` da luta, evitando que reenvios alterem a posição cronológica.
 - Timeline por turno.
 - Análise de equipe.
 - Comparação de personagens.
@@ -160,6 +166,7 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 - Concessão de `select`, `update` e `delete` em tabelas de reconciliação para `service_role` (`20261205_reconcile_service_role_table_grants.sql`). Essas migrações foram incluídas no repositório, mas não substituem a homologação real no Supabase.
 - Grants autenticados para escrita de perfil sem leitura direta de `ankama_tag`, além da recriação da view mascarada e RPC `upsert_own_profile` (`20261206_profiles_authenticated_write_grants.sql`).
 - Coluna `characters.level` com validação de valor não negativo (`20261207_characters_level.sql`), usada pela sincronização recorrente do Companion. A migração precisa ser aplicada em staging antes de habilitar a sincronização contra o banco remoto.
+- Deduplicação da fila por jogador e partida (`20261208_match_deduplication_by_user.sql`) aplicada no projeto remoto informado pelo usuário. A chave composta permite vincular uma luta já existente a outros participantes sem permitir repetição da mesma partida pela mesma conta.
 
 ## 5. Segurança e privacidade
 
@@ -258,14 +265,16 @@ A suíte automatizada cobre, entre outros:
 - Classificação com modo explícito, suporte inicial a Belefone e hash que considera todos os eventos.
 - Reconciliação/mesclagem de IDs legado e canônico e preservação de vínculos dos participantes.
 - Inferência comunitária conservadora: histórico consistente, conflito de classes e descarte de evidência privada, antiga ou abaixo da confiança mínima.
+- Marcador local por conta para impedir repetição silenciosa da mesma luta.
+- Vinculação da mesma partida por contas diferentes e ordenação do histórico pela data real da partida.
 
 Últimos resultados verificáveis nesta atualização:
 
 ```text
-76 testes executados localmente após a implementação, todos aprovados (OK).
+79 testes executados localmente após a implementação, todos aprovados (OK).
 ```
 
-Os testes existentes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico e rotas públicas. A sincronização nova foi validada com respostas HTTP simuladas. O staging já validou auditoria RLS, E2E e reconciliação; a migration `characters.level` ainda precisa ser aplicada e validada com o banco remoto.
+Os testes existentes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico e rotas públicas. A sincronização foi validada com respostas HTTP simuladas, incluindo a repetição pela mesma conta e o envio pela segunda conta. O staging já validou auditoria RLS, E2E e reconciliação; a migration `characters.level` ainda precisa ser aplicada e validada com o banco remoto.
 
 ## 9. Riscos técnicos restantes
 
@@ -276,6 +285,8 @@ Os modelos e migrations estão implementados no repositório, mas ainda precisam
 ### Compatibilidade da deduplicação
 
 A composição do `match_id` foi ampliada para considerar todos os eventos e seus detalhes. O script `scripts/reconcile_legacy_match_ids.py` agora recalcula IDs usando eventos salvos, identifica divergências e mescla duplicatas nos modelos legado e canônico. Antes de reprocessar logs antigos, revisar a saída do dry-run; `--apply` exige chave `service_role` e altera dados remotos.
+
+A deduplicação agora possui duas camadas complementares: o Companion impede reenvio local da mesma luta pela mesma conta, enquanto o Supabase usa `(match_id, user_id)` na fila para permitir que uma luta comunitária seja vinculada a contas diferentes. Ao reconhecer uma partida já existente no processamento em nuvem, o serviço atualiza vínculos e participantes sem criar novo registro nem mover o timestamp original.
 
 ### Identificação humana
 
@@ -373,7 +384,7 @@ Passos adicionais já preparados:
 3. Testar perfil público com tag Ankama visível/oculta e partida privada.
 4. Executar exclusão completa em uma conta teste.
 5. Inserir uma partida simulada em ambos os modelos.
-6. Confirmar deduplicação por `match_id`.
+6. Confirmar deduplicação por `match_id`, repetição bloqueada pela mesma conta e vinculação permitida por uma segunda conta.
 7. Só então iniciar o piloto fechado com usuários reais.
 
 ## 13. Conclusão

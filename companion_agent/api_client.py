@@ -410,6 +410,30 @@ class SupabaseAgentClient:
             pass
         return resp.text[:200].strip() or f"Código HTTP {resp.status_code}"
 
+    def _arquivo_marcas_sincronizadas(self) -> str:
+        return os.path.join(PASTA_DADOS, "synced_match_ids.json")
+
+    def _marcas_sincronizadas(self) -> Dict[str, List[str]]:
+        try:
+            with open(self._arquivo_marcas_sincronizadas(), "r", encoding="utf-8") as arquivo:
+                dados = json.load(arquivo)
+            return dados if isinstance(dados, dict) else {}
+        except (OSError, ValueError, AttributeError):
+            return {}
+
+    def _marcar_match_sincronizado(self, user_id: str, match_id: str) -> None:
+        marcas = self._marcas_sincronizadas()
+        ids = marcas.get(str(user_id), [])
+        if match_id not in ids:
+            ids = [*ids, match_id]
+        marcas[str(user_id)] = ids[-5000:]
+        try:
+            os.makedirs(PASTA_DADOS, exist_ok=True)
+            with open(self._arquivo_marcas_sincronizadas(), "w", encoding="utf-8") as arquivo:
+                json.dump(marcas, arquivo, ensure_ascii=False)
+        except OSError:
+            pass
+
     def enviar_combate_bruto(self, linhas_combate: List[str]) -> Tuple[str, str]:
         """
         Retorna (status, mensagem), onde status pode ser:
@@ -433,6 +457,15 @@ class SupabaseAgentClient:
             match_id = hashlib.sha256("\n".join(linhas_combate[:25]).encode("utf-8")).hexdigest()
             parser_version = "1.0"
 
+        if match_id in self._marcas_sincronizadas().get(str(uid), []):
+            self.registrar_evento_local(
+                event_type="sync_match",
+                outcome="duplicado",
+                match_id=match_id,
+                detail="Marcador local silencioso: partida já sincronizada por esta conta.",
+            )
+            return "duplicado", "Esta partida já foi sincronizada anteriormente nesta conta."
+
         payload = {
             "user_id": uid,
             "match_id": match_id,
@@ -454,7 +487,11 @@ class SupabaseAgentClient:
             duration_ms=duration_ms,
         )
         if status == "duplicado":
+            self._marcar_match_sincronizado(str(uid), match_id)
             return "duplicado", "Esta partida já foi sincronizada anteriormente."
+
+        if status == "ok":
+            self._marcar_match_sincronizado(str(uid), match_id)
 
         if status != "ok":
             arq_offline = os.path.join(PASTA_FILA_OFFLINE, f"{int(time.time())}_{match_id}.json")

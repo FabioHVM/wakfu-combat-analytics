@@ -66,8 +66,27 @@ def _venceu_partida(contexto: Mapping) -> bool:
     return bool(contexto.get("team") and contexto.get("winner") and contexto["team"] == contexto["winner"])
 
 
-def calcular_maestria_classes(partidas: Iterable[Mapping]) -> List[dict]:
+def calcular_maestria_classes(
+    partidas: Iterable[Mapping], personagens_conta: Iterable[Mapping] | Mapping | None = None
+) -> List[dict]:
     """Aggregate a profile's games by class, preserving stable output ordering."""
+    niveis_por_classe = {}
+    if isinstance(personagens_conta, Mapping):
+        personagens_conta = personagens_conta.values() if isinstance(personagens_conta.get("personagens"), type(None)) else personagens_conta.get("personagens") or []
+    if isinstance(personagens_conta, Iterable) and not isinstance(personagens_conta, (str, bytes)):
+        for personagem in personagens_conta:
+            if not isinstance(personagem, Mapping):
+                continue
+            classe = str(personagem.get("classe") or personagem.get("class_name") or "").strip()
+            nivel = personagem.get("nivel") if "nivel" in personagem else personagem.get("level")
+            try:
+                nivel = int(nivel or 0)
+            except (TypeError, ValueError):
+                nivel = 0
+            if classe and nivel:
+                chave = classe.casefold()
+                niveis_por_classe[chave] = max(niveis_por_classe.get(chave, 0), nivel)
+
     acumulado = defaultdict(lambda: {
         "classe": "", "partidas": 0, "vitorias": 0, "derrotas": 0,
         "score_total": 0.0, "dano_total": 0, "cura_total": 0, "turnos_total": 0,
@@ -98,7 +117,8 @@ def calcular_maestria_classes(partidas: Iterable[Mapping]) -> List[dict]:
     resultado = []
     for stats in acumulado.values():
         jogos = stats["partidas"]
-        resultado.append({
+        nivel = niveis_por_classe.get(stats["classe"].casefold(), 0)
+        item = {
             "classe": stats["classe"],
             "partidas": jogos,
             "vitorias": stats["vitorias"],
@@ -109,13 +129,17 @@ def calcular_maestria_classes(partidas: Iterable[Mapping]) -> List[dict]:
             "score_tt_medio": round(stats["score_total"] / jogos, 2),
             "dano_por_turno_medio": round(stats["dano_total"] / stats["turnos_total"], 2),
             "cura_por_turno_media": round(stats["cura_total"] / stats["turnos_total"], 2),
-        })
+        }
+        if personagens_conta is not None:
+            item["nivel"] = nivel
+            item["level"] = nivel
+        resultado.append(item)
     return sorted(resultado, key=lambda item: (-item["partidas"], item["classe"].casefold()))
 
 
 def calcular_aliados_frequentes(partidas: Iterable[Mapping], limite: int = 5) -> List[dict]:
     """Return teammates most often seen alongside the profile, in stable order."""
-    acumulado = defaultdict(lambda: {"nome": "", "partidas_juntos": 0, "vitorias": 0, "derrotas": 0})
+    acumulado = defaultdict(lambda: {"nome": "", "servidor": "", "partidas_juntos": 0, "vitorias": 0, "derrotas": 0})
     partidas_processadas = set()
     for partida in partidas:
         if not isinstance(partida, Mapping):
@@ -146,6 +170,9 @@ def calcular_aliados_frequentes(partidas: Iterable[Mapping], limite: int = 5) ->
             aliados_vistos.add(chave_aliado)
             stats = acumulado[chave_aliado]
             stats["nome"] = nome_aliado
+            servidor_aliado = str(participante.get("servidor") or participante.get("server") or "").strip()
+            if servidor_aliado:
+                stats["servidor"] = servidor_aliado
             stats["partidas_juntos"] += 1
             stats["vitorias"] += int(venceu)
             stats["derrotas"] += int(bool(contexto.get("winner") and not venceu))
@@ -153,8 +180,9 @@ def calcular_aliados_frequentes(partidas: Iterable[Mapping], limite: int = 5) ->
     resultado = []
     for stats in acumulado.values():
         jogos = stats["partidas_juntos"]
+        item = {k: v for k, v in stats.items() if k != "servidor" or v}
         resultado.append({
-            **stats,
+            **item,
             "win_rate": round(
                 100 * stats["vitorias"] / (stats["vitorias"] + stats["derrotas"]), 1
             ) if stats["vitorias"] + stats["derrotas"] else 0,

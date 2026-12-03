@@ -566,7 +566,6 @@ def carregar_historico_publico(profile_id: str, limite: int = 40) -> List[dict]:
 
         participantes = (
             consulta
-            .order("created_at", desc=True)
             .limit(max(1, min(int(limite), 100)))
             .execute()
             .data or []
@@ -605,7 +604,11 @@ def carregar_historico_publico(profile_id: str, limite: int = 40) -> List[dict]:
             partida_copia = dict(partida)
             partida_copia["participants"] = parts_partida
             historico.append({**participante, "match": partida_copia})
-        return historico
+        historico.sort(
+            key=lambda item: str((item.get("match") or {}).get("match_timestamp") or ""),
+            reverse=True,
+        )
+        return historico[:max(1, min(int(limite), 100))]
     except Exception:
         return []
 

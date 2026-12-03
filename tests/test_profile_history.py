@@ -36,6 +36,33 @@ class ProfileHistoryTests(unittest.TestCase):
         })
         self.assertEqual(result[1]["classe"], "Iop")
 
+    def test_calculates_class_mastery_with_highest_character_level(self):
+        history = [
+            {
+                "character_name": "Aria", "class_name": "Belefone", "team": "Azul",
+                "score_mvp": 24, "damage": 1200,
+                "match": {"turn_count": 4, "winner_team": "Azul"},
+            },
+            {
+                "character_name": "Aria", "class_name": "Iop", "team": "Azul",
+                "score_mvp": 20, "damage": 900,
+                "match": {"turn_count": 3, "winner_team": "Azul"},
+            },
+        ]
+        personagens = [
+            {"nome": "Luna", "classe": "Belefone", "nivel": 198},
+            {"nome": "Aria", "classe": "Belefone", "level": 200},
+            {"nome": "Marlon", "classe": "Iop", "nivel": 175},
+        ]
+
+        result = calcular_maestria_classes(history, personagens)
+
+        belefone = next(item for item in result if item["classe"] == "Belefone")
+        iop = next(item for item in result if item["classe"] == "Iop")
+        self.assertEqual(belefone["nivel"], 200)
+        self.assertEqual(belefone["level"], 200)
+        self.assertEqual(iop["nivel"], 175)
+
     def test_calculates_frequent_allies_and_orders_ties_by_name(self):
         history = [
             {
@@ -71,6 +98,22 @@ class ProfileHistoryTests(unittest.TestCase):
         })
         self.assertEqual(result[1]["nome"], "Zed")
         self.assertEqual(len(result), 2)
+
+    def test_frequent_allies_include_server_when_available(self):
+        history = [{
+            "character_name": "Aria", "team": "Azul", "match_id": "m1",
+            "match": {
+                "winner_team": "Azul",
+                "participants": [
+                    {"character_name": "Aria", "team": "Azul"},
+                    {"character_name": "Bea", "team": "Azul", "servidor": "Ogrest"},
+                ],
+            },
+        }]
+
+        result = calcular_aliados_frequentes(history, limite=5)
+
+        self.assertEqual(result[0]["servidor"], "Ogrest")
 
     def test_unresolved_matches_are_not_counted_as_losses(self):
         history = [{
