@@ -148,6 +148,7 @@ class SupabaseAgentClient:
                     "id": user.get("id"),
                     "email": user.get("email"),
                     "nickname_wakfu": meta.get("nickname_wakfu") or email.split("@")[0],
+                    "ankama_tag": meta.get("ankama_tag", ""),
                     "servidor": meta.get("servidor", "Ogrest"),
                     "personagens": personagens,
                     "access_token": data["access_token"],
@@ -256,6 +257,93 @@ class SupabaseAgentClient:
     def buscar_personagens_ankama(self, ankama_tag: str, servidor: str = "Ogrest"):
         return buscar_personagens_ankama(ankama_tag, servidor)
 
+    def precisa_sincronizar_personagens_hoje(self) -> bool:
+        if not self.session_data:
+            return False
+        return self.session_data.get("ankama_last_sync_date") != time.strftime("%Y-%m-%d")
+
+    def sincronizar_personagens_ankama(self, forcar: bool = False) -> Tuple[bool, str, int]:
+        sessao = self.session_data
+        if not sessao:
+            return False, "Entre na sua conta antes de sincronizar personagens.", 0
+        if not forcar and not self.precisa_sincronizar_personagens_hoje():
+            return True, "Os personagens ja foram sincronizados hoje.", len(sessao.get("personagens") or [])
+
+        ankama_tag = str(sessao.get("ankama_tag") or "").strip()
+        user_id = sessao.get("user_id") or sessao.get("id")
+        access_token = sessao.get("access_token")
+        if not ankama_tag or not user_id or not access_token:
+            return False, "A sessao nao possui Conta Ankama ou credenciais validas.", 0
+
+        servidor = str(sessao.get("servidor") or "Ogrest")
+        ok, mensagem, personagens = self.buscar_personagens_ankama(ankama_tag, servidor)
+        if not ok:
+            return False, mensagem, 0
+
+        personagens = _filtrar_personagens(personagens)
+        if not personagens:
+            return False, "A consulta nao retornou personagens validos.", 0
+
+        personagens_db = []
+        for personagem in personagens:
+            nome = personagem["nome"].strip()
+            if not nome:
+                continue
+            try:
+                nivel = int(personagem.get("nivel") or 0)
+            except (TypeError, ValueError):
+                return False, f"Nivel invalido para o personagem {nome}.", 0
+            personagens_db.append({
+                "profile_id": user_id,
+                "name": nome,
+                "class_name": personagem["classe"].strip() or "Desconhecida",
+                "server": str(personagem.get("servidor") or servidor),
+                "level": nivel,
+            })
+        if not personagens_db:
+            return False, "A consulta nao retornou personagens com nome valido.", 0
+        headers = {
+            **self._headers_base(access_token),
+            "Prefer": "resolution=merge-duplicates,return=minimal",
+        }
+        try:
+            resposta_personagens = requests.post(
+                f"{SUPABASE_URL}/rest/v1/characters",
+                params={"on_conflict": "profile_id,name,server"},
+                headers=headers,
+                json=personagens_db,
+                timeout=12,
+            )
+            if resposta_personagens.status_code not in (200, 201, 204):
+                return False, f"Falha ao atualizar personagens: {self._extrair_mensagem_erro(resposta_personagens)}", 0
+
+            resposta_perfil = requests.patch(
+                f"{SUPABASE_URL}/rest/v1/profiles",
+                params={"id": f"eq.{user_id}"},
+                headers={**headers, "Prefer": "return=representation"},
+                json={"personagens": personagens},
+                timeout=12,
+            )
+            if resposta_perfil.status_code != 200:
+                return False, f"Personagens atualizados, mas falhou a atualizacao do perfil: {self._extrair_mensagem_erro(resposta_perfil)}", 0
+            try:
+                perfis_atualizados = resposta_perfil.json()
+            except (ValueError, TypeError):
+                perfis_atualizados = []
+            if not isinstance(perfis_atualizados, list) or not any(
+                str(perfil.get("id")) == str(user_id)
+                for perfil in perfis_atualizados
+                if isinstance(perfil, dict)
+            ):
+                return False, "Os personagens foram gravados, mas o perfil nao confirmou a atualizacao.", 0
+        except requests.RequestException as exc:
+            return False, f"Falha de conexao ao salvar personagens: {exc}", 0
+
+        sessao["personagens"] = personagens
+        sessao["ankama_last_sync_date"] = time.strftime("%Y-%m-%d")
+        self._salvar_sessao_local(sessao)
+        return True, mensagem, len(personagens)
+
     def _carregar_personagens_perfil(self, user_id: Optional[str], access_token: str) -> List[dict]:
         if not user_id or not access_token:
             return []
@@ -290,9 +378,13 @@ class SupabaseAgentClient:
             if resp.status_code == 200 and data.get("access_token"):
                 self.session_data["access_token"] = data["access_token"]
                 self.session_data["refresh_token"] = data.get("refresh_token", self.session_data["refresh_token"])
+                user = data.get("user") or {}
+                meta = user.get("user_metadata") or {}
+                if not self.session_data.get("ankama_tag"):
+                    self.session_data["ankama_tag"] = meta.get("ankama_tag", "")
+                if not self.session_data.get("servidor"):
+                    self.session_data["servidor"] = meta.get("servidor", "Ogrest")
                 if not _filtrar_personagens(self.session_data.get("personagens")):
-                    user = data.get("user") or {}
-                    meta = user.get("user_metadata") or {}
                     personagens = _filtrar_personagens(meta.get("personagens"))
                     if not personagens:
                         personagens = self._carregar_personagens_perfil(

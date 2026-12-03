@@ -12,6 +12,8 @@ A plataforma possui contrato de dados versionado, deduplicação por SHA-256, Sc
 
 A entrega mais recente adicionou o cadastro pela máquina do usuário: o Companion Agent consulta o perfil público da Ankama pela rede local, vincula os personagens encontrados ao perfil Supabase e permite a criação da conta sem depender da consulta HTTP bloqueada pelo servidor do Streamlit. O site mantém o login e passou a orientar o download do Companion para novos cadastros, removendo o formulário duplicado e o bloco público de onboarding. As migrações recentes de reconciliação e de proteção da tag estão no repositório, mas sua validação no Supabase remoto continua pendente. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
 
+O Companion agora também permite sincronizar personagens Ankama manualmente e tenta atualizá-los silenciosamente uma vez por dia ao abrir uma sessão conectada. Nomes, classes e níveis são enviados à entidade canônica `characters`, e a lista do perfil é atualizada; a data só é gravada após as gravações remotas confirmarem sucesso. A migration que adiciona `characters.level` e as alterações locais de grants ainda precisam ser aplicadas e homologadas em staging.
+
 A versão atual é adequada para um piloto fechado. Os principais pontos que ainda devem ser concluídos antes de um lançamento público são:
 
 1. Executar todas as migrações e a auditoria RLS no projeto Supabase staging.
@@ -39,6 +41,9 @@ O agente desktop oferece:
 - Cadastro de conta com e-mail, senha, nickname, servidor e tag Ankama.
 - Busca opcional de personagens no perfil público da Ankama feita pela rede local do usuário.
 - Persistência dos personagens encontrados no perfil Supabase durante o cadastro.
+- Botão "Sincronizar Personagens Ankama" na tela conectada e atualização automática diária ao abrir o Companion.
+- Atualização de personagens, classes e níveis no perfil e na tabela canônica `characters`; a sincronização roda em segundo plano e pode ser repetida manualmente.
+- A data da última sincronização bem-sucedida fica na sessão local; falhas da Ankama ou do Supabase não bloqueiam uma nova tentativa no mesmo dia.
 - Cadastro resiliente: a conta pode ser criada mesmo quando a Ankama bloqueia temporariamente a consulta.
 - Empacotamento one-file em `WakfuCombatSync.exe`.
 - Verificação pré-build que bloqueia secrets, sessões, logs e filas locais.
@@ -114,7 +119,7 @@ O dashboard Streamlit oferece:
 - Repositório Git: `https://github.com/FabioHVM/wakfu-combat-analytics`.
 - Branch principal: `main`.
 - Commit inicial registrado: `75089d0`.
-- Branch local `main` e remota `origin/main` sincronizadas no commit `46aaa1e` após a atualização geral do repositório.
+- Última base sincronizada antes desta entrega: `21daba9` (`main` e `origin/main`).
 - Secrets locais protegidos pelo `.gitignore`.
 - Executáveis, caches, ambientes virtuais, logs e filas locais excluídos do versionamento.
 - Link de download do Companion Agent configurável por `COMPANION_DOWNLOAD_URL` no Streamlit.
@@ -132,7 +137,7 @@ O dashboard Streamlit oferece:
 ### Entidades canonicas
 
 - `profiles`: conta e preferências.
-- `characters`: personagem, classe e servidor.
+- `characters`: personagem, classe, nível e servidor.
 - `matches`: partida, resultado, timestamp e telemetria.
 - `match_participants`: vínculo com perfil, personagem, equipe e métricas.
 
@@ -153,6 +158,8 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 - Proteção por grants de coluna para impedir leitura direta de `ankama_tag`, mantendo a view pública mascarada (`20261203_profiles_ankama_column_privacy.sql`). Essa migração está no repositório e ainda precisa ser aplicada em staging.
 - Cascade do relacionamento `match_participants.match_id` durante reconciliação de IDs (`20261204_match_participants_match_id_update_cascade.sql`).
 - Concessão de `select`, `update` e `delete` em tabelas de reconciliação para `service_role` (`20261205_reconcile_service_role_table_grants.sql`). Essas migrações foram incluídas no repositório, mas não substituem a homologação real no Supabase.
+- Grants autenticados para escrita de perfil sem leitura direta de `ankama_tag`, além da recriação da view mascarada e RPC `upsert_own_profile` (`20261206_profiles_authenticated_write_grants.sql`).
+- Coluna `characters.level` com validação de valor não negativo (`20261207_characters_level.sql`), usada pela sincronização recorrente do Companion. A migração precisa ser aplicada em staging antes de habilitar a sincronização contra o banco remoto.
 
 ## 5. Segurança e privacidade
 
@@ -179,6 +186,7 @@ Essa migração torna públicos os perfis existentes e define esse comportamento
 ### Controles ainda pendentes de validação
 
 - Executar todas as migrações no ambiente Supabase staging.
+- Incluir `20261206_profiles_authenticated_write_grants.sql` e `20261207_characters_level.sql` na aplicação em staging; confirmar que a sessão autenticada pode atualizar seu perfil e fazer upsert apenas dos próprios personagens.
 - Testar usuários diferentes com `anon` e `authenticated`.
 - Executar a auditoria SQL e exigir somente `PASS`.
 - Executar o E2E com `--confirm-staging`; ele apaga a Conta A de teste.
@@ -243,6 +251,7 @@ A suíte automatizada cobre, entre outros:
 - Fluxo completo com partida simulada.
 - Build seguro do executável Windows.
 - Detecção e restauração de personagens.
+- Sincronização Ankama manual/diária, atualização de perfil e entidade canônica e retentativa após falha.
 - Exclusão segura pela RPC no Supabase.
 - Auditoria dos scripts de staging.
 - Insights de partida, histórico de perfil, rotas públicas e visibilidade pública no banco.
@@ -254,10 +263,10 @@ A suíte automatizada cobre, entre outros:
 Últimos resultados verificáveis nesta atualização:
 
 ```text
-72 testes executados localmente, todos aprovados (OK).
+76 testes executados localmente após a implementação, todos aprovados (OK).
 ```
 
-Os testes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico e rotas públicas. A consulta Ankama no Companion foi validada separadamente com a conta pública de exemplo e os testes instrumentados do cadastro.
+Os testes existentes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico e rotas públicas. A sincronização nova foi validada com respostas HTTP simuladas; a migration `characters.level` e os grants ainda precisam de validação em staging.
 
 ## 9. Riscos técnicos restantes
 

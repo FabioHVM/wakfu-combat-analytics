@@ -95,6 +95,34 @@ def register_and_login(
         else f"Cadastro de {nickname} falhou ({message}) e o login de retomada tambem falhou: {login_message}",
     )
     require(user.get("id") and user.get("access_token"), f"Sessao incompleta para {nickname}.")
+
+    app_db.get_supabase_client.clear()
+    session_db = app_db.get_supabase_client()
+    require(session_db is not None, f"Nao foi possivel preparar a sessao local de {nickname}.")
+    session_db.postgrest.auth(user["access_token"])
+    try:
+        session_db.rpc("upsert_own_profile", {
+            "p_expected_user_id": user["id"],
+            "p_nickname": nickname,
+            "p_ankama_tag": f"{nickname}#STAGING",
+            "p_personagens": [{"nome": character, "classe": "Iop", "servidor": "Ogrest"}],
+            "p_servidor": "Ogrest",
+            "p_is_publico": True,
+            "p_ankama_tag_publica": True,
+            "p_consentimento": consent,
+        }).execute()
+        session_db.table("characters").upsert({
+            "profile_id": user["id"],
+            "name": character,
+            "class_name": "Iop",
+            "server": "Ogrest",
+        }, on_conflict="profile_id,name,server").select(
+            "profile_id,name,class_name,server"
+        ).execute()
+    except Exception as error:
+        require(False, f"Nao foi possivel preparar perfil/personagem de {nickname}: {error}")
+
+    user["ankama_tag"] = f"{nickname}#STAGING"
     return user
 
 
@@ -191,7 +219,7 @@ def run() -> None:
     character_b = nickname_b + " Iop"
 
     user_a = register_and_login(
-        app_db, email_a, password_a, nickname_a, character_a, False,
+        app_db, email_a, password_a, nickname_a, character_a, True,
         resume_existing=args.resume_existing_test_accounts,
     )
     user_b = register_and_login(
@@ -202,19 +230,47 @@ def run() -> None:
 
     session_a = sign_in_client(url, anon_key, user_a)
     session_b = sign_in_client(url, anon_key, user_b)
-    require(
-        app_db.atualizar_privacidade_usuario(user_a, is_publico=False, consentimento=False)[0],
-        "Nao foi possivel ocultar a Conta Ankama da Conta A.",
+    privacy_ok_a, privacy_message_a = app_db.atualizar_privacidade_usuario(
+        user_a, is_publico=False, consentimento=False
     )
     require(
-        app_db.atualizar_privacidade_usuario(user_b, is_publico=True, consentimento=True)[0],
-        "Nao foi possivel publicar a Conta Ankama da Conta B.",
+        privacy_ok_a,
+        f"Nao foi possivel ocultar a Conta Ankama da Conta A: {privacy_message_a}",
+    )
+    privacy_ok_b, privacy_message_b = app_db.atualizar_privacidade_usuario(
+        user_b, is_publico=True, consentimento=True
+    )
+    require(
+        privacy_ok_b,
+        f"Nao foi possivel publicar a Conta Ankama da Conta B: {privacy_message_b}",
     )
 
-    profile_a = query_rows(session_a, "profiles", "id,is_publico,consentimento_compartilhamento", id=user_a["id"])
-    profile_b = query_rows(session_b, "profiles", "id,is_publico,consentimento_compartilhamento", id=user_b["id"])
-    require(len(profile_a) == 1 and profile_a[0]["is_publico"] is True, "Perfil A nao ficou publico.")
-    require(len(profile_b) == 1 and profile_b[0]["is_publico"] is True, "Perfil B nao ficou publico.")
+    profile_a = query_rows(
+        session_a,
+        "profiles",
+        "id,is_publico,ankama_tag_publica,consentimento_compartilhamento",
+        id=user_a["id"],
+    )
+    profile_b = query_rows(
+        session_b,
+        "profiles",
+        "id,is_publico,ankama_tag_publica,consentimento_compartilhamento",
+        id=user_b["id"],
+    )
+    require(
+        len(profile_a) == 1
+        and profile_a[0]["is_publico"] is True
+        and profile_a[0]["consentimento_compartilhamento"] is True
+        and profile_a[0]["ankama_tag_publica"] is False,
+        f"Perfil A nao ficou publico e privado na tag: {profile_a}",
+    )
+    require(
+        len(profile_b) == 1
+        and profile_b[0]["is_publico"] is True
+        and profile_b[0]["consentimento_compartilhamento"] is True
+        and profile_b[0]["ankama_tag_publica"] is True,
+        f"Perfil B nao ficou publico e publico na tag: {profile_b}",
+    )
     for client, label in ((session_b, "authenticated"), (anonymous, "anon")):
         for profile_id in (user_a["id"], user_b["id"]):
             require(
@@ -227,7 +283,7 @@ def run() -> None:
         require(len(tag_a) == 1 and tag_a[0]["ankama_tag"] is None, f"{label} leu a Ankama tag privada de A.")
         require(
             len(tag_b) == 1 and tag_b[0]["ankama_tag"] == f"{nickname_b}#STAGING",
-            f"{label} nao leu a Ankama tag publica de B.",
+            f"{label} nao leu a Ankama tag publica de B. view_rows={tag_b}",
         )
     print("PASS: perfis publicos e ankama_tag mascarada conforme a preferencia")
 

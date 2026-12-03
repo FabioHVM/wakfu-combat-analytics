@@ -109,6 +109,88 @@ class AgentInstrumentationTest(unittest.TestCase):
         self.assertEqual(personagens[0]["nome"], "Personagem")
         self.assertEqual(get.call_args.args[0], "https://account.ankama.com/en/ankama-profile/Conta-1234/Wakfu")
 
+    def test_sincroniza_personagens_no_perfil_e_entidade_canonica(self):
+        self.client.session_data = {
+            "user_id": "user-123",
+            "access_token": "access-token",
+            "ankama_tag": "Conta#1234",
+            "servidor": "Ogrest",
+            "personagens": [],
+        }
+        personagem = {"nome": "Personagem", "classe": "Cra", "nivel": 200, "servidor": "Ogrest"}
+        characters_response = Mock(status_code=204, text="")
+        profile_response = Mock(status_code=200)
+        profile_response.json.return_value = [{"id": "user-123"}]
+        with patch.object(
+            self.client, "buscar_personagens_ankama", return_value=(True, "1 personagem encontrado", [personagem])
+        ), patch.object(api_client.requests, "post", return_value=characters_response) as post, patch.object(
+            api_client.requests, "patch", return_value=profile_response
+        ) as patch_request:
+            ok, mensagem, quantidade = self.client.sincronizar_personagens_ankama()
+
+        self.assertTrue(ok, mensagem)
+        self.assertEqual(quantidade, 1)
+        personagem_enviado = post.call_args.kwargs["json"][0]
+        self.assertEqual(personagem_enviado["profile_id"], "user-123")
+        self.assertEqual(personagem_enviado["class_name"], "Cra")
+        self.assertEqual(personagem_enviado["level"], 200)
+        self.assertEqual(patch_request.call_args.kwargs["json"]["personagens"], [personagem])
+        self.assertFalse(self.client.precisa_sincronizar_personagens_hoje())
+        self.assertEqual(self.client.session_data["personagens"], [personagem])
+
+    def test_perfil_sem_linha_atualizada_nao_marca_sincronizacao(self):
+        self.client.session_data = {
+            "user_id": "user-123",
+            "access_token": "access-token",
+            "ankama_tag": "Conta#1234",
+            "servidor": "Ogrest",
+        }
+        profile_response = Mock(status_code=200)
+        profile_response.json.return_value = []
+        with patch.object(
+            self.client,
+            "buscar_personagens_ankama",
+            return_value=(True, "1 personagem encontrado", [{"nome": "Personagem", "classe": "Cra", "nivel": 200}]),
+        ), patch.object(api_client.requests, "post", return_value=Mock(status_code=204)), patch.object(
+            api_client.requests, "patch", return_value=profile_response
+        ):
+            ok, mensagem, quantidade = self.client.sincronizar_personagens_ankama()
+
+        self.assertFalse(ok)
+        self.assertIn("nao confirmou", mensagem)
+        self.assertEqual(quantidade, 0)
+        self.assertTrue(self.client.precisa_sincronizar_personagens_hoje())
+
+    def test_nao_repete_sincronizacao_diaria(self):
+        self.client.session_data = {
+            "ankama_last_sync_date": time.strftime("%Y-%m-%d"),
+            "personagens": [{"nome": "Personagem", "classe": "Cra"}],
+        }
+        with patch.object(self.client, "buscar_personagens_ankama") as buscar:
+            ok, mensagem, quantidade = self.client.sincronizar_personagens_ankama()
+
+        self.assertTrue(ok)
+        self.assertEqual(quantidade, 1)
+        self.assertIn("hoje", mensagem)
+        buscar.assert_not_called()
+
+    def test_falha_ankama_nao_registra_sincronizacao_diaria(self):
+        self.client.session_data = {
+            "user_id": "user-123",
+            "access_token": "access-token",
+            "ankama_tag": "Conta#1234",
+            "servidor": "Ogrest",
+        }
+        with patch.object(
+            self.client, "buscar_personagens_ankama", return_value=(False, "Perfil indisponivel", [])
+        ):
+            ok, mensagem, quantidade = self.client.sincronizar_personagens_ankama()
+
+        self.assertFalse(ok)
+        self.assertEqual(mensagem, "Perfil indisponivel")
+        self.assertEqual(quantidade, 0)
+        self.assertTrue(self.client.precisa_sincronizar_personagens_hoje())
+
     def test_cadastro_com_confirmacao_de_email_nao_inicia_sessao(self):
         auth = Mock(status_code=200)
         auth.json.return_value = {"user": {"id": "user-123", "email": "player@example.com"}}

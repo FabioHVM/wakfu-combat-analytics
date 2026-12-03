@@ -105,15 +105,15 @@ def registrar_usuario(
             if res.session and res.session.access_token:
                 sb.postgrest.auth(res.session.access_token)
                 try:
-                    sb.table("profiles").upsert({
-                        "id": res.user.id,
-                        "nickname_wakfu": nick_limpo,
-                        "ankama_tag": tag_limpa,
-                        "personagens": personagens,
-                        "servidor": servidor,
-                        "is_publico": True,
-                        "ankama_tag_publica": False,
-                        "consentimento_compartilhamento": True
+                    sb.rpc("upsert_own_profile", {
+                        "p_expected_user_id": res.user.id,
+                        "p_nickname": nick_limpo,
+                        "p_ankama_tag": tag_limpa,
+                        "p_personagens": personagens,
+                        "p_servidor": servidor,
+                        "p_is_publico": True,
+                        "p_ankama_tag_publica": False,
+                        "p_consentimento": True,
                     }).execute()
                     _reivindicar_historico_global(sb, res.user.id, personagens)
                 except Exception as e:
@@ -211,12 +211,15 @@ def login_usuario(email: str, password: str) -> Tuple[bool, str, Optional[dict]]
 
             if nick_final != nick_db:
                 try:
-                    sb.table("profiles").upsert({
-                        "id": res.user.id,
-                        "nickname_wakfu": nick_final,
-                        "ankama_tag": tag_final,
-                        "personagens": chars_final,
-                        "servidor": srv_final
+                    sb.rpc("upsert_own_profile", {
+                        "p_expected_user_id": res.user.id,
+                        "p_nickname": nick_final,
+                        "p_ankama_tag": tag_final,
+                        "p_personagens": chars_final,
+                        "p_servidor": srv_final,
+                        "p_is_publico": True,
+                        "p_ankama_tag_publica": bool(perfil.get("ankama_tag_publica", False)),
+                        "p_consentimento": True,
                     }).execute()
                 except Exception:
                     pass
@@ -298,13 +301,28 @@ def atualizar_privacidade_usuario(user_session: dict, is_publico: bool, consenti
         sb.postgrest.auth(access_token)
 
     ankama_tag_publica = bool(is_publico)
+    ankama_tag = str(user_session.get("ankama_tag") or "").strip()
 
     try:
-        sb.table("profiles").update({
+        update_values = {
             "is_publico": True,
             "ankama_tag_publica": ankama_tag_publica,
             "consentimento_compartilhamento": True,
-        }).eq("id", uid).execute()
+        }
+        if ankama_tag:
+            update_values["ankama_tag"] = ankama_tag
+
+        response = sb.table("profiles").update(update_values).eq("id", uid).select(
+            "id,is_publico,ankama_tag_publica,consentimento_compartilhamento"
+        ).execute()
+        rows = response.data or []
+        if len(rows) != 1:
+            return False, f"Nenhuma linha de perfil foi atualizada para o usuario {uid}."
+        row = rows[0]
+        if not row.get("is_publico") or not row.get("consentimento_compartilhamento"):
+            return False, "A atualizacao não confirmou perfil publico e consentimento."
+        if bool(row.get("ankama_tag_publica")) != ankama_tag_publica:
+            return False, "A atualizacao não confirmou a preferencia da tag Ankama."
         return True, "Preferências de privacidade atualizadas."
     except Exception as e:
         return False, f"Não foi possível atualizar a privacidade: {e}"

@@ -140,6 +140,7 @@ class WakfuCompanionApp:
             salvar_caminho_log(self.caminho_log)
         self.partidas_enviadas = 0
         self.partidas_processadas = 0
+        self._sync_personagens_em_andamento = False
 
         self.root = tk.Tk()
         self.root.title("Wakfu Combat Report — Sync Agent")
@@ -380,8 +381,43 @@ class WakfuCompanionApp:
         else:
             messagebox.showerror("Erro no Login", msg)
 
+    def _agendar_sync_personagens_diaria(self):
+        sessao = self.client.session_data or {}
+        if sessao.get("ankama_tag") and self.client.precisa_sincronizar_personagens_hoje():
+            self._iniciar_sync_personagens(automatica=True)
+
+    def _iniciar_sync_personagens(self, automatica: bool = False):
+        if self._sync_personagens_em_andamento:
+            return
+        self._sync_personagens_em_andamento = True
+        if hasattr(self, "btn_sync_personagens"):
+            self.btn_sync_personagens.config(state="disabled")
+        if hasattr(self, "lbl_sync_personagens"):
+            self.lbl_sync_personagens.config(text="Consultando a Ankama...", fg="#A09B8C")
+
+        def sincronizar():
+            try:
+                resultado = self.client.sincronizar_personagens_ankama(forcar=not automatica)
+            except Exception as exc:
+                resultado = False, f"Falha inesperada na sincronizacao: {exc}", 0
+            try:
+                self.root.after(0, lambda: self._finalizar_sync_personagens(*resultado))
+            except RuntimeError:
+                pass
+
+        threading.Thread(target=sincronizar, daemon=True).start()
+
+    def _finalizar_sync_personagens(self, ok: bool, mensagem: str, quantidade: int):
+        self._sync_personagens_em_andamento = False
+        if hasattr(self, "btn_sync_personagens") and self.btn_sync_personagens.winfo_exists():
+            self.btn_sync_personagens.config(state="normal")
+        if hasattr(self, "lbl_sync_personagens") and self.lbl_sync_personagens.winfo_exists():
+            texto = f"{mensagem} ({quantidade} personagem(ns))." if ok else mensagem
+            self.lbl_sync_personagens.config(text=texto, fg="#0AC8B9" if ok else "#E6B84A")
+
     def _mostrar_tela_conectado(self):
         self._limpar_container()
+        self.root.geometry("420x560")
         sessao = self.client.session_data or {}
         nick = sessao.get("nickname_wakfu", "Jogador")
         srv = sessao.get("servidor", "Ogrest")
@@ -431,6 +467,18 @@ class WakfuCompanionApp:
         )
         self.lbl_parser.pack(anchor="w", pady=(0, 8))
 
+        self.btn_sync_personagens = tk.Button(
+            self.container, text="🔄 Sincronizar Personagens Ankama",
+            font=("Segoe UI", 9, "bold"), bg="#1E2328", fg="#F0E6D2", relief="flat",
+            command=lambda: self._iniciar_sync_personagens(automatica=False)
+        )
+        self.btn_sync_personagens.pack(fill="x", pady=(0, 2), ipady=5)
+        self.lbl_sync_personagens = tk.Label(
+            self.container, text="Personagens sincronizados automaticamente uma vez ao dia.",
+            font=("Segoe UI", 8), fg="#A09B8C", bg="#010A13", wraplength=365, justify="left"
+        )
+        self.lbl_sync_personagens.pack(anchor="w", pady=(0, 8))
+
         tk.Button(
             self.container, text="📂 Selecionar wakfu_chat.log manualmente",
             font=("Segoe UI", 9), bg="#1E2328", fg="#F0E6D2", relief="flat",
@@ -451,6 +499,7 @@ class WakfuCompanionApp:
             font=("Segoe UI", 9), bg="#3A151E", fg="#E84057", relief="flat",
             command=self._acao_sair
         ).pack(fill="x", ipady=5)
+        self._agendar_sync_personagens_diaria()
 
     def _selecionar_log_manual(self):
         caminho = filedialog.askopenfilename(
