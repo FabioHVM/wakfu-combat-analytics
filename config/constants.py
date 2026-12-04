@@ -37,6 +37,15 @@ FEITICOS_BASE = {
     "Dado Rebatido": "Ecaflip", "Roleta": "Ecaflip", "Cara ou Coroa": "Ecaflip", "Miaw": "Ecaflip", "Dado Seis": "Ecaflip", "Jogar de Novo": "Ecaflip", "Craps": "Ecaflip", "All In": "Ecaflip", "Topkaj": "Ecaflip", "Dados Adulterados": "Ecaflip", "Tudo ou Nada": "Ecaflip", "Deus Ecaflip": "Ecaflip",
     "Portal": "Eliotrope", "Wakmeha": "Eliotrope", "Tempestade": "Eliotrope", "Cataclismo": "Eliotrope", "Pulsação": "Eliotrope", "Exaltação": "Eliotrope", "Turbilhão": "Eliotrope", "Incandescência": "Eliotrope", "Égide Ardente": "Eliotrope",
     "Presa": "Ouginak", "Mordida": "Ouginak", "Latido": "Ouginak",
+    "Hidratada": "Sadida", "Arrepio Súbito": "Sadida", "Inchaço": "Sadida",
+    "Ervas Daninhas": "Sadida", "Glutonaria": "Sadida", "Estripador Agitado": "Sadida",
+    "Escudo e Entrega": "Sadida", "Proteção de Axe-Nôss": "Sadida", "Adubo": "Sadida",
+    "Candela": "Belefone", "Furola": "Belefone", "Pirólise": "Belefone",
+    "Aquilão": "Belefone", "Anima": "Belefone", "Zéfiro": "Belefone",
+    "Chuvarada": "Belefone", "Laguna": "Belefone", "Hidrólise": "Belefone",
+    "Istmo": "Belefone", "Canga": "Belefone", "Xilema": "Belefone",
+    "Aurora": "Belefone", "Lúmen": "Belefone", "Nascens": "Belefone",
+    "Drosera": "Belefone", "Domoko": "Belefone", "Gãodra": "Belefone",
 }
 
 INVOCACOES_CONHECIDAS = {
@@ -64,6 +73,8 @@ ENTIDADES_PVM_IGNORADAS = {
 CHEFES_PVM_CONHECIDOS = {
     "spectrex, o atormentador",
     "abraknyde ancestral",
+    "missiz frizz",
+    "miss frizz",
 }
 
 MONSTROS_CONHECIDOS = {
@@ -71,6 +82,7 @@ MONSTROS_CONHECIDOS = {
     "mímiko doméstico", "mímiko doce",
     "spectrex, o atormentador", "musclaure", "shushapa", "ocushu",
     "freira", "tiwallieuw wabbit", "abraknyde ancestral", "zespadon",
+    "guarda do norte", "rastreador do norte", "arqueiro do norte",
 }
 
 MONSTROS_SUBSTRINGS = (

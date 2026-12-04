@@ -380,7 +380,7 @@ def buscar_partidas_publicas(limite: int = 12) -> List[dict]:
     try:
         partidas = (
             sb.table("matches")
-            .select("match_id, match_type, winner_team, turn_count, match_timestamp, is_public, sent_by")
+            .select("match_id, match_type, winner_team, turn_count, match_timestamp, telemetry_json, classes_json, knockouts_json, is_public, sent_by")
             .order("match_timestamp", desc=True)
             .limit(max(1, min(int(limite) * 4, 300)))
             .execute()

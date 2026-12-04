@@ -9,7 +9,7 @@ from parser.combat_parser import extrair_combates_do_log
 from services.icon_cache import ler_css, carregar_icone_local, obter_icone_magia_b64
 from services.companion_download import carregar_companion_agent, obter_url_download_companion
 from services.mvp import detectar_time_vencedor, calcular_pontuacao_mvp, identificar_mvp_e_svp
-from services.class_detector import classificar_tipo_combate
+from services.class_detector import classificar_tipo_combate, times_padrao_pvm
 from services.badges import calcular_badges_partida
 from services.database import (
     get_supabase_client, login_usuario,
@@ -244,7 +244,7 @@ def _sincronizar_combates_automaticamente(combates_brutos: list, pesos_mvp: dict
         classes_c = {p: comb.classes.get(p, "Desconhecida") for p in parts}
         tipo_c = classificar_tipo_combate(comb.classes, comb.mode)
         if tipo_c == "PvM":
-            times_c = {p: ("Vermelho" if classes_c[p] == "Desconhecida" else "Azul") for p in parts}
+            times_c = times_padrao_pvm(parts)
         else:
             times_c = {p: ("Azul" if i % 2 == 0 else "Vermelho") for i, p in enumerate(parts)}
 
@@ -419,10 +419,7 @@ def _renderizar_conteudo_dashboard(modo_jogo: str, caminho_log: str, modo_transm
 
     tipo_partida = classificar_tipo_combate(combate_atual.classes, combate_atual.mode)
     if tipo_partida == "PvM":
-        config_times = {
-            p: ("Vermelho" if config_classes[p] == "Desconhecida" else "Azul")
-            for p in participantes
-        }
+        config_times = times_padrao_pvm(participantes)
     else:
         config_times = {p: ("Azul" if i % 2 == 0 else "Vermelho") for i, p in enumerate(participantes)}
 

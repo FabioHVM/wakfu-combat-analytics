@@ -15,6 +15,11 @@ from services.database import (
     carregar_perfil_publico,
 )
 from services.companion_download import carregar_companion_agent, obter_url_download_companion
+from services.class_detector import (
+    classificar_tipo_combate,
+    inferir_classes_por_eventos,
+    times_padrao_pvm,
+)
 from services.icon_cache import carregar_icone_local
 from services.mvp import calcular_pontuacao_mvp, identificar_mvp_e_svp
 from services.profile_history import calcular_aliados_frequentes, calcular_maestria_classes
@@ -132,7 +137,42 @@ def _renderizar_card_perfil_busca(perfil: dict, indice: int, key_prefix: str, se
             _abrir_perfil(nome_exibir, servidor_exibir)
 
 
+def _normalizar_partida_para_exibicao(partida: dict) -> dict:
+    jogadores = [dict(p) for p in (partida.get("participants") or [])]
+    classes_json = partida.get("classes_json") or {}
+    classes = {
+        str(p.get("character_name") or ""): str(p.get("class_name") or "Desconhecida")
+        for p in jogadores
+        if p.get("character_name")
+    }
+    classes.update({
+        str(nome): str(classes_json.get(nome, classes.get(nome, "Desconhecida") or "Desconhecida"))
+        for nome in classes
+    })
+
+    eventos = _normalizar_eventos(partida.get("telemetry_json"), jogadores)
+    classes = inferir_classes_por_eventos(classes, eventos)
+    participantes = list(classes)
+    tipo = classificar_tipo_combate(classes, partida.get("match_type"))
+
+    if tipo == "PvM":
+        times = times_padrao_pvm(participantes)
+        partida["match_type"] = "PvM"
+    else:
+        times = {str(p.get("character_name") or ""): str(p.get("team") or "Azul") for p in jogadores}
+
+    for jogador in jogadores:
+        nome = str(jogador.get("character_name") or "")
+        jogador["class_name"] = classes.get(nome, "Desconhecida")
+        jogador["team"] = times.get(nome, jogador.get("team") or "Azul")
+
+    partida["participants"] = jogadores
+    partida["classes_json"] = classes
+    return partida
+
+
 def _renderizar_cartao_partida(partida: dict, indice: int, key_prefix: str = "public"):
+    partida = _normalizar_partida_para_exibicao(partida)
     jogadores = partida.get("participants") or []
     azuis = [p for p in jogadores if p.get("team") == "Azul"]
     vermelhos = [p for p in jogadores if p.get("team") == "Vermelho"]
@@ -594,6 +634,10 @@ def _renderizar_relatorio_publico(match_id: str):
     knockouts = partida.get("knockouts_json") or {}
     knockouts = {str(name): int(turn) for name, turn in knockouts.items()}
     eventos = _normalizar_eventos(partida.get("telemetry_json"), jogadores_registros)
+    config_classes = inferir_classes_por_eventos(config_classes, eventos)
+    tipo_combate = classificar_tipo_combate(config_classes, partida.get("match_type"))
+    if tipo_combate == "PvM":
+        config_times = times_padrao_pvm(participantes)
     df = pd.DataFrame(eventos, columns=["Turno", "Atacante", "Alvo", "Tipo", "Valor", "Magia", "Detalhe"])
     if df.empty:
         df = pd.DataFrame(columns=["Turno", "Atacante", "Alvo", "Tipo", "Valor", "Magia", "Detalhe"])

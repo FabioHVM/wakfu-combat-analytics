@@ -176,6 +176,15 @@ class EndToEndTelemetryTTTest(unittest.TestCase):
             "Spectrex, o Atormentador": "Desconhecida",
         }), "PvM")
 
+    def test_missiz_frizz_com_nome_de_personagem_e_pvm_mesmo_com_modo_pvp_salvo(self):
+        from services.class_detector import classificar_tipo_combate
+
+        self.assertEqual(classificar_tipo_combate({
+            "Vetisto": "Belefone",
+            "Kya, Missiz Frizz": "Desconhecida",
+            "Arqueiro do Norte": "Desconhecida",
+        }, "pvp"), "PvM")
+
     def test_pvp_real_sem_mob_permanece_pvp(self):
         from services.class_detector import classificar_tipo_combate
 
@@ -200,6 +209,63 @@ class EndToEndTelemetryTTTest(unittest.TestCase):
         }
         for feitico, classe in casos.items():
             self.assertEqual(descobrir_classe_magia(feitico), classe)
+
+    def test_feiticos_ativos_de_belefone_identificam_a_classe(self):
+        from services.class_detector import descobrir_classe_magia
+
+        feiticos = [
+            "Candela", "Furola", "Pirólise", "Aquilão", "Anima", "Zéfiro",
+            "Chuvarada", "Laguna", "Hidrólise", "Istmo", "Canga", "Xilema",
+            "Aurora", "Lúmen", "Nascens", "Drosera", "Domoko", "Gãodra",
+        ]
+        for feitico in feiticos:
+            with self.subTest(feitico=feitico):
+                self.assertEqual(descobrir_classe_magia(feitico), "Belefone")
+
+    def test_infere_classe_desconhecida_dos_eventos_salvos(self):
+        from services.class_detector import inferir_classes_por_eventos
+
+        classes = inferir_classes_por_eventos(
+            {"Bo Liade": "Desconhecida", "Kya, Missiz Frizz": "Desconhecida"},
+            [
+                {"Atacante": "Bo Liade", "Magia": "Aurora"},
+                {"Atacante": "Kya, Missiz Frizz", "Magia": "Ataque"},
+            ],
+        )
+
+        self.assertEqual(classes["Bo Liade"], "Belefone")
+        self.assertEqual(classes["Kya, Missiz Frizz"], "Desconhecida")
+
+    def test_inferes_sadida_e_nao_atribui_belefone_a_mob(self):
+        from services.class_detector import inferir_classes_por_eventos
+
+        classes = inferir_classes_por_eventos(
+            {
+                "Allicaris": "Desconhecida",
+                "Guarda do Norte": "Belefone",
+            },
+            [
+                {"Atacante": "Allicaris", "Magia": "Ervas Daninhas"},
+                {"Atacante": "Guarda do Norte", "Magia": "Lúmen"},
+            ],
+        )
+
+        self.assertEqual(classes["Allicaris"], "Sadida")
+        self.assertEqual(classes["Guarda do Norte"], "Desconhecida")
+
+    def test_times_pvm_nao_tratam_todo_desconhecido_como_inimigo(self):
+        from services.class_detector import times_padrao_pvm
+
+        self.assertEqual(times_padrao_pvm([
+            "Bo Liade", "Kya, Missiz Frizz", "Guarda do Norte",
+            "Rastreador do Norte", "Arqueiro do Norte",
+        ]), {
+            "Bo Liade": "Azul",
+            "Kya, Missiz Frizz": "Vermelho",
+            "Guarda do Norte": "Vermelho",
+            "Rastreador do Norte": "Vermelho",
+            "Arqueiro do Norte": "Vermelho",
+        })
 
     def test_normalizacao_de_aliases_de_classe(self):
         from services.class_detector import normalizar_classe

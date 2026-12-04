@@ -45,6 +45,8 @@ def eh_chefe_pvm(nome: str) -> bool:
         return False
     if nome_low in CHEFES_PVM_CONHECIDOS:
         return True
+    if "missiz frizz" in nome_low or "miss frizz" in nome_low:
+        return True
     return ", o " in f" {nome_low}" or ", a " in f" {nome_low}"
 
 def eh_monstro_comum(nome: str) -> bool:
@@ -66,6 +68,18 @@ def eh_monstro_ou_invocacao(nome: str, donos_invocacoes: Optional[Dict[str, str]
     if eh_invocacao(nome, donos_invocacoes or {}):
         return True
     return any(substr in nome_low for substr in MONSTROS_SUBSTRINGS)
+
+
+def times_padrao_pvm(participantes: list) -> Dict[str, str]:
+    return {
+        nome: (
+            "Vermelho"
+            if eh_chefe_pvm(nome) or eh_monstro_ou_invocacao(nome)
+            else "Azul"
+        )
+        for nome in participantes
+    }
+
 
 def classificar_tipo_combate(classes_participantes: Dict[str, str], modo: Optional[str] = None) -> str:
     """
@@ -131,6 +145,28 @@ def normalizar_classe(classe: str) -> str:
     }
     chave = nome.lower()
     return aliases.get(chave, nome)
+
+
+def inferir_classes_por_eventos(classes_participantes: Dict[str, str], eventos: list) -> Dict[str, str]:
+    classes = {
+        nome: (
+            "Desconhecida"
+            if eh_chefe_pvm(nome) or eh_monstro_ou_invocacao(nome)
+            else normalizar_classe(str(classe or "Desconhecida"))
+        )
+        for nome, classe in classes_participantes.items()
+    }
+    for evento in eventos:
+        atacante = str(evento.get("Atacante") or "").strip()
+        magia = str(evento.get("Magia") or "").strip()
+        if not atacante or eh_chefe_pvm(atacante) or eh_monstro_ou_invocacao(atacante):
+            continue
+        if classes.get(atacante, "Desconhecida") != "Desconhecida":
+            continue
+        classe = descobrir_classe_magia(magia)
+        if classe:
+            classes[atacante] = normalizar_classe(classe)
+    return classes
 
 
 def resolver_classe_para_nome(nome_personagem: str, classe_atual: str = "Desconhecida") -> str:

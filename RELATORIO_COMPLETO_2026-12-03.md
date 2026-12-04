@@ -2,6 +2,15 @@
 
 Data: 3 de dezembro de 2026
 
+## O que mudou nesta revisão
+
+- Adicionado reconhecimento dos 18 feitiços ativos de Beléfone e dos feitiços Sadida observados nos combates, permitindo exibir as classes e seus ícones locais.
+- A inferência de classe pela telemetria não atribui classe jogável a chefes, monstros ou invocações conhecidos, mesmo quando usam uma magia cadastrada para uma classe.
+- A classificação de equipes PvM agora distingue jogadores de mobs por entidades conhecidas, sem usar "classe desconhecida" como sinônimo de inimigo. Nomes de NPCs do combate de Missiz Frizz foram acrescentados ao catálogo.
+- Cards públicos de partidas antigas reavaliam classe, modo e equipes a partir da telemetria persistida, sem alterar os registros no Supabase.
+- O vencedor continua `Indefinido` quando o registro não confirma uma equipe vencedora. Nem o destaque/MVP, nem o K.O. isolado de um boss é usado para inventar o resultado.
+- Foram adicionados testes de regressão para feitiços de Beléfone e Sadida, proteção contra classificar mobs como jogadores e distribuição de times PvM.
+
 ## 1. Resumo executivo
 
 O Wakfu Combat Analytics alcançou um ciclo funcional completo:
@@ -74,7 +83,9 @@ O motor identifica:
 
 O parser possui versão `1.0`. O `match_id` SHA-256 é determinístico pelos participantes e por todos os eventos normalizados, incluindo magia e detalhes; a chave não depende apenas dos primeiros 15 eventos.
 
-A classificação usa o modo PvP/PvM explícito do log quando disponível, preservando a detecção de mobs conhecidos. Isso evita classificar duelos de classes ainda desconhecidas como PvM. Belefone foi incluído no catálogo de classes e seu ícone local é reconhecido; a detecção automática da classe ainda depende do catálogo de magias ou do perfil Ankama.
+A classificação usa o modo PvP/PvM explícito do log quando disponível, preservando a detecção de chefes e mobs conhecidos. Chefes como Missiz Frizz também são reconhecidos quando o nome do participante inclui a alcunha. Beléfone e Sadida têm mapeamentos explícitos de feitiços; os ícones locais de ambas as classes são carregados pelo nome da classe.
+
+Nos relatórios públicos, partidas históricas podem ter classes e equipes recalculadas para exibição a partir dos eventos e nomes de entidades persistidos. A inferência de classe ignora chefes, monstros e invocações reconhecidos, para que uma magia de Beléfone usada por um mob não transforme o mob em jogador Beléfone. Essa correção de apresentação não regrava os registros originais do Supabase.
 
 Foi adicionado `scripts/reconcile_legacy_match_ids.py` para recalcular os IDs com os eventos normalizados já persistidos nos modelos legado e canônico. O modo padrão é `--dry-run`; `--apply` é explícito. Duplicatas são consolidadas preservando os vínculos dos participantes, e referências canônicas ao registro legado sobrevivente são atualizadas antes da remoção de duplicatas. A execução requer `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`.
 
@@ -86,6 +97,8 @@ A detecção de classe usa:
 - Normalização de aliases.
 - Perfil Ankama quando disponível.
 - Diferenciação entre humanos, chefes, mobs e invocações.
+- Identificação de Beléfone pelos 18 feitiços ativos informados e de Sadida pelos feitiços observados nos casos reais.
+- Bloqueio de inferência de classe jogável para mobs e chefes conhecidos, mesmo quando a telemetria associa a eles uma magia do catálogo de classes.
 - Conservadorismo: conflitos ou falta de evidência permanecem como `Desconhecida`.
 - Inferência comunitária auxiliar para participantes ainda desconhecidos: considera partidas públicas recentes e validadas do mesmo personagem/servidor, e só escolhe uma classe quando a evidência concorda.
 
@@ -118,6 +131,8 @@ O dashboard Streamlit oferece:
 - Configuração manual de equipes, classes e vencedor.
 - Filtros por PvP e PvM.
 - Rotas públicas e visualização pública dedicada (`ui/public_view.py`, `analytics/public_routes.py`).
+- Correção de classes, modo e equipes PvM na exibição de partidas públicas antigas, usando os eventos já armazenados e sem alterar os dados remotos.
+- Resultado público permanece `Indefinido` se a partida não tiver um vencedor confirmado; destaque por pontuação e K.O. isolado de chefe não são tratados como prova de vitória.
 - Insights de partida (`analytics/match_insights.py`) e histórico de perfil (`services/profile_history.py`).
 - Login único no popover da barra superior, com criação de conta orientada ao Companion Agent.
 - Remoção do bloco público duplicado de onboarding/download; o instalador continua disponível no fluxo de login e em estados próprios do perfil.
@@ -266,7 +281,8 @@ A suíte automatizada cobre, entre outros:
 - Auditoria dos scripts de staging.
 - Insights de partida, histórico de perfil, rotas públicas e visibilidade pública no banco.
 - Detecção de log e ícone de personagem no agente.
-- Classificação com modo explícito, suporte inicial a Belefone e hash que considera todos os eventos.
+- Classificação com modo explícito, mapeamento dos feitiços de Beléfone e Sadida, proteção contra inferência de classe em mobs e hash que considera todos os eventos.
+- Regressões de times PvM com participantes desconhecidos, mobs com nomes conhecidos e resultado público indeterminado quando não há vencedor confirmado.
 - Reconciliação/mesclagem de IDs legado e canônico e preservação de vínculos dos participantes.
 - Inferência comunitária conservadora: histórico consistente, conflito de classes e descarte de evidência privada, antiga ou abaixo da confiança mínima.
 - Marcador local por conta para impedir repetição silenciosa da mesma luta.
@@ -276,7 +292,7 @@ A suíte automatizada cobre, entre outros:
 Últimos resultados verificáveis nesta atualização:
 
 ```text
-79 testes executados localmente após a implementação, todos aprovados (OK).
+84 testes executados localmente após esta revisão, todos aprovados (OK).
 ```
 
 Os testes existentes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico e rotas públicas. A sincronização foi validada com respostas HTTP simuladas, incluindo a repetição pela mesma conta e o envio pela segunda conta. O staging já validou auditoria RLS, E2E e reconciliação; a migration `characters.level` ainda precisa ser aplicada e validada com o banco remoto.
