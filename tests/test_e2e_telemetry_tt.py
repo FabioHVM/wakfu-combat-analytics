@@ -176,6 +176,30 @@ class EndToEndTelemetryTTTest(unittest.TestCase):
             "Spectrex, o Atormentador": "Desconhecida",
         }), "PvM")
 
+    def test_piu_real_sem_alcunha_e_reconhecido_como_chefe(self):
+        from services.class_detector import classificar_tipo_combate, eh_chefe_pvm
+
+        self.assertTrue(eh_chefe_pvm("Piu Real"))
+        self.assertFalse(eh_chefe_pvm("Piu"))
+        self.assertEqual(classificar_tipo_combate({
+            "Cephora": "Iop",
+            "Piu Real": "Desconhecida",
+        }), "PvM")
+
+    def test_luta_contra_piu_real_e_preservada_pelo_parser(self):
+        linhas = [
+            "[12:00:01][Registro de Lutas] Jogador entrou automaticamente em um combate",
+            "[12:00:02][Registro de Lutas] Jogador lança Ataque.",
+            "[12:00:03][Registro de Lutas] Piu Real: -100 PV (Fogo)",
+            "[12:00:04][Registro de Lutas] O combate terminou",
+        ]
+
+        combates = extrair_combates_do_log(linhas)
+
+        self.assertEqual(len(combates), 1)
+        self.assertIn("Piu Real", combates[0].participantes)
+        self.assertEqual(combates[0].mode, "pvm")
+
     def test_missiz_frizz_com_nome_de_personagem_e_pvm_mesmo_com_modo_pvp_salvo(self):
         from services.class_detector import classificar_tipo_combate
 

@@ -22,7 +22,9 @@ Data: 7 de dezembro de 2026
 - Foram adicionados testes para confirmar os seis nomes e o truncamento de participantes extras nos dois tipos de card.
 - Participantes sem classe identificada agora usam um ícone tático neutro nos cards públicos e de perfil, com dimensões alinhadas às demais classes; o histórico de perfil exibe vitória ou derrota pela perspectiva do jogador.
 - O relatório detalhado permite baixar um card PNG 800x420 para Discord, renderizado localmente com Pillow, incluindo equipes, Score TT, MVP/SVP e os destaques de dano, cura e mitigação.
-- A suíte passou de 94 para 96 testes, com cobertura da geração PNG em memória e do resultado contextual no perfil.
+- O catálogo de chefes passou a ser sincronizado da Enciclopédia oficial: chefes de calabouço são identificados por drops com “Ficha” e Chefes Supremos pela família oficial.
+- A lista sincronizada contém 136 chefes (114 de calabouço e 22 Supremos); três registros sem nome na fonte foram sinalizados e ignorados.
+- A suíte completa passou de 96 para 102 testes, incluindo casos de extração dos drops, paginação, Chefes Supremos e preservação do combate contra o Piu Real.
 
 ## 1. Resumo executivo
 
@@ -96,6 +98,10 @@ O motor identifica:
 
 O parser possui versão `1.0`. O `match_id` SHA-256 é determinístico pelos participantes e por todos os eventos normalizados, incluindo magia e detalhes; a chave não depende apenas dos primeiros 15 eventos.
 
+O reconhecimento de chefes também passou a usar evidência da Enciclopédia, além dos critérios legados por alcunha. `scripts/sincronizar_bosses_ankama.py` classifica chefes de calabouço quando algum drop contém “Ficha” e Chefes Supremos pela família “Chefes Supremos”, gerando `data/wakfu_bosses_pt.json`. O detector consulta os nomes exatos do catálogo, sem confundir outros Pius com chefes. O Piu Real é identificado pelo drop “Ficha Rudimentar”.
+
+Na coleta de 7 de dezembro de 2026, foram gerados 136 registros: 114 chefes de calabouço e 22 Supremos. Três entradas sem nome (IDs 5931, 5932 e 5933) foram sinalizadas e ignoradas. A URL antiga com `monster_type[]=boss` não filtra os resultados atuais; o sincronizador percorre a paginação real e valida a contagem para não tratar todos os monstros como chefes. Para atualizar o catálogo, execute `python scripts\sincronizar_bosses_ankama.py` na raiz do projeto e reinicie o aplicativo. A Enciclopédia atual apresenta 862 registros em 36 páginas; a conferência individual dos detalhes leva cerca de meia hora com intervalo de 1,5 s entre requisições.
+
 A classificação usa o modo PvP/PvM explícito do log quando disponível, preservando a detecção de chefes e mobs conhecidos. Chefes como Missiz Frizz também são reconhecidos quando o nome do participante inclui a alcunha. Beléfone e Sadida têm mapeamentos explícitos de feitiços; os ícones locais de ambas as classes são carregados pelo nome da classe.
 
 Nos relatórios públicos, partidas históricas podem ter classes e equipes recalculadas para exibição a partir dos eventos e nomes de entidades persistidos. A inferência de classe ignora chefes, monstros e invocações reconhecidos, para que uma magia de Beléfone usada por um mob não transforme o mob em jogador Beléfone. Essa correção de apresentação não regrava os registros originais do Supabase.
@@ -158,7 +164,7 @@ O dashboard Streamlit oferece:
 - Repositório Git: `https://github.com/FabioHVM/wakfu-combat-analytics`.
 - Branch principal: `main`.
 - Commit inicial registrado: `75089d0`.
-- Última base sincronizada antes desta entrega: `21daba9` (`main` e `origin/main`).
+- Última base sincronizada antes desta entrega: `d1a09ed` (`main` e `origin/main`).
 - Secrets locais protegidos pelo `.gitignore`.
 - Executáveis, caches, ambientes virtuais, logs e filas locais excluídos do versionamento.
 - Link de download do Companion Agent configurável por `COMPANION_DOWNLOAD_URL` no Streamlit.
@@ -299,6 +305,7 @@ A suíte automatizada cobre, entre outros:
 - Detecção de log e ícone de personagem no agente.
 - Classificação com modo explícito, mapeamento dos feitiços de Beléfone e Sadida, proteção contra inferência de classe em mobs e hash que considera todos os eventos.
 - Regressões de times PvM com participantes desconhecidos, mobs com nomes conhecidos e resultado público indeterminado quando não há vencedor confirmado.
+- Extração do catálogo oficial de chefes por drop de fichas, reconhecimento de Chefes Supremos e preservação da luta contra o Piu Real sem classificar Pius comuns como chefes.
 - Reconciliação/mesclagem de IDs legado e canônico e preservação de vínculos dos participantes.
 - Inferência comunitária conservadora: histórico consistente, conflito de classes e descarte de evidência privada, antiga ou abaixo da confiança mínima.
 - Marcador local por conta para impedir repetição silenciosa da mesma luta.
@@ -314,10 +321,10 @@ A suíte automatizada cobre, entre outros:
 Últimos resultados verificáveis nesta atualização:
 
 ```text
-96 testes executados localmente em 7 de dezembro de 2026, todos aprovados (OK).
+102 testes executados localmente em 7 de dezembro de 2026, todos aprovados (OK).
 ```
 
-Os testes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico, rotas públicas, configuração do cliente Supabase, normalização legada/canônica, importação das camadas sem Streamlit, cards de partida com seis participantes por equipe e o card compartilhável. A sincronização foi validada com respostas HTTP simuladas, incluindo a repetição pela mesma conta e o envio pela segunda conta. A suíte foi executada com `python.exe -m unittest discover -s tests`; os 94 testes anteriores e 2 testes novos para geração do PNG em memória e resultado contextual no perfil passaram. O staging já validou auditoria RLS, E2E e reconciliação; a migration `characters.level` ainda precisa ser aplicada e validada com o banco remoto.
+Os testes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico, rotas públicas, configuração do cliente Supabase, normalização legada/canônica, importação das camadas sem Streamlit, cards de partida com seis participantes por equipe, o card compartilhável e a sincronização do catálogo de chefes. Os seis testes mais recentes cobrem a extração de “Ficha Rudimentar”, a família de Chefes Supremos, a paginação atual da Enciclopédia, o carregamento do catálogo e a preservação/classificação do combate contra o Piu Real. A suíte completa foi executada com `python.exe -m unittest discover -s tests`; os 102 testes passaram. A sincronização Ankama foi validada contra a Enciclopédia oficial, percorrendo as 36 páginas e conferindo os detalhes de 859 monstros com nome. O staging já validou auditoria RLS, E2E e reconciliação; a migration `characters.level` ainda precisa ser aplicada e validada com o banco remoto.
 
 ## 9. Riscos técnicos restantes
 
@@ -465,6 +472,8 @@ A plataforma já deixou de ser apenas um MVP local. Ela possui os blocos essenci
 - Busca pública por tag Ankama pela view mascarada `public_profiles`, sem consultar diretamente dados ocultos.
 - Serviços importáveis sem Streamlit, com acesso opcional a `st.secrets` apenas em runtime e cache via `functools.lru_cache`.
 - Cards de partidas públicas e histórico de perfil com limite padronizado de seis participantes por equipe, layout sem corte e testes para nomes e excedentes.
-- Suíte local atualizada para 96 testes, todos aprovados em 7 de dezembro de 2026.
+- Catálogo da Enciclopédia oficial com 136 chefes identificados por drop de ficha ou família de Chefe Supremo; o Piu Real é classificado corretamente e Pius comuns permanecem mobs.
+- Sincronizador paginado com intervalo de requisições, validação da contagem da fonte e aviso para registros sem nome.
+- Suíte local atualizada para 102 testes, todos aprovados em 7 de dezembro de 2026.
 
 O principal direcionamento agora não é adicionar mais funcionalidades ao dashboard. É estabilizar o sistema real, validar o Supabase, medir a qualidade com partidas reais e só então expandir benchmarks, endpoints FastAPI e frontend público independente.

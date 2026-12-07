@@ -11,6 +11,7 @@ SERVIDORES_EM_BREVE = ("Rubilax", "Pandora")
 MAX_PLAYERS_PER_TEAM = 6
 
 CATALOG_JSON_PATH = os.path.join(DATA_DIR, "dados_wakfu.json")
+BOSSES_JSON_PATH = os.path.join(DATA_DIR, "wakfu_bosses_pt.json")
 DEFAULT_LOG_PATH = os.path.expandvars(r"%APPDATA%\zaap\gamesLogs\wakfu\logs\wakfu_chat.log")
 
 CLASSES_WAKFU = {

@@ -3,11 +3,12 @@ import json
 from functools import lru_cache
 from typing import Dict, Optional
 from config.constants import (
-    CATALOG_JSON_PATH, FEITICOS_BASE,
+    BOSSES_JSON_PATH, CATALOG_JSON_PATH, FEITICOS_BASE,
     INVOCACOES_CONHECIDAS, INVOCACOES_SUBSTRINGS,
     MONSTROS_CONHECIDOS, MONSTROS_SUBSTRINGS,
     ENTIDADES_PVM_IGNORADAS, CHEFES_PVM_CONHECIDOS,
 )
+
 
 @lru_cache(maxsize=1)
 def carregar_catalogo_ankama() -> Dict[str, dict]:
@@ -15,6 +16,26 @@ def carregar_catalogo_ankama() -> Dict[str, dict]:
         with open(CATALOG_JSON_PATH, "r", encoding="utf-8") as f:
             return json.load(f)
     return {}
+
+
+@lru_cache(maxsize=1)
+def carregar_nomes_chefes_catalogo() -> frozenset:
+    if not os.path.exists(BOSSES_JSON_PATH):
+        return frozenset()
+
+    with open(BOSSES_JSON_PATH, "r", encoding="utf-8") as f:
+        catalogo = json.load(f)
+
+    if not isinstance(catalogo, list):
+        raise ValueError(f"Catálogo de chefes inválido: {BOSSES_JSON_PATH}")
+
+    nomes = set()
+    for registro in catalogo:
+        if not isinstance(registro, dict) or not isinstance(registro.get("name"), str):
+            raise ValueError(f"Registro inválido no catálogo de chefes: {BOSSES_JSON_PATH}")
+        nomes.add(registro["name"].strip().casefold())
+    return frozenset(nomes)
+
 
 def descobrir_classe_magia(nome_magia: str) -> Optional[str]:
     catalogo = carregar_catalogo_ankama()
@@ -40,10 +61,10 @@ def eh_monstro(nome: str, donos_monstros: Dict[str, str]) -> bool:
     return any(p in nome_low for p in MONSTROS_SUBSTRINGS)
 
 def eh_chefe_pvm(nome: str) -> bool:
-    nome_low = nome.lower().strip()
+    nome_low = nome.strip().casefold()
     if nome_low in ENTIDADES_PVM_IGNORADAS:
         return False
-    if nome_low in CHEFES_PVM_CONHECIDOS:
+    if nome_low in CHEFES_PVM_CONHECIDOS or nome_low in carregar_nomes_chefes_catalogo():
         return True
     if "missiz frizz" in nome_low or "miss frizz" in nome_low:
         return True
