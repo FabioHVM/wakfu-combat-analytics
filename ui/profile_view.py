@@ -5,6 +5,7 @@ from urllib.parse import quote
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from config.constants import MAX_PLAYERS_PER_TEAM
 from services.icon_cache import carregar_icone_local
 from services.database import carregar_historico_usuario, carregar_historico_personagem
 from services.profile_history import (
@@ -283,7 +284,7 @@ def _gerar_html_card_fechado(reg: dict, comb: dict, user_venceu: bool, time_azul
 
     def _render_mini_lista(membros: list, cor_time: str) -> str:
         itens = []
-        for p in membros[:4]:
+        for p in membros[:MAX_PLAYERS_PER_TEAM]:
             p_nome = p.get("nome_personagem", "")
             is_u = p_nome.strip().lower() == user_low
             peso_font = "800" if is_u else "500"
@@ -753,7 +754,8 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
         border-radius: 6px;
         padding: 9px 14px;
         width: 100%;
-        height: 72px;
+        min-height: 72px;
+        height: auto;
         box-sizing: border-box;
         transition: filter 0.12s ease;
     }
@@ -781,7 +783,8 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 8px;
-        overflow: hidden;
+        min-width: 0;
+        overflow: visible;
     }
     .opgg-expanded-panel {
         background: #050D1A;
@@ -1110,7 +1113,7 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
             is_open = st.session_state.get(state_key, False)
 
             # Card Compacto Horizontal + Botão de Seta na extremidade direita
-            c_card, c_arrow = st.columns([11.3, 0.7])
+            c_card, c_arrow = st.columns([11.3, 0.7], vertical_alignment="center")
             with c_card:
                 html_card = _gerar_html_card_fechado(reg, comb, user_venceu, time_azul, time_vermelho, nome_char_user)
                 _html(html_card)

@@ -6,7 +6,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from analytics.match_insights import generate_match_insights
-from config.constants import SERVIDORES_DISPONIVEIS, SERVIDORES_EM_BREVE
+from config.constants import MAX_PLAYERS_PER_TEAM, SERVIDORES_DISPONIVEIS, SERVIDORES_EM_BREVE
 from services.database import (
     buscar_partidas_publicas,
     buscar_perfis_publicos,
@@ -208,7 +208,7 @@ def _renderizar_cartao_partida(partida: dict, indice: int, key_prefix: str = "pu
 
     def _mini_time(lista: list) -> str:
         itens = []
-        for p in lista[:4]:
+        for p in lista[:MAX_PLAYERS_PER_TEAM]:
             p_nome = escape(str(p.get("character_name") or "?"))
             ic = carregar_icone_local(p.get("class_name") or "Desconhecida")
             av = f'<img src="{ic}" width="13" height="13" style="border-radius:50%;vertical-align:middle;margin-right:3px;">' if ic else '<span style="margin-right:3px;">•</span>'
