@@ -4,10 +4,16 @@ from services.profile_history import (
     calcular_aliados_frequentes,
     calcular_maestria_classes,
     filtrar_historico_perfil,
+    resultado_partida_perfil,
 )
 
 
 class ProfileHistoryTests(unittest.TestCase):
+    def test_profile_match_result_is_contextual_to_the_players_team(self):
+        self.assertEqual(resultado_partida_perfil("Azul", "Azul"), "VITÓRIA")
+        self.assertEqual(resultado_partida_perfil("Vermelho", "Azul"), "DERROTA")
+        self.assertEqual(resultado_partida_perfil("Azul", None), "INDEFINIDO")
+
     def test_calculates_class_mastery_including_belefone(self):
         history = [
             {

@@ -3,21 +3,7 @@
 from collections import defaultdict
 from typing import Dict, Iterable, Mapping, Optional
 
-
-_EVENT_ALIASES = {
-    "dano": "damage",
-    "damage": "damage",
-    "cura": "healing",
-    "healing": "healing",
-    "armadura": "armor",
-    "armor": "armor",
-    "armadura_quebrada": "armor_absorbed",
-    "armor_absorbed": "armor_absorbed",
-    "pa_pm_perdido": "control",
-    "pa_pm_lost": "control",
-    "res_removida": "control",
-    "resistance_removed": "control",
-}
+from analytics.event_normalizer import normalizar_eventos, tipo_evento_canonico
 
 
 def _value(event: Mapping, *keys, default=None):
@@ -29,7 +15,7 @@ def _value(event: Mapping, *keys, default=None):
 
 def _event_type(event: Mapping) -> str:
     raw = str(_value(event, "Tipo", "event_type", "type", default="")).strip().lower()
-    return _EVENT_ALIASES.get(raw, raw)
+    return tipo_evento_canonico(raw)
 
 
 def generate_match_insights(
@@ -43,10 +29,7 @@ def generate_match_insights(
     Accepts legacy normalized event rows (Turno/Atacante/Tipo/Valor) and
     canonical telemetry rows (turn/actor_id/event_type/value).
     """
-    if hasattr(events, "to_dict"):
-        rows = events.to_dict(orient="records")
-    else:
-        rows = list(events or [])
+    rows = normalizar_eventos(events)
     teams = teams or {}
     knockouts = knockouts or {}
     names = list(dict.fromkeys(str(name) for name in (participants or []) if name))
@@ -79,7 +62,7 @@ def generate_match_insights(
         actor = str(actor) if actor is not None else None
         target = str(target) if target is not None else None
 
-        if actor and kind in {"damage", "healing", "armor", "control"} and amount > 0:
+        if actor and kind in {"damage", "healing", "armor", "control", "resistance_removed"} and amount > 0:
             active_turns[actor].add(turn)
         if actor and kind == "damage":
             damage_by_player[actor] += amount
@@ -88,7 +71,7 @@ def generate_match_insights(
             damage_taken[target] += amount
         if target and kind == "armor_absorbed":
             armor_absorbed[target] += amount
-        if actor and kind == "control":
+        if actor and kind in {"control", "resistance_removed"}:
             control[actor] += amount
         if actor and target and target in knockouts:
             ko_turn = int(knockouts[target])

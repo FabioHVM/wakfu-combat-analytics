@@ -1,6 +1,7 @@
 from collections import defaultdict
 from typing import Iterable, List, Mapping
 
+from analytics.event_normalizer import normalizar_nome_personagem
 from services.class_detector import classificar_tipo_combate
 
 
@@ -12,13 +13,15 @@ def _contexto_partida_perfil(partida: Mapping) -> dict:
         or partida.get("player_name")
         or ""
     ).strip()
+    nome_normalizado = normalizar_nome_personagem(nome)
     participantes = combate.get("participants") or combate.get("combate_participantes") or []
     participante_proprio = next(
         (
             participante for participante in participantes
             if isinstance(participante, Mapping)
-            and str(participante.get("character_name") or participante.get("nome_personagem") or "").strip().casefold()
-            == nome.casefold()
+            and normalizar_nome_personagem(
+                participante.get("character_name") or participante.get("nome_personagem")
+            ) == nome_normalizado
         ),
         {},
     )
@@ -29,7 +32,7 @@ def _contexto_partida_perfil(partida: Mapping) -> dict:
         or participante_proprio.get("class_name")
         or participante_proprio.get("classe")
         or next(
-            (valor for chave, valor in classes.items() if str(chave).strip().casefold() == nome.casefold()),
+            (valor for chave, valor in classes.items() if normalizar_nome_personagem(chave) == nome_normalizado),
             None,
         )
         or "Desconhecida"
@@ -62,8 +65,15 @@ def _contexto_partida_perfil(partida: Mapping) -> dict:
     }
 
 
+def resultado_partida_perfil(time_proprio: object, time_vencedor: object) -> str:
+    """Return the outcome from the profile character's team's perspective."""
+    if not time_proprio or not time_vencedor:
+        return "INDEFINIDO"
+    return "VITÓRIA" if time_proprio == time_vencedor else "DERROTA"
+
+
 def _venceu_partida(contexto: Mapping) -> bool:
-    return bool(contexto.get("team") and contexto.get("winner") and contexto["team"] == contexto["winner"])
+    return resultado_partida_perfil(contexto.get("team"), contexto.get("winner")) == "VITÓRIA"
 
 
 def calcular_maestria_classes(
@@ -150,7 +160,7 @@ def calcular_aliados_frequentes(partidas: Iterable[Mapping], limite: int = 5) ->
         if not nome_proprio or not time_proprio:
             continue
         id_partida = contexto["id_partida"]
-        chave_partida = (id_partida, nome_proprio.casefold()) if id_partida else None
+        chave_partida = (id_partida, normalizar_nome_personagem(nome_proprio)) if id_partida else None
         if chave_partida and chave_partida in partidas_processadas:
             continue
         if chave_partida:
@@ -162,9 +172,9 @@ def calcular_aliados_frequentes(partidas: Iterable[Mapping], limite: int = 5) ->
                 continue
             nome_aliado = str(participante.get("character_name") or participante.get("nome_personagem") or "").strip()
             time_aliado = participante.get("team") or participante.get("time")
-            if not nome_aliado or nome_aliado.casefold() == nome_proprio.casefold() or time_aliado != time_proprio:
+            if not nome_aliado or normalizar_nome_personagem(nome_aliado) == normalizar_nome_personagem(nome_proprio) or time_aliado != time_proprio:
                 continue
-            chave_aliado = nome_aliado.casefold()
+            chave_aliado = normalizar_nome_personagem(nome_aliado)
             if chave_aliado in aliados_vistos:
                 continue
             aliados_vistos.add(chave_aliado)
@@ -187,7 +197,7 @@ def calcular_aliados_frequentes(partidas: Iterable[Mapping], limite: int = 5) ->
                 100 * stats["vitorias"] / (stats["vitorias"] + stats["derrotas"]), 1
             ) if stats["vitorias"] + stats["derrotas"] else 0,
         })
-    resultado.sort(key=lambda item: (-item["partidas_juntos"], item["nome"].casefold()))
+    resultado.sort(key=lambda item: (-item["partidas_juntos"], normalizar_nome_personagem(item["nome"])))
     return resultado[:max(0, int(limite))]
 
 
@@ -204,11 +214,11 @@ def _chaves_dedup_partida(registro: Mapping, combate: Mapping) -> List[tuple]:
     participantes_raw = combate.get("combate_participantes") or []
     classes = combate.get("classes_json") or {}
     nomes_part = sorted({
-        str(p.get("nome_personagem") or "").strip().casefold()
+        normalizar_nome_personagem(p.get("nome_personagem"))
         for p in participantes_raw
         if isinstance(p, Mapping) and p.get("nome_personagem")
     } or {
-        str(nome).strip().casefold()
+        normalizar_nome_personagem(nome)
         for nome in classes.keys()
         if nome
     })
@@ -239,7 +249,7 @@ def _chaves_dedup_partida(registro: Mapping, combate: Mapping) -> List[tuple]:
     ):
         stats_sig = tuple(sorted(
             (
-                str(p.get("nome_personagem") or "").strip().casefold(),
+                normalizar_nome_personagem(p.get("nome_personagem")),
                 int(p.get("dano") or 0),
                 int(p.get("cura") or 0),
                 int(p.get("armadura") or 0),
@@ -258,7 +268,7 @@ def filtrar_historico_perfil(
     filtro_modo: str = "Todas",
 ) -> List[dict]:
     """Keep the account's own, reportable matches in newest-first order, deduplicated."""
-    nomes_validos = {str(nome).strip().casefold() for nome in nomes_proprios if nome}
+    nomes_validos = {normalizar_nome_personagem(nome) for nome in nomes_proprios if nome}
     modo_pedido = filtro_modo.replace("🌐", "").replace("⚔️", "").replace("🐉", "").strip()
     partidas_validas = []
 
@@ -266,7 +276,7 @@ def filtrar_historico_perfil(
         if not isinstance(registro, Mapping):
             continue
         nome_jogador = str(registro.get("nome_personagem") or "").strip()
-        if not nome_jogador or nome_jogador.casefold() not in nomes_validos:
+        if not nome_jogador or normalizar_nome_personagem(nome_jogador) not in nomes_validos:
             continue
 
         combate = registro.get("combates")

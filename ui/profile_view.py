@@ -1,4 +1,3 @@
-import re
 from html import escape as escape_html
 from urllib.parse import quote
 
@@ -6,8 +5,9 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 from config.constants import MAX_PLAYERS_PER_TEAM
-from services.icon_cache import carregar_icone_local
-from services.database import carregar_historico_usuario, carregar_historico_personagem
+from services.icon_cache import carregar_icone_local, obter_icone_neutro_b64
+from services.database import carregar_historico_usuario
+from analytics.event_normalizer import normalizar_eventos
 from services.profile_history import (
     calcular_aliados_frequentes,
     calcular_maestria_classes,
@@ -15,6 +15,7 @@ from services.profile_history import (
 )
 from services.badges import calcular_badges_partida
 from services.score_tt import DEFAULT_SCORE_TT_WEIGHTS
+from services.statistics import soma_jogador
 from ui.placar import renderizar_placar_interativo
 from ui.public_view import renderizar_busca_publica
 
@@ -72,40 +73,26 @@ def _formatar_tempo_relativo(criado_em_str: str) -> str:
         return str(criado_em_str)[:10]
 
 
-def _extrair_boss_pvm(lista_parts: list) -> str:
-    inimigos = [p["nome_personagem"] for p in lista_parts if p.get("time") == "Vermelho" and p.get("nome_personagem")]
-    if not inimigos:
-        return "Monstros / Calabouço"
-    candidatos = [n for n in inimigos if not n.strip().startswith("[")]
-    if not candidatos:
-        candidatos = inimigos
-    padrao_alcunha = re.compile(r",\s*(o|a|os|as|do|da|dos|das|de)\b|\b(o|a)\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ]", re.IGNORECASE)
-    for nome in candidatos:
-        if padrao_alcunha.search(nome):
-            return nome
-    return max(candidatos, key=len)
-
-
 def _extrair_metricas_teia_partida(eventos_json: list, nome_char: str) -> dict:
     if not eventos_json:
         return {k: 0.0 for k in EIXOS_TEIA_METRICAS}
 
-    df = pd.DataFrame(eventos_json)
+    df = pd.DataFrame(normalizar_eventos(eventos_json))
     if df.empty or "Tipo" not in df.columns:
         return {k: 0.0 for k in EIXOS_TEIA_METRICAS}
 
     meus_atos = df[df["Atacante"] == nome_char]
-    como_alvo = df[df["Alvo"] == nome_char]
+    participantes = [nome_char]
 
-    dano = float(meus_atos[meus_atos["Tipo"] == "Dano"]["Valor"].sum())
-    cura = float(meus_atos[meus_atos["Tipo"] == "Cura"]["Valor"].sum())
-    armadura = float(meus_atos[meus_atos["Tipo"] == "Armadura"]["Valor"].sum())
-    tanque = float(como_alvo[como_alvo["Tipo"] == "Dano"]["Valor"].sum())
+    dano = float(soma_jogador(df, "Dano", "Atacante", participantes)[nome_char])
+    cura = float(soma_jogador(df, "Cura", "Atacante", participantes)[nome_char])
+    armadura = float(soma_jogador(df, "Armadura", "Atacante", participantes)[nome_char])
+    tanque = float(soma_jogador(df, "Dano", "Alvo", participantes)[nome_char])
 
     papm_rem = float(meus_atos[meus_atos["Tipo"].isin(["PA_Rem", "PM_Rem"])]["Valor"].sum())
     papm_conc = float(meus_atos[meus_atos["Tipo"].isin(["PA_Conc", "PM_Conc"])]["Valor"].sum())
     controle = papm_rem + papm_conc
-    res_rem = float(meus_atos[meus_atos["Tipo"] == "RES_Rem"]["Valor"].sum())
+    res_rem = float(soma_jogador(df, "RES_Rem", "Atacante", participantes)[nome_char])
 
     return {
         "Dano Causado": dano,
@@ -291,8 +278,9 @@ def _gerar_html_card_fechado(reg: dict, comb: dict, user_venceu: bool, time_azul
             cor_nome = "#FFFFFF" if is_u else "#A09B8C"
             ic = carregar_icone_local(p.get("classe", "Desconhecida"))
             avatar_mini = (
-                f'<img src="{ic}" width="14" height="14" style="border-radius:50%; vertical-align:middle; margin-right:3px;">'
-                if ic else '<span style="font-size:11px; margin-right:2px;">•</span>'
+                f'<img src="{ic}" width="14" height="14" alt="Ícone de classe" style="border-radius:50%; vertical-align:middle; margin-right:3px;">'
+                if ic else
+                f'<img src="{obter_icone_neutro_b64()}" width="14" height="14" alt="Entidade sem classe identificada" style="border-radius:50%; vertical-align:middle; margin-right:3px;">'
             )
             itens.append(
                 f'<div style="display:flex; align-items:center; font-size:11px; max-width:98px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:{cor_nome}; font-weight:{peso_font};">'
@@ -370,8 +358,9 @@ def _renderizar_aba_visao_geral(comb: dict, time_azul: list, time_vermelho: list
             cls = p.get("classe", "Desconhecida")
             ic = carregar_icone_local(cls)
             avatar_html = (
-                f'<img src="{ic}" width="26" height="26" style="border-radius:50%; border:1px solid {cor_tema}; object-fit:cover;">'
-                if ic else '<span>⚔️</span>'
+                f'<img src="{ic}" width="26" height="26" alt="Ícone de classe" style="border-radius:50%; border:1px solid {cor_tema}; object-fit:cover;">'
+                if ic else
+                f'<img src="{obter_icone_neutro_b64()}" width="26" height="26" alt="Entidade sem classe identificada" style="border-radius:50%; border:1px solid {cor_tema}; object-fit:cover;">'
             )
 
             pos = posicoes_map.get(p_nome, 1)

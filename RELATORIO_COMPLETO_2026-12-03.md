@@ -1,6 +1,6 @@
 # Relatório Completo — Wakfu Combat Analytics
 
-Data: 3 de dezembro de 2026
+Data: 4 de dezembro de 2026
 
 ## O que mudou nesta revisão
 
@@ -10,6 +10,10 @@ Data: 3 de dezembro de 2026
 - Cards públicos de partidas antigas reavaliam classe, modo e equipes a partir da telemetria persistida, sem alterar os registros no Supabase.
 - O vencedor continua `Indefinido` quando o registro não confirma uma equipe vencedora. Nem o destaque/MVP, nem o K.O. isolado de um boss é usado para inventar o resultado.
 - Foram adicionados testes de regressão para feitiços de Beléfone e Sadida, proteção contra classificar mobs como jogadores e distribuição de times PvM.
+- O cliente Supabase foi extraído para `services/supabase_client.py`, com credenciais injetáveis, fallback por ambiente e acesso opcional a `st.secrets`; o módulo `services.database` mantém a API compatível e `.clear()`.
+- Os serviços de configuração e download deixaram de importar Streamlit no topo e usam cache da biblioteca padrão; `analytics/` e `services/` podem ser importados sem Streamlit.
+- A inferência comunitária foi isolada em Python puro; a busca do histórico público agora fica em `services/database.py`, mantendo a janela de 90 dias, confiança mínima 80 e resultado `Desconhecida` em conflitos.
+- A suíte passou de 84 para 89 testes, incluindo cobertura de injeção/fallback do cliente, inferência com histórico pré-carregado e imports sem Streamlit.
 
 ## 1. Resumo executivo
 
@@ -103,6 +107,8 @@ A detecção de classe usa:
 - Inferência comunitária auxiliar para participantes ainda desconhecidos: considera partidas públicas recentes e validadas do mesmo personagem/servidor, e só escolhe uma classe quando a evidência concorda.
 
 A inferência comunitária usa uma janela de 90 dias e confiança mínima de 80. Se houver classes diferentes, dados insuficientes ou nenhuma associação segura entre personagem e servidor, o resultado continua `Desconhecida`. Ela é aplicada no salvamento em nuvem; o parser offline não consulta o Supabase.
+
+A camada `analytics/` recebe registros já carregados e não consulta o Supabase. A consulta que localiza personagem, participantes e partidas públicas foi movida para `services/database.py`; a configuração e criação do cliente ficam em `services/supabase_client.py`. O cliente aceita `url` e `key` injetáveis, prioriza variáveis de ambiente e consulta `st.secrets` apenas quando Streamlit está disponível. O cache e o carregamento do Companion usam `functools.lru_cache`, e os módulos de `analytics/` e `services/` são importáveis sem Streamlit instalado.
 
 ### 2.4 Score TT 1.0
 
@@ -288,14 +294,16 @@ A suíte automatizada cobre, entre outros:
 - Marcador local por conta para impedir repetição silenciosa da mesma luta.
 - Vinculação da mesma partida por contas diferentes e ordenação do histórico pela data real da partida.
 - Conta Ankama pública por padrão no fluxo de cadastro, com opção de ocultação no perfil.
+- Cliente Supabase configurável por injeção, com fallback por ambiente e integração opcional com Streamlit.
+- Importação de `analytics/` e `services/` sem Streamlit e inferência comunitária separada da consulta ao banco.
 
 Últimos resultados verificáveis nesta atualização:
 
 ```text
-84 testes executados localmente após esta revisão, todos aprovados (OK).
+89 testes executados localmente em 4 de dezembro de 2026, todos aprovados (OK).
 ```
 
-Os testes existentes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico e rotas públicas. A sincronização foi validada com respostas HTTP simuladas, incluindo a repetição pela mesma conta e o envio pela segunda conta. O staging já validou auditoria RLS, E2E e reconciliação; a migration `characters.level` ainda precisa ser aplicada e validada com o banco remoto.
+Os testes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico, rotas públicas, configuração do cliente Supabase e importação das camadas sem Streamlit. A sincronização foi validada com respostas HTTP simuladas, incluindo a repetição pela mesma conta e o envio pela segunda conta. A suíte foi executada com `python.exe -m unittest discover -s tests -v`; os 84 testes anteriores e 5 testes adicionados passaram. O staging já validou auditoria RLS, E2E e reconciliação; a migration `characters.level` ainda precisa ser aplicada e validada com o banco remoto.
 
 ## 9. Riscos técnicos restantes
 
@@ -364,6 +372,8 @@ Critério de conclusão: benchmarks reproduzíveis e explicáveis por classe, pe
 
 ### Marco 13 — API estável e separação do frontend
 
+**Etapa 1 concluída em 4 de dezembro de 2026:** a configuração do cliente Supabase foi isolada e tornou-se injetável; a inferência comunitária em `analytics/` foi separada das consultas ao banco; os serviços podem ser importados sem Streamlit. Esta etapa prepara as fronteiras Python, mas ainda não cria endpoints FastAPI nem substitui o dashboard.
+
 - Congelar e documentar endpoints REST.
 - Separar ingestão, analytics e apresentação.
 - Transformar o dashboard em consumidor da API.
@@ -430,5 +440,9 @@ A plataforma já deixou de ser apenas um MVP local. Ela possui os blocos essenci
 - Reconciliação de IDs legado/canônico com proteção por grants e cascade.
 - Homologação E2E concluída no staging, com auditoria RLS total em `PASS`.
 - Reconciliação aplicada no staging e estabilizada no pós-aplicação, sem registros incompletos ou novos mapeamentos pendentes.
+- Configuração e cliente Supabase extraídos para `services/supabase_client.py`, preservando a compatibilidade de `services.database.get_supabase_client` e seu método `.clear()`.
+- Camada `analytics/` sem acesso de rede ou cliente Supabase; o carregamento do histórico comunitário pertence a `services/database.py`.
+- Serviços importáveis sem Streamlit, com acesso opcional a `st.secrets` apenas em runtime e cache via `functools.lru_cache`.
+- Suíte local atualizada para 89 testes, todos aprovados em 4 de dezembro de 2026.
 
-O principal direcionamento agora não é adicionar mais funcionalidades ao dashboard. É estabilizar o sistema real, validar o Supabase, medir a qualidade com partidas reais e só então expandir benchmarks, API e frontend público.
+O principal direcionamento agora não é adicionar mais funcionalidades ao dashboard. É estabilizar o sistema real, validar o Supabase, medir a qualidade com partidas reais e só então expandir benchmarks, endpoints FastAPI e frontend público independente.

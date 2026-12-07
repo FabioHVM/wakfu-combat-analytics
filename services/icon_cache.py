@@ -41,6 +41,18 @@ def carregar_icone_local(classe_nome: str, nome_entidade: str = "") -> Optional[
     return None
 
 
+@lru_cache(maxsize=1)
+def obter_icone_neutro_b64() -> str:
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">'
+        '<circle cx="16" cy="16" r="15" fill="#17212b" stroke="#718096" stroke-width="1.5"/>'
+        '<path d="M16 7l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10v-5z" fill="#9ba8b5"/>'
+        '<path d="M13 14h6M16 11v9" stroke="#17212b" stroke-width="1.5" stroke-linecap="round"/>'
+        '</svg>'
+    )
+    return f"data:image/svg+xml;base64,{base64.b64encode(svg.encode('utf-8')).decode('ascii')}"
+
+
 def obter_icone_mob_b64(nome_mob: str) -> Optional[str]:
     return None
 

@@ -1,7 +1,6 @@
 import os
+from functools import lru_cache
 from pathlib import Path
-
-import streamlit as st
 
 URL_DOWNLOAD_COMPANION = (
     "https://github.com/FabioHVM/wakfu-combat-analytics/releases/"
@@ -9,7 +8,7 @@ URL_DOWNLOAD_COMPANION = (
 )
 
 
-@st.cache_data(show_spinner=False)
+@lru_cache(maxsize=1)
 def carregar_companion_agent():
     caminho = Path(__file__).resolve().parents[1] / "dist" / "WakfuCombatSync.exe"
     try:
@@ -20,7 +19,8 @@ def carregar_companion_agent():
 
 def obter_url_download_companion() -> str:
     try:
-        url = str(st.secrets.get("COMPANION_DOWNLOAD_URL", "")).strip()
+        import streamlit
+        url = str(streamlit.secrets.get("COMPANION_DOWNLOAD_URL", "")).strip()
     except Exception:
         url = ""
     return (

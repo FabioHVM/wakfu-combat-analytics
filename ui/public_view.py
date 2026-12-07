@@ -6,6 +6,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from analytics.match_insights import generate_match_insights
+from analytics.event_normalizer import normalizar_eventos
 from config.constants import MAX_PLAYERS_PER_TEAM, SERVIDORES_DISPONIVEIS, SERVIDORES_EM_BREVE
 from services.database import (
     buscar_partidas_publicas,
@@ -20,9 +21,13 @@ from services.class_detector import (
     inferir_classes_por_eventos,
     times_padrao_pvm,
 )
-from services.icon_cache import carregar_icone_local
+from services.icon_cache import carregar_icone_local, obter_icone_neutro_b64
 from services.mvp import calcular_pontuacao_mvp, identificar_mvp_e_svp
-from services.profile_history import calcular_aliados_frequentes, calcular_maestria_classes
+from services.profile_history import (
+    calcular_aliados_frequentes,
+    calcular_maestria_classes,
+    resultado_partida_perfil,
+)
 from services.score_tt import DEFAULT_SCORE_TT_WEIGHTS, SCORE_TT_VERSION
 from ui.team_analysis import renderizar_analise_equipes
 from ui.timeline_view import renderizar_linha_do_tempo
@@ -99,7 +104,11 @@ def _renderizar_card_perfil_busca(perfil: dict, indice: int, key_prefix: str, se
         c_nome = escape(str(c.get("nome", "")))
         c_cls = str(c.get("classe", "Desconhecida"))
         c_ic = carregar_icone_local(c_cls)
-        mini_ic = f'<img src="{c_ic}" width="14" height="14" style="border-radius:50%;vertical-align:middle;">' if c_ic else "•"
+        mini_ic = (
+            f'<img src="{c_ic}" width="14" height="14" alt="Ícone de entidade" style="border-radius:50%;vertical-align:middle;">'
+            if c_ic else
+            f'<img src="{obter_icone_neutro_b64()}" width="14" height="14" alt="Entidade sem classe identificada" style="border-radius:50%;vertical-align:middle;">'
+        )
         chips_chars.append(
             f'<span style="display:inline-flex;align-items:center;gap:4px;background:#010A13;border:1px solid #1E2328;'
             f'border-radius:5px;padding:2px 7px;font-size:11px;color:#F0E6D2;">{mini_ic} {c_nome}</span>'
@@ -150,7 +159,7 @@ def _normalizar_partida_para_exibicao(partida: dict) -> dict:
         for nome in classes
     })
 
-    eventos = _normalizar_eventos(partida.get("telemetry_json"), jogadores)
+    eventos = normalizar_eventos(partida.get("telemetry_json"), jogadores)
     classes = inferir_classes_por_eventos(classes, eventos)
     participantes = list(classes)
     tipo = classificar_tipo_combate(classes, partida.get("match_type"))
@@ -211,7 +220,11 @@ def _renderizar_cartao_partida(partida: dict, indice: int, key_prefix: str = "pu
         for p in lista[:MAX_PLAYERS_PER_TEAM]:
             p_nome = escape(str(p.get("character_name") or "?"))
             ic = carregar_icone_local(p.get("class_name") or "Desconhecida")
-            av = f'<img src="{ic}" width="13" height="13" style="border-radius:50%;vertical-align:middle;margin-right:3px;">' if ic else '<span style="margin-right:3px;">•</span>'
+            av = (
+                f'<img src="{ic}" width="13" height="13" alt="Ícone de classe" style="border-radius:50%;vertical-align:middle;margin-right:3px;">'
+                if ic else
+                f'<img src="{obter_icone_neutro_b64()}" width="13" height="13" alt="Entidade sem classe identificada" style="border-radius:50%;vertical-align:middle;margin-right:3px;">'
+            )
             itens.append(f'<div style="display:flex;align-items:center;font-size:11px;color:#C8C5BD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:125px;">{av}<span style="overflow:hidden;text-overflow:ellipsis;">{p_nome}</span></div>')
         return "".join(itens) or '<div style="font-size:11px;color:#78716C;">—</div>'
 
@@ -362,22 +375,28 @@ def _renderizar_card_partida_perfil(item: dict, indice: int, servidor: str, key_
     nome_proprio = str(item.get("character_name") or "")
     time_proprio = item.get("team")
     vencedor = partida.get("winner_team")
-    venceu = bool(time_proprio and vencedor and time_proprio == vencedor)
+    resultado = resultado_partida_perfil(time_proprio, vencedor)
+    venceu = resultado == "VITÓRIA"
     cor_status = "#168a68" if venceu else "#cf5148" if time_proprio and vencedor else "#9b8a5e"
-    resultado = "VITÓRIA" if venceu else "DERROTA" if time_proprio and vencedor else "INDEFINIDO"
+    bg_status = "rgba(22,138,104,0.10)" if venceu else "rgba(207,81,72,0.10)" if resultado == "DERROTA" else "rgba(155,138,94,0.10)"
     score = float(item.get("score_mvp") or 0)
     modo = str(partida.get("match_type") or "Partida")
     turnos = partida.get("turn_count") or "?"
     timestamp = str(partida.get("match_timestamp") or "")[:16].replace("T", " ")
     selo = "MVP" if item.get("is_mvp") else "SVP" if item.get("is_svp") else ""
-    status_label = "🟢 VITÓRIA" if venceu else "🔴 DERROTA" if time_proprio and vencedor else "⚪ SEM RESULTADO"
+    status_label = "🟢 VITÓRIA" if resultado == "VITÓRIA" else "🔴 DERROTA" if resultado == "DERROTA" else "⚪ SEM RESULTADO"
     classe_propria = str(item.get("class_name") or "Desconhecida")
     selo_label = f" · {selo}" if selo else ""
     with st.expander(
         f"{status_label}  ·  {modo}  ·  {turnos} turnos  ·  {classe_propria}  ·  {score:.1f} TT{selo_label}  ·  {timestamp or 'Recente'}",
         expanded=False,
     ):
-        eventos = _normalizar_eventos(partida.get("telemetry_json") or [], participantes)
+        _html_publico(
+            f'<div style="display:inline-block;margin:2px 0 8px;padding:3px 8px;'
+            f'border:1px solid {cor_status};border-radius:4px;background:{bg_status};'
+            f'color:{cor_status};font-size:11px;font-weight:800;">{resultado}</div>'
+        )
+        eventos = normalizar_eventos(partida.get("telemetry_json") or [], participantes)
         nomes = [str(p.get("character_name") or "") for p in participantes if p.get("character_name")]
         times = {str(p.get("character_name")): str(p.get("team") or "") for p in participantes if p.get("character_name")}
         diagnosticos = generate_match_insights(
@@ -402,7 +421,11 @@ def _renderizar_card_partida_perfil(item: dict, indice: int, servidor: str, key_
                 nome_participante = str(participante.get("character_name") or "Jogador")
                 classe = str(participante.get("class_name") or "Desconhecida")
                 icone = carregar_icone_local(classe)
-                mini_icone = f'<img src="{icone}" width="15" height="15" style="vertical-align:middle;border-radius:50%;margin-right:4px;">' if icone else ""
+                mini_icone = (
+                    f'<img src="{icone}" width="15" height="15" alt="Ícone de classe" style="vertical-align:middle;border-radius:50%;margin-right:4px;">'
+                    if icone else
+                    f'<img src="{obter_icone_neutro_b64()}" width="15" height="15" alt="Entidade sem classe identificada" style="vertical-align:middle;border-radius:50%;margin-right:4px;">'
+                )
                 links.append(
                     f'<a href="{_link_perfil_participante(nome_participante, servidor)}" style="display:inline-block;color:#e3eaf0;text-decoration:none;margin:0 12px 5px 0;font-size:12px;">'
                     f'{mini_icone}{escape(nome_participante)} <span style="color:#9ba8b5;">{escape(classe)}</span></a>'
@@ -580,41 +603,6 @@ def _renderizar_perfil_publico(nome: str, servidor: str):
                 _renderizar_card_partida_perfil(item, indice, str(servidor_perfil), f"perfil_pub_{perfil.get('id')}")
 
 
-def _normalizar_eventos(payload: object, participantes: list) -> list:
-    if isinstance(payload, dict):
-        event_rows = payload.get("events") or payload.get("telemetry_json") or []
-        participant_map = {
-            str(item.get("entity_id")): item.get("display_name")
-            for item in payload.get("participants", [])
-            if item.get("entity_id") and item.get("display_name")
-        }
-    else:
-        event_rows = payload or []
-        participant_map = {}
-    type_map = {
-        "damage": "Dano", "healing": "Cura", "armor": "Armadura",
-        "armor_absorbed": "Armadura_Quebrada", "ap_pm_lost": "PA_PM_Perdido",
-        "control": "PA_PM_Perdido", "resistance_removed": "RES_Removida",
-    }
-    normalizados = []
-    for row in event_rows:
-        if not isinstance(row, dict):
-            continue
-        actor = row.get("Atacante", row.get("actor_id"))
-        target = row.get("Alvo", row.get("target_id"))
-        event_type = row.get("Tipo", row.get("event_type", ""))
-        normalizados.append({
-            "Turno": int(row.get("Turno", row.get("turn", 1)) or 1),
-            "Atacante": participant_map.get(str(actor), actor),
-            "Alvo": participant_map.get(str(target), target),
-            "Tipo": type_map.get(str(event_type).lower(), event_type),
-            "Valor": int(row.get("Valor", row.get("value", 0)) or 0),
-            "Magia": row.get("Magia", row.get("action", row.get("detail", ""))),
-            "Detalhe": row.get("Detalhe", row.get("detail", "")),
-        })
-    return normalizados
-
-
 def _renderizar_relatorio_publico(match_id: str):
     partida = carregar_partida_publica(match_id)
     if not partida:
@@ -633,7 +621,7 @@ def _renderizar_relatorio_publico(match_id: str):
     config_classes.update({name: classes_json.get(name, classe) for name, classe in config_classes.items()})
     knockouts = partida.get("knockouts_json") or {}
     knockouts = {str(name): int(turn) for name, turn in knockouts.items()}
-    eventos = _normalizar_eventos(partida.get("telemetry_json"), jogadores_registros)
+    eventos = normalizar_eventos(partida.get("telemetry_json"), jogadores_registros)
     config_classes = inferir_classes_por_eventos(config_classes, eventos)
     tipo_combate = classificar_tipo_combate(config_classes, partida.get("match_type"))
     if tipo_combate == "PvM":

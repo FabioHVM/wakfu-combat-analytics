@@ -1,6 +1,8 @@
+import base64
 import os
 import pandas as pd
 import streamlit as st
+from analytics.share_card import gerar_card_compartilhavel
 from analytics.public_routes import resolve_public_route
 from config.constants import CLASSES_WAKFU, DEFAULT_LOG_PATH, SERVIDORES_DISPONIVEIS
 from models.combat import Combat
@@ -11,6 +13,7 @@ from services.companion_download import carregar_companion_agent, obter_url_down
 from services.mvp import detectar_time_vencedor, calcular_pontuacao_mvp, identificar_mvp_e_svp
 from services.class_detector import classificar_tipo_combate, times_padrao_pvm
 from services.badges import calcular_badges_partida
+from services.statistics import soma_jogador
 from services.database import (
     get_supabase_client, login_usuario,
     salvar_combate_nuvem, gerar_hash_luta, carregar_combate_por_id,
@@ -521,6 +524,60 @@ def _renderizar_conteudo_dashboard(modo_jogo: str, caminho_log: str, modo_transm
         )
     elif aba_view == "📸 Card Resumo para Transmissão / Discord":
         st.write("")
+        valores_por_tipo = {
+            "Dano": soma_jogador(df, "Dano", "Atacante", participantes),
+            "Cura": soma_jogador(df, "Cura", "Atacante", participantes),
+            "Mitigação": soma_jogador(df, "Armadura_Quebrada", "Alvo", participantes),
+        }
+
+        def _maior_destaque(tipo: str) -> dict:
+            valores = valores_por_tipo[tipo]
+            jogador = max(valores, key=valores.get) if valores else None
+            valor = valores.get(jogador, 0) if jogador else 0
+            return {"name": jogador if valor else "—", "value": valor}
+
+        equipes_card = {
+            time: [
+                {
+                    "name": jogador,
+                    "class_name": config_classes.get(jogador, "Desconhecida"),
+                    "is_mvp": jogador == mvp_jogador,
+                    "is_svp": jogador == svp_jogador,
+                }
+                for jogador in participantes
+                if config_times.get(jogador) == time
+            ]
+            for time in ("Azul", "Vermelho")
+        }
+        icones_card = {}
+        for classe in set(config_classes.values()):
+            icone = carregar_icone_local(classe)
+            if icone and "," in icone:
+                icones_card[classe] = base64.b64decode(icone.split(",", 1)[1])
+
+        destaques_card = {
+            "Top Dano": _maior_destaque("Dano"),
+            "Top Cura": _maior_destaque("Cura"),
+            "Top Mitigação": _maior_destaque("Mitigação"),
+        }
+        card_png = gerar_card_compartilhavel(
+            modo=tipo_partida,
+            turnos=combate_atual.total_turnos,
+            equipes=equipes_card,
+            vencedor=time_vencedor,
+            mvp={"name": mvp_jogador} if mvp_jogador else None,
+            svp={"name": svp_jogador} if svp_jogador else None,
+            score_tt=float(scores_mvp.get(mvp_jogador, 0.0)) if mvp_jogador else 0.0,
+            destaques=destaques_card,
+            icones=icones_card,
+        )
+        st.download_button(
+            "📸 Baixar Card para Discord",
+            data=card_png,
+            file_name="ticktatics_combate.png",
+            mime="image/png",
+            type="primary",
+        )
         renderizar_card_exportacao(
             escolha, df, participantes, config_times, config_classes,
             scores_mvp, detalhes_papel, mvp_jogador, svp_jogador, time_vencedor,

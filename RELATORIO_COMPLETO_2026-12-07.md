@@ -20,7 +20,9 @@ Data: 7 de dezembro de 2026
 - O limite dos participantes nos cards públicos recentes e no histórico de perfis foi padronizado em `MAX_PLAYERS_PER_TEAM = 6`; ambos mostram seis nomes por equipe e omitem excedentes, como invocações e mobs.
 - Os cards compactos do histórico passaram a expandir verticalmente para acomodar seis jogadores sem corte, com o controle lateral alinhado ao centro.
 - Foram adicionados testes para confirmar os seis nomes e o truncamento de participantes extras nos dois tipos de card.
-- A suíte passou de 92 para 94 testes, incluindo os casos de cards com seis participantes por equipe.
+- Participantes sem classe identificada agora usam um ícone tático neutro nos cards públicos e de perfil, com dimensões alinhadas às demais classes; o histórico de perfil exibe vitória ou derrota pela perspectiva do jogador.
+- O relatório detalhado permite baixar um card PNG 800x420 para Discord, renderizado localmente com Pillow, incluindo equipes, Score TT, MVP/SVP e os destaques de dano, cura e mitigação.
+- A suíte passou de 94 para 96 testes, com cobertura da geração PNG em memória e do resultado contextual no perfil.
 
 ## 1. Resumo executivo
 
@@ -312,10 +314,10 @@ A suíte automatizada cobre, entre outros:
 Últimos resultados verificáveis nesta atualização:
 
 ```text
-94 testes executados localmente em 7 de dezembro de 2026, todos aprovados (OK).
+96 testes executados localmente em 7 de dezembro de 2026, todos aprovados (OK).
 ```
 
-Os testes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico, rotas públicas, configuração do cliente Supabase, normalização legada/canônica, importação das camadas sem Streamlit e cards de partida com seis participantes por equipe. A sincronização foi validada com respostas HTTP simuladas, incluindo a repetição pela mesma conta e o envio pela segunda conta. A suíte foi executada com `python.exe -m unittest discover -s tests -v`; os 92 testes anteriores e 2 testes de cards adicionados passaram. O staging já validou auditoria RLS, E2E e reconciliação; a migration `characters.level` ainda precisa ser aplicada e validada com o banco remoto.
+Os testes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico, rotas públicas, configuração do cliente Supabase, normalização legada/canônica, importação das camadas sem Streamlit, cards de partida com seis participantes por equipe e o card compartilhável. A sincronização foi validada com respostas HTTP simuladas, incluindo a repetição pela mesma conta e o envio pela segunda conta. A suíte foi executada com `python.exe -m unittest discover -s tests`; os 94 testes anteriores e 2 testes novos para geração do PNG em memória e resultado contextual no perfil passaram. O staging já validou auditoria RLS, E2E e reconciliação; a migration `characters.level` ainda precisa ser aplicada e validada com o banco remoto.
 
 ## 9. Riscos técnicos restantes
 
@@ -463,6 +465,6 @@ A plataforma já deixou de ser apenas um MVP local. Ela possui os blocos essenci
 - Busca pública por tag Ankama pela view mascarada `public_profiles`, sem consultar diretamente dados ocultos.
 - Serviços importáveis sem Streamlit, com acesso opcional a `st.secrets` apenas em runtime e cache via `functools.lru_cache`.
 - Cards de partidas públicas e histórico de perfil com limite padronizado de seis participantes por equipe, layout sem corte e testes para nomes e excedentes.
-- Suíte local atualizada para 94 testes, todos aprovados em 7 de dezembro de 2026.
+- Suíte local atualizada para 96 testes, todos aprovados em 7 de dezembro de 2026.
 
 O principal direcionamento agora não é adicionar mais funcionalidades ao dashboard. É estabilizar o sistema real, validar o Supabase, medir a qualidade com partidas reais e só então expandir benchmarks, endpoints FastAPI e frontend público independente.
