@@ -5,6 +5,14 @@ import pandas as pd
 from supabase import Client
 
 from analytics.event_normalizer import normalizar_nome_personagem
+from services.class_detector import (
+    classificar_tipo_combate,
+    deduzir_vencedor_por_eliminacao,
+    eh_chefe_pvm,
+    eh_monstro_comum,
+    eh_monstro_ou_invocacao,
+    times_padrao_pvm,
+)
 from services.repositories._shared import get_supabase_client
 from services.statistics import soma_jogador
 
@@ -18,10 +26,10 @@ def gerar_hash_luta(df: pd.DataFrame, participantes: List[str]) -> str:
 def _mapear_donos_participantes(sb: Client, participantes: List[str], user_session: dict) -> Dict[str, Optional[str]]:
     """
     Mapeia cada participante da luta ao user_id da conta dona do personagem:
-    - Verifica primeiro os personagens da própria conta logada (match exato).
-    - Consulta todos os perfis cadastrados na plataforma para vincular lutadores
+- Verifica primeiro os personagens da própria conta logada (match exato).
+- Consulta todos os perfis cadastrados na plataforma para vincular lutadores
       pertencentes a outras contas (ex: lutas assistidas como espectador em torneios).
-    - Jogadores sem conta cadastrada recebem None (ficam no repositório global).
+- Jogadores sem conta cadastrada recebem None (ficam no repositório global).
     """
     mapa_donos: Dict[str, Optional[str]] = {p: None for p in participantes}
     uid_atual = user_session.get("id") or user_session.get("user_id")
@@ -285,8 +293,8 @@ def salvar_combate_nuvem(
 ) -> Tuple[bool, str]:
     """
     Salva o combate no Supabase (requer usuário logado):
-    - Se você participou da luta: vincula ao seu perfil e ao dos demais jogadores cadastrados.
-    - Se você apenas assistiu (espectador): salva no repositório global e vincula
+- Se você participou da luta: vincula ao seu perfil e ao dos demais jogadores cadastrados.
+- Se você apenas assistiu (espectador): salva no repositório global e vincula
       diretamente às contas dos jogadores cadastrados que lutaram, sem poluir seu histórico.
     """
     sb = get_supabase_client()
@@ -303,6 +311,32 @@ def salvar_combate_nuvem(
     df = combate.df
     participantes = combate.participantes
     hash_luta = combate.match_id or gerar_hash_luta(df, participantes)
+
+    config_classes = {
+        p: (
+            "Desconhecida"
+            if eh_chefe_pvm(p) or eh_monstro_ou_invocacao(p) or eh_monstro_comum(p)
+            else config_classes.get(p, "Desconhecida")
+        )
+        for p in participantes
+    }
+    tipo_detectado = classificar_tipo_combate(config_classes, modo)
+    if tipo_detectado == "PvM" or str(modo or "").strip().casefold() == "pvm":
+        modo = "PvM"
+        eventos_lista = df.to_dict(orient="records") if not df.empty else []
+        times_pvm = times_padrao_pvm(participantes, config_classes, eventos_lista)
+        config_times = {
+            p: ("Vermelho" if times_pvm.get(p) == "Vermelho" else config_times.get(p, "Azul"))
+            for p in participantes
+        }
+
+    time_vencedor = deduzir_vencedor_por_eliminacao(
+        participantes,
+        config_times,
+        getattr(combate, "nocautes_turnos", {}) or {},
+        time_vencedor,
+    )
+
     metricas = {
         "damage": soma_jogador(df, "Dano", "Atacante", participantes),
         "healing": soma_jogador(df, "Cura", "Atacante", participantes),

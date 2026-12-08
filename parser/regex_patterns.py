@@ -18,4 +18,7 @@ RE_ARMADURA_DANO = re.compile(
 RE_RECURSO = re.compile(r"^(.*?):\s+(-?\d+)\s+(PA|PM|PW)(?:\s+\((.*?)\))?$")
 RE_RESIST = re.compile(r"^(.*?):\s+(-?\d+)\s+Resistência elementar")
 RE_APLICA_ESTADO = re.compile(r"^(.*?):\s+(Gangrena|Hemorragia|Hemofilia)\s+\(")
-RE_KO = re.compile(r"^(.*?)\s+foi nocauteado!")
+RE_KO = re.compile(
+    r"^(.*?)\s+(?:foi nocauteado|abandonou a batalha|left the fight|ha abandonado el combate|a quitté le combat)!",
+    re.IGNORECASE,
+)

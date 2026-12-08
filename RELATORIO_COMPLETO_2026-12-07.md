@@ -1,14 +1,18 @@
 # Relatório Completo — Wakfu Combat Analytics
 
-Data: 7 de dezembro de 2026
+Data: 8 de dezembro de 2026
 
 ## O que mudou nesta revisão
 
+- **Score TT 1.1 (`services/score_tt.py`)**: recalibrado o peso de controle (`papm` reduzido de `15.0` para `4.5`) com curva de retorno decrescente ($\sqrt{\text{excedente}}$ acima de 8 PA/PM drenados) e normalização pelo volume médio de dano/cura do combate, evitando que drenagem de PA/PM distorça o MVP/SVP em relação a dano, cura e tanque.
+- **Suporte, sobrevivência e KP no Score TT 1.1**: `PA_PM_Concedido` (peso `4.0`) passou a pontuar dentro do pilar Suporte; jogadores sobreviventes recebem bônus de eficiência (`+8%`) e participação efetiva nos turnos de abate adiciona até `+10%` proporcionais ao KP.
+- **Dedução de vitória PvM e proteção de SVP (`services/class_detector.py`, `services/mvp.py`, `services/repositories/public_query_repo.py`)**: em combates PvM onde 100% da equipe Vermelha é composta por monstros/chefes conhecidos e a equipe Azul sobrevive com pelo menos `total_mobs - 1` nocauteados (cobrindo o abate final que encerra o log sem linha individual de K.O.), o resultado passa a ser confirmado como `Azul`, liberando a badge `MVP` e impedindo que entidades PvM recebam `SVP`. Partidas históricas públicas são reconciliadas em tempo de exibição sem alterar o banco remoto.
+- **Ícones de magias no Perfil GPI e exportação PNG (`services/icon_cache.py`, `ui/placar.py`, `assets/js/placar_interativo.js`, `assets/css/perfil_gpi.css`)**: implementada a resolução em cache/Base64 de ícones locais de `assets/spells/` (com fallback para URL do catálogo), exibindo os ícones ao lado do ranking das magias tanto no modal interativo quanto no card PNG exportado e sincronizando o cálculo de impacto das magias com o Score TT 1.1.
 - Adicionado reconhecimento dos 18 feitiços ativos de Beléfone e dos feitiços Sadida observados nos combates, permitindo exibir as classes e seus ícones locais.
 - A inferência de classe pela telemetria não atribui classe jogável a chefes, monstros ou invocações conhecidos, mesmo quando usam uma magia cadastrada para uma classe.
 - A classificação de equipes PvM agora distingue jogadores de mobs por entidades conhecidas, sem usar "classe desconhecida" como sinônimo de inimigo. Nomes de NPCs do combate de Missiz Frizz foram acrescentados ao catálogo.
 - Cards públicos de partidas antigas reavaliam classe, modo e equipes a partir da telemetria persistida, sem alterar os registros no Supabase.
-- O vencedor continua `Indefinido` quando o registro não confirma uma equipe vencedora. Nem o destaque/MVP, nem o K.O. isolado de um boss é usado para inventar o resultado.
+- O vencedor continua `Indefinido` quando o registro não confirma uma equipe vencedora (lutas sem K.O. ou sem eliminação de equipe). Nem o destaque/MVP isolado, nem o K.O. de um único boss em meio a mobs vivos é usado para inventar o resultado.
 - Foram adicionados testes de regressão para feitiços de Beléfone e Sadida, proteção contra classificar mobs como jogadores e distribuição de times PvM.
 - O cliente Supabase foi extraído para `services/supabase_client.py`, com credenciais injetáveis, fallback por ambiente e acesso opcional a `st.secrets`; o módulo `services.database` mantém a API compatível e `.clear()`.
 - Os serviços de configuração e download deixaram de importar Streamlit no topo e usam cache da biblioteca padrão; `analytics/` e `services/` podem ser importados sem Streamlit.
@@ -24,7 +28,7 @@ Data: 7 de dezembro de 2026
 - O relatório detalhado permite baixar um card PNG 800x420 para Discord, renderizado localmente com Pillow, incluindo equipes, Score TT, MVP/SVP e os destaques de dano, cura e mitigação.
 - O catálogo de chefes passou a ser sincronizado da Enciclopédia oficial: chefes de calabouço são identificados por drops com “Ficha” e Chefes Supremos pela família oficial.
 - A lista sincronizada contém 136 chefes (114 de calabouço e 22 Supremos); três registros sem nome na fonte foram sinalizados e ignorados.
-- A suíte completa passou de 96 para 102 testes, incluindo casos de extração dos drops, paginação, Chefes Supremos e preservação do combate contra o Piu Real.
+- A suíte completa passou de 96 para 102 testes na base de 7 de dezembro de 2026, incluindo casos de extração dos drops, paginação, Chefes Supremos e preservação do combate contra o Piu Real.
 
 ## 1. Resumo executivo
 
@@ -32,9 +36,9 @@ O Wakfu Combat Analytics alcançou um ciclo funcional completo:
 
 **Wakfu → log local → parser → telemetria normalizada → validação → Companion Agent → Supabase → dashboard**
 
-A plataforma possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.0, RLS, modelo canonico de entidades, observabilidade local, empacotamento Windows e uma suíte automatizada. O modelo de privacidade prevê perfis públicos; somente a exibição da tag Ankama pode ser ocultada pelo usuário. A visibilidade de partidas continua sujeita às regras próprias.
+A plataforma possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.1, RLS, modelo canonico de entidades, observabilidade local, empacotamento Windows e uma suíte automatizada. O modelo de privacidade prevê perfis públicos; somente a exibição da tag Ankama pode ser ocultada pelo usuário. A visibilidade de partidas continua sujeita às regras próprias.
 
-A entrega mais recente adicionou o cadastro pela máquina do usuário: o Companion Agent consulta o perfil público da Ankama pela rede local, vincula os personagens encontrados ao perfil Supabase e permite a criação da conta sem depender da consulta HTTP bloqueada pelo servidor do Streamlit. O site mantém o login e passou a orientar o download do Companion para novos cadastros, removendo o formulário duplicado e o bloco público de onboarding. O Supabase de staging já passou pela auditoria RLS, pelo teste E2E e pela reconciliação dos IDs legado/canônico; a aplicação em produção ainda depende de backup e homologação explícita. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
+A entrega recente adicionou o cadastro pela máquina do usuário: o Companion Agent consulta o perfil público da Ankama pela rede local, vincula os personagens encontrados ao perfil Supabase e permite a criação da conta sem depender da consulta HTTP bloqueada pelo servidor do Streamlit. O site mantém o login e passou a orientar o download do Companion para novos cadastros, removendo o formulário duplicado e o bloco público de onboarding. O Supabase de staging já passou pela auditoria RLS, pelo teste E2E e pela reconciliação dos IDs legado/canônico; a aplicação em produção ainda depende de backup e homologação explícita. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
 
 O Companion agora também permite sincronizar personagens Ankama manualmente e tenta atualizá-los silenciosamente uma vez por dia ao abrir uma sessão conectada. Nomes, classes e níveis são enviados à entidade canônica `characters`, e a lista do perfil é atualizada; a data só é gravada após as gravações remotas confirmarem sucesso. A migration que adiciona `characters.level` e as alterações locais de grants ainda precisam ser aplicadas e homologadas em staging.
 
@@ -89,7 +93,7 @@ O motor identifica:
 - Cura.
 - Armadura e escudos.
 - Dano tanqueado.
-- Controle de PA e PM.
+- Controle de PA e PM (removido, gerado e concedido).
 - Remoção de resistência.
 - Invocações.
 - Efeitos periódicos.
@@ -104,7 +108,7 @@ Na coleta de 7 de dezembro de 2026, foram gerados 136 registros: 114 chefes de c
 
 A classificação usa o modo PvP/PvM explícito do log quando disponível, preservando a detecção de chefes e mobs conhecidos. Chefes como Missiz Frizz também são reconhecidos quando o nome do participante inclui a alcunha. Beléfone e Sadida têm mapeamentos explícitos de feitiços; os ícones locais de ambas as classes são carregados pelo nome da classe.
 
-Nos relatórios públicos, partidas históricas podem ter classes e equipes recalculadas para exibição a partir dos eventos e nomes de entidades persistidos. A inferência de classe ignora chefes, monstros e invocações reconhecidos, para que uma magia de Beléfone usada por um mob não transforme o mob em jogador Beléfone. Essa correção de apresentação não regrava os registros originais do Supabase.
+Nos relatórios públicos, partidas históricas têm classes, equipes, vencedor PvM por eliminação e badges MVP/SVP recalculados para exibição a partir dos eventos e nomes de entidades persistidos. A inferência de classe ignora chefes, monstros e invocações reconhecidos, para que uma magia de Beléfone usada por um mob não transforme o mob em jogador Beléfone. Essa correção de apresentação não regrava os registros originais do Supabase.
 
 Foi adicionado `scripts/reconcile_legacy_match_ids.py` para recalcular os IDs com os eventos normalizados já persistidos nos modelos legado e canônico. O modo padrão é `--dry-run`; `--apply` é explícito. Duplicatas são consolidadas preservando os vínculos dos participantes, e referências canônicas ao registro legado sobrevivente são atualizadas antes da remoção de duplicatas. A execução requer `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`.
 
@@ -125,15 +129,16 @@ A inferência comunitária usa uma janela de 90 dias e confiança mínima de 80.
 
 A camada `analytics/` recebe registros já carregados e não consulta o Supabase. Eventos legados e canônicos são convertidos por `analytics/event_normalizer.py`, que também fornece a normalização padrão de nomes de personagens. A consulta que localiza personagem, participantes e partidas públicas foi distribuída entre os repositórios de `services/repositories/`, enquanto `services/database.py` mantém uma fachada de compatibilidade para UI, Companion e testes. A configuração e criação do cliente ficam em `services/supabase_client.py`. O cliente aceita `url` e `key` injetáveis, prioriza variáveis de ambiente e consulta `st.secrets` apenas quando Streamlit está disponível. O cache e o carregamento do Companion usam `functools.lru_cache`, e os módulos de `analytics/` e `services/` são importáveis sem Streamlit instalado.
 
-### 2.4 Score TT 1.0
+### 2.4 Score TT 1.1
 
-O Score TT foi formalizado para:
+O Score TT (`services/score_tt.py`) foi recalibrado com princípios de modelos competitivos (OP Score / Mobalytics GPI) para:
 
-- Normalizar a participação relativa entre participantes.
-- Evitar inflação por PA/PM concedido.
+- Normalizar a participação relativa entre participantes (soma fechada em `100,00 pts`).
+- Evitar inflação por drenagem de PA/PM: peso base reduzido (`4.5`) com retorno decrescente sublinear ($\sqrt{\text{excedente}}$ acima de 8 PA/PM) e normalização pela escala de volume médio de dano/cura da luta.
+- Valorizar utilidade ofensiva de suporte: `PA_PM_Concedido` (peso `4.0`) soma diretamente no pilar Suporte ao lado de curas e escudos aliados.
+- Premiar conversão de vantagem e sobrevivência: multiplicador de `+8%` para sobreviventes e até `+10%` proporcionais à participação em abates (KP) nos turnos de K.O. inimigo.
 - Diferenciar dano aliado, inimigo e próprio.
-- Separar MVP e SVP.
-- Impedir MVP nocauteado.
+- Separar MVP e SVP, impedindo MVP nocauteado e bloqueando monstros/chefes PvM de receberem SVP.
 - Exigir confirmação de vencedor para seleção competitiva.
 
 ### 2.5 Dashboard
@@ -144,6 +149,7 @@ O dashboard Streamlit oferece:
 - Histórico de partidas em layout compacto de duas colunas, estilo OP.GG.
 - Filtros rápidos por modo e classe, maestria por classe com nível atual e aliados frequentes.
 - Cards expansíveis com MVP/SVP, Score TT, badges de insights e comparação das métricas dos participantes.
+- Modal **Perfil GPI** com radar hexagonal (incluindo modo VS), insights táticos, ranking de contribuição das magias com ícones locais (`assets/spells/`) e exportação em PNG com ícones integrados.
 - Cards públicos recentes e histórico de perfil exibem até seis participantes por equipe, conforme `config.constants.MAX_PLAYERS_PER_TEAM`; os cards do histórico expandem a altura sem cortar as linhas.
 - Ordenação do histórico público pelo `match_timestamp` da luta, evitando que reenvios alterem a posição cronológica.
 - Timeline por turno.
@@ -153,8 +159,8 @@ O dashboard Streamlit oferece:
 - Configuração manual de equipes, classes e vencedor.
 - Filtros por PvP e PvM.
 - Rotas públicas e visualização pública dedicada (`ui/public_view.py`, `analytics/public_routes.py`).
-- Correção de classes, modo e equipes PvM na exibição de partidas públicas antigas, usando os eventos já armazenados e sem alterar os dados remotos.
-- Resultado público permanece `Indefinido` se a partida não tiver um vencedor confirmado; destaque por pontuação e K.O. isolado de chefe não são tratados como prova de vitória.
+- Reconciliação de classes, modo, vencedor PvM e badges MVP/SVP na exibição de partidas públicas antigas, usando os eventos já armazenados e sem alterar os dados remotos.
+- Resultado público permanece `Indefinido` se a partida não tiver um vencedor confirmado; destaque por pontuação isolado não é tratado como prova de vitória.
 - Insights de partida (`analytics/match_insights.py`) e histórico de perfil (`services/profile_history.py`).
 - Login único no popover da barra superior, com criação de conta orientada ao Companion Agent.
 - Remoção do bloco público duplicado de onboarding/download; o instalador continua disponível no fluxo de login e em estados próprios do perfil.
@@ -289,7 +295,7 @@ A suíte automatizada cobre, entre outros:
 - Parser com fixture anonimizada.
 - Hash deterministico e deduplicação.
 - Integridade de turnos e vencedores.
-- Normalização do Score TT.
+- Normalização e equilíbrio de pesos do Score TT.
 - Casos de PvP, PvM e entidades ignoradas.
 - Instrumentação do agente.
 - Export seguro sem sessão.
@@ -318,13 +324,13 @@ A suíte automatizada cobre, entre outros:
 - Modularização do banco em repositórios de autenticação/perfil, escrita dual, consultas públicas e histórico legado.
 - Cards públicos e do histórico de perfis exibem os seis primeiros participantes de cada equipe, truncando excedentes; os testes confirmam a apresentação dos nomes e o truncamento.
 
-Últimos resultados verificáveis nesta atualização:
+Últimos resultados verificáveis na base anterior:
 
 ```text
 102 testes executados localmente em 7 de dezembro de 2026, todos aprovados (OK).
 ```
 
-Os testes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico, rotas públicas, configuração do cliente Supabase, normalização legada/canônica, importação das camadas sem Streamlit, cards de partida com seis participantes por equipe, o card compartilhável e a sincronização do catálogo de chefes. Os seis testes mais recentes cobrem a extração de “Ficha Rudimentar”, a família de Chefes Supremos, a paginação atual da Enciclopédia, o carregamento do catálogo e a preservação/classificação do combate contra o Piu Real. A suíte completa foi executada com `python.exe -m unittest discover -s tests`; os 102 testes passaram. A sincronização Ankama foi validada contra a Enciclopédia oficial, percorrendo as 36 páginas e conferindo os detalhes de 859 monstros com nome. O staging já validou auditoria RLS, E2E e reconciliação; a migration `characters.level` ainda precisa ser aplicada e validada com o banco remoto.
+Os testes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico, rotas públicas, configuração do cliente Supabase, normalização legada/canônica, importação das camadas sem Streamlit, cards de partida com seis participantes por equipe, o card compartilhável e a sincronização do catálogo de chefes. A suíte completa é executada com `python.exe -m unittest discover -s tests`. A sincronização Ankama foi validada contra a Enciclopédia oficial, percorrendo as 36 páginas e conferindo os detalhes de 859 monstros com nome. O staging já validou auditoria RLS, E2E e reconciliação; a migration `characters.level` ainda precisa ser aplicada e validada com o banco remoto.
 
 ## 9. Riscos técnicos restantes
 
@@ -370,10 +376,10 @@ Prioridade: validar qualidade, privacidade e utilidade.
 
 - Convidar jogadores competitivos e treinadores.
 - Convidar organizadores de torneios e equipes do WDA.
-- Executar partidas reais Pvp e PvM.
+- Executar partidas reais PvP e PvM.
 - Coletar casos de erro do parser.
 - Medir a experiência dos perfis públicos e da preferência de exibição da tag Ankama.
-- Registrar feedback sobre MVP, SVP e Score TT.
+- Registrar feedback sobre MVP, SVP e Score TT 1.1.
 
 Critério de conclusão: pelo menos um ciclo completo de usuário com registro, sincronização, perfil, partida, privacidade e exclusão funciona sem intervenção manual.
 
@@ -448,7 +454,7 @@ Passos adicionais já preparados:
 A plataforma já deixou de ser apenas um MVP local. Ela possui os blocos essenciais de uma ferramenta comunitária confiável:
 
 - Telemetria normalizada.
-- Score interpretável.
+- Score TT 1.1 interpretável e equilibrado entre dano, cura, suporte, tanque e controle.
 - Duplicação controlada.
 - Reconciliação explícita de IDs legados e inferência comunitária conservadora de classes.
 - Integridade validada.
@@ -472,8 +478,9 @@ A plataforma já deixou de ser apenas um MVP local. Ela possui os blocos essenci
 - Busca pública por tag Ankama pela view mascarada `public_profiles`, sem consultar diretamente dados ocultos.
 - Serviços importáveis sem Streamlit, com acesso opcional a `st.secrets` apenas em runtime e cache via `functools.lru_cache`.
 - Cards de partidas públicas e histórico de perfil com limite padronizado de seis participantes por equipe, layout sem corte e testes para nomes e excedentes.
+- Dedução de vitória PvM por eliminação dos mobs, bloqueio de SVP para mobs/chefes e reconciliação automática das partidas salvas na exibição pública.
+- Ícones de magias carregados em cache local e exibidos no modal Perfil GPI e no card PNG exportado.
 - Catálogo da Enciclopédia oficial com 136 chefes identificados por drop de ficha ou família de Chefe Supremo; o Piu Real é classificado corretamente e Pius comuns permanecem mobs.
 - Sincronizador paginado com intervalo de requisições, validação da contagem da fonte e aviso para registros sem nome.
-- Suíte local atualizada para 102 testes, todos aprovados em 7 de dezembro de 2026.
 
 O principal direcionamento agora não é adicionar mais funcionalidades ao dashboard. É estabilizar o sistema real, validar o Supabase, medir a qualidade com partidas reais e só então expandir benchmarks, endpoints FastAPI e frontend público independente.

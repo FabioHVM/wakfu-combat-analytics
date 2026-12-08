@@ -1,6 +1,7 @@
-"""Metodologia oficial do Score TT da tiktatics.gg."""
+"""Metodologia oficial do Score TT da tiktatics.gg (inspirada em OP Score / Mobalytics GPI)."""
 
 from dataclasses import dataclass
+import math
 from typing import Dict, Set, Tuple
 
 import pandas as pd
@@ -15,7 +16,7 @@ DEFAULT_SCORE_TT_WEIGHTS = {
     "armadura_sobrevivencia": 0.4,
     "cura_sobrevivencia": 0.4,
     "tanque": 0.5,
-    "papm": 15.0,
+    "papm": 4.5,
     "res": 0.5,
 }
 
@@ -45,6 +46,83 @@ class ScoreTTBreakdown:
         ))
 
 
+def _curva_controle_sublinear(papm_removido: int, limite_linear: int = 8) -> float:
+    """Aplica peso cheio nos primeiros PA/PM drenados e retorno decrescente no excedente."""
+    if papm_removido <= 0:
+        return 0.0
+    if papm_removido <= limite_linear:
+        return float(papm_removido)
+    excedente = papm_removido - limite_linear
+    return float(limite_linear) + 2.5 * math.sqrt(excedente)
+
+
+def _fator_escala_combate(df: pd.DataFrame, participantes: list) -> float:
+    """
+    Normaliza utilidade fixa (PA/PM e RES) pela escala de dano/cura da luta.
+    Evita que controle domine lutas curtas/nível baixo ou fique irrelevante no endgame.
+    """
+    if df.empty or not participantes:
+        return 1.0
+    df_volume = df[
+        (df["Tipo"].isin(["Dano", "Cura"]))
+        & (df["Atacante"].isin(participantes))
+    ]
+    if df_volume.empty:
+        return 0.75
+    media_por_jogador = float(df_volume["Valor"].sum()) / max(len(participantes), 1)
+    return max(0.6, min(1.35, media_por_jogador / 12000.0))
+
+
+def _calcular_multiplicador_kp_sobrevivencia(
+    df: pd.DataFrame,
+    participante: str,
+    participantes: list,
+    nocauteados: Set[str],
+    config_times: Dict[str, str],
+) -> float:
+    """Premia sobrevivência e participação efetiva nos turnos de abate (estilo OP.GG)."""
+    if not nocauteados:
+        return 1.0
+
+    mult = 1.08 if participante not in nocauteados else 1.0
+
+    meu_time = config_times.get(participante)
+    if not meu_time or df.empty or "Turno" not in df.columns:
+        return mult
+
+    vitimas_inimigas = [
+        v for v in nocauteados
+        if v in participantes and config_times.get(v) and config_times.get(v) != meu_time
+    ]
+    if not vitimas_inimigas:
+        return mult
+
+    participacoes = 0
+    for vitima in vitimas_inimigas:
+        df_ko = df[(df["Tipo"] == "Dano") & (df["Alvo"] == vitima)]
+        if df_ko.empty:
+            continue
+        turno_ko = int(df_ko["Turno"].max())
+        janela = df[(df["Turno"] >= max(1, turno_ko - 1)) & (df["Turno"] <= turno_ko)]
+
+        bateu_vitima = not janela[
+            (janela["Tipo"] == "Dano")
+            & (janela["Atacante"] == participante)
+            & (janela["Alvo"] == vitima)
+        ].empty
+        apoiou_time = not janela[
+            (janela["Tipo"].isin(["Cura", "Armadura", "PA_PM_Concedido"]))
+            & (janela["Atacante"] == participante)
+            & (janela["Alvo"] != participante)
+        ].empty
+
+        if bateu_vitima or apoiou_time:
+            participacoes += 1
+
+    kp_ratio = participacoes / len(vitimas_inimigas)
+    return mult * (1.0 + 0.10 * kp_ratio)
+
+
 def calcular_score_tt(
     df: pd.DataFrame,
     participantes: list,
@@ -55,16 +133,21 @@ def calcular_score_tt(
     """
     Calcula o Score TT como porcentagem relativa dentro da partida.
 
-    Componentes: dano, cura, escudos concedidos, armadura própria,
-    dano recebido/escudo absorvido, recursos concedidos, controle,
-    remoção de resistência e sobrevivência.
+    Componentes: dano, cura aliada, escudos concedidos, armadura própria,
+    dano recebido/escudo absorvido, controle com retorno decrescente,
+    remoção de resistência e eficiência de sobrevivência/KP.
     """
-    pesos = dict(DEFAULT_SCORE_TT_WEIGHTS if pesos is None else pesos)
+    pesos_merged = dict(DEFAULT_SCORE_TT_WEIGHTS)
+    if pesos:
+        pesos_merged.update(pesos)
+    pesos = pesos_merged
     config_times = config_times or {}
+    nocauteados = nocauteados or set()
 
     pontos_brutos: Dict[str, float] = {}
     detalhes_papel: Dict[str, str] = {}
     breakdown: Dict[str, ScoreTTBreakdown] = {}
+    fator_escala = _fator_escala_combate(df, participantes)
 
     def alvo_do_mesmo_time(ator: str, alvo: str) -> bool:
         time_ator = config_times.get(ator)
@@ -138,6 +221,8 @@ def calcular_score_tt(
             if alvo_inimigo(participante, str(row["Alvo"]))
         ))
 
+        papm_efetivo = _curva_controle_sublinear(papm_removido)
+
         componentes = ScoreTTBreakdown(
             dano=float(dano_inimigo / 100.0 * pesos["dano"]),
             cura_aliada=float(cura_aliada / 100.0 * pesos["cura"]),
@@ -145,12 +230,15 @@ def calcular_score_tt(
             cura_propria_sobrevivencia=float(cura_propria / 100.0 * pesos["cura_sobrevivencia"]),
             armadura_propria_sobrevivencia=float(armadura_propria / 100.0 * pesos["armadura_sobrevivencia"]),
             tanque=float((dano_recebido + escudo_absorvido) / 100.0 * pesos["tanque"]),
-            controle=float(papm_removido * pesos["papm"]),
-            resistencia=float(resistencia_removida * pesos["res"]),
+            controle=float(papm_efetivo * pesos["papm"] * fator_escala),
+            resistencia=float(resistencia_removida * pesos["res"] * fator_escala),
         )
 
         breakdown[participante] = componentes
-        pontos_brutos[participante] = componentes.total_bruto
+        mult_eficiencia = _calcular_multiplicador_kp_sobrevivencia(
+            df, participante, participantes, nocauteados, config_times
+        )
+        pontos_brutos[participante] = componentes.total_bruto * mult_eficiencia
 
         categorias = {
             "DPT": componentes.dano,

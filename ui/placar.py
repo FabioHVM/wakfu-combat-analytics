@@ -2,7 +2,12 @@ import os
 import json
 import streamlit.components.v1 as components
 from config.constants import CLASSES_WAKFU
-from services.icon_cache import ler_css, carregar_icone_local
+from services.icon_cache import ler_css, carregar_icone_local, obter_icone_magia_b64
+from services.score_tt import (
+    DEFAULT_SCORE_TT_WEIGHTS,
+    _curva_controle_sublinear,
+    _fator_escala_combate,
+)
 from services.statistics import (
     soma_jogador, formatar_milhar_py, calcular_relatorio_magias_jogador
 )
@@ -156,8 +161,13 @@ def _calcular_radar_gpi(
     return radar
 
 
-def _ranquear_magias_por_mvp(relatorio_magias, participantes, pesos):
-    peso_armadura_aliado = pesos.get("armadura_aliado", 0.6)
+def _ranquear_magias_por_mvp(relatorio_magias, participantes, pesos, fator_escala: float = 1.0):
+    peso_dano = pesos.get("dano", DEFAULT_SCORE_TT_WEIGHTS["dano"])
+    peso_cura = pesos.get("cura", DEFAULT_SCORE_TT_WEIGHTS["cura"])
+    peso_armadura_aliado = pesos.get("armadura_aliado", DEFAULT_SCORE_TT_WEIGHTS["armadura_aliado"])
+    peso_papm = pesos.get("papm", DEFAULT_SCORE_TT_WEIGHTS["papm"])
+    peso_res = pesos.get("res", DEFAULT_SCORE_TT_WEIGHTS["res"])
+
     ranqueadas = {}
     for p in participantes:
         lista_m = relatorio_magias.get(p, [])
@@ -165,15 +175,17 @@ def _ranquear_magias_por_mvp(relatorio_magias, participantes, pesos):
         total_pts = 0.0
 
         for m in lista_m:
+            papm_efetivo = _curva_controle_sublinear(int(m.get("papm_rem", 0)))
             pts_m = (
-                (m.get("dano_tot", 0) / 100.0) * pesos.get("dano", 0.8)
-                + (m.get("cura_tot", 0) / 100.0) * pesos.get("cura", 0.8)
+                (m.get("dano_tot", 0) / 100.0) * peso_dano
+                + (m.get("cura_tot", 0) / 100.0) * peso_cura
                 + (m.get("armadura_tot", 0) / 100.0) * peso_armadura_aliado
-                + (m.get("papm_rem", 0)) * pesos.get("papm", 15.0)
-                + (m.get("res_rem", 0)) * pesos.get("res", 0.5)
+                + papm_efetivo * peso_papm * fator_escala
+                + (m.get("res_rem", 0)) * peso_res * fator_escala
             )
             item = dict(m)
             item["pts_mvp"] = round(pts_m, 2)
+            item["icone"] = obter_icone_magia_b64(item.get("nome", "")) or ""
             total_pts += pts_m
             enriquecidas.append(item)
 
@@ -195,16 +207,9 @@ def renderizar_placar_interativo(
 ):
     badges_jogadores = badges_jogadores or {}
     nocautes_turnos = nocautes_turnos or {}
-    pesos = pesos_mvp or {
-        "dano": 0.8,
-        "cura": 0.8,
-        "armadura_aliado": 0.6,
-        "armadura_sobrevivencia": 0.4,
-        "cura_sobrevivencia": 0.4,
-        "tanque": 0.5,
-        "papm": 15.0,
-        "res": 0.5,
-    }
+    pesos = dict(DEFAULT_SCORE_TT_WEIGHTS)
+    if pesos_mvp:
+        pesos.update(pesos_mvp)
 
     dano_causado = soma_jogador(df, "Dano", "Atacante", participantes)
     dano_sofrido = soma_jogador(df, "Dano", "Alvo", participantes)
@@ -221,7 +226,8 @@ def renderizar_placar_interativo(
 
     kp_pct, dpt_vivo = _calcular_kp_e_dpt(df, participantes, config_times, nocautes_turnos, dano_causado)
     relatorio_magias = calcular_relatorio_magias_jogador(df, participantes)
-    magias_ranqueadas = _ranquear_magias_por_mvp(relatorio_magias, participantes, pesos)
+    fator_escala = _fator_escala_combate(df, participantes)
+    magias_ranqueadas = _ranquear_magias_por_mvp(relatorio_magias, participantes, pesos, fator_escala)
     radar_jogadores = _calcular_radar_gpi(
         df, participantes, dano_causado, cura_feita, armadura_gerada,
         dano_sofrido, escudo_absorvido, papm_concedido, papm_gerado, papm_removido, res_removida,

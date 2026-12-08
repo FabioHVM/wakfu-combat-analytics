@@ -1,8 +1,61 @@
 import os
+import re
+import json
 import base64
+import unicodedata
 from functools import lru_cache
 from typing import Optional
-from config.constants import ICONS_DIR, CSS_DIR
+from config.constants import ICONS_DIR, CSS_DIR, CATALOG_JSON_PATH
+
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SPELLS_DIR = os.path.join(ROOT_DIR, "assets", "spells")
+
+
+def _normalizar_chave_texto(texto: str) -> str:
+    sem_acento = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"\s+", " ", sem_acento).strip().casefold()
+
+
+def _slugify_magia(texto: str) -> str:
+    sem_acento = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-zA-Z0-9]+", "_", sem_acento.strip().lower()).strip("_")
+
+
+def _arquivo_para_data_uri(caminho: str) -> Optional[str]:
+    if not caminho or not os.path.exists(caminho) or os.path.getsize(caminho) <= 0:
+        return None
+    ext = os.path.splitext(caminho)[1].lower()
+    mime_map = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+    }
+    mime = mime_map.get(ext, "image/png")
+    with open(caminho, "rb") as img_file:
+        b64 = base64.b64encode(img_file.read()).decode("ascii")
+    return f"data:{mime};base64,{b64}"
+
+
+@lru_cache(maxsize=1)
+def _indice_catalogo_magias() -> dict:
+    if not os.path.exists(CATALOG_JSON_PATH):
+        return {}
+    try:
+        with open(CATALOG_JSON_PATH, "r", encoding="utf-8") as f:
+            dados = json.load(f)
+    except Exception:
+        return {}
+    if not isinstance(dados, dict):
+        return {}
+
+    indice = {}
+    for nome, info in dados.items():
+        if not isinstance(info, dict):
+            continue
+        indice[nome.strip().casefold()] = info
+        indice[_normalizar_chave_texto(nome)] = info
+    return indice
 
 
 @lru_cache(maxsize=16)
@@ -57,5 +110,36 @@ def obter_icone_mob_b64(nome_mob: str) -> Optional[str]:
     return None
 
 
+@lru_cache(maxsize=512)
 def obter_icone_magia_b64(nome_magia: str) -> Optional[str]:
+    if not nome_magia:
+        return None
+
+    indice = _indice_catalogo_magias()
+    info = indice.get(nome_magia.strip().casefold()) or indice.get(_normalizar_chave_texto(nome_magia))
+
+    if info:
+        icone_local = str(info.get("icone_local") or "").strip()
+        if icone_local:
+            candidato = os.path.join(ROOT_DIR, icone_local.replace("/", os.sep))
+            data_uri = _arquivo_para_data_uri(candidato)
+            if data_uri:
+                return data_uri
+            data_uri = _arquivo_para_data_uri(os.path.join(SPELLS_DIR, os.path.basename(icone_local)))
+            if data_uri:
+                return data_uri
+
+        icone_url = str(info.get("icone_url") or "").strip()
+        if icone_url:
+            return icone_url
+
+    slug = _slugify_magia(nome_magia)
+    if slug and os.path.isdir(SPELLS_DIR):
+        for arquivo in os.listdir(SPELLS_DIR):
+            nome_sem_ext, _ = os.path.splitext(arquivo)
+            if nome_sem_ext == slug or nome_sem_ext.endswith(f"_{slug}"):
+                data_uri = _arquivo_para_data_uri(os.path.join(SPELLS_DIR, arquivo))
+                if data_uri:
+                    return data_uri
+
     return None

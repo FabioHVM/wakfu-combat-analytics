@@ -23,6 +23,86 @@ def _partida_eh_ignorada(participantes: List[dict]) -> bool:
     return classificar_tipo_combate(classes) == "Ignorado"
 
 
+def _reconciliar_partida_salva(partida: dict) -> dict:
+    from services.class_detector import (
+        deduzir_vencedor_por_eliminacao,
+        eh_chefe_pvm,
+        eh_monstro_comum,
+        eh_monstro_ou_invocacao,
+        inferir_classes_por_eventos,
+        times_padrao_pvm,
+    )
+    from services.mvp import identificar_mvp_e_svp
+
+    parts = partida.get("participants") or []
+    if not parts:
+        return partida
+
+    nomes = [p.get("character_name") for p in parts if p.get("character_name")]
+    if not nomes:
+        return partida
+
+    classes_json = partida.get("classes_json") if isinstance(partida.get("classes_json"), dict) else {}
+    classes = {
+        p["character_name"]: str(classes_json.get(p["character_name"]) or p.get("class_name") or "Desconhecida")
+        for p in parts
+        if p.get("character_name")
+    }
+    eventos = partida.get("telemetry_json") if isinstance(partida.get("telemetry_json"), list) else []
+    if eventos:
+        classes = inferir_classes_por_eventos(classes, eventos)
+
+    for p in parts:
+        nome = p.get("character_name")
+        if nome in classes:
+            p["class_name"] = classes[nome]
+
+    tem_pvm = (
+        str(partida.get("match_type") or "").strip().lower() == "pvm"
+        or any(eh_chefe_pvm(n) or eh_monstro_ou_invocacao(n) or eh_monstro_comum(n) for n in nomes)
+    )
+
+    if tem_pvm:
+        partida["match_type"] = "PvM"
+        times = times_padrao_pvm(nomes, classes, eventos or None)
+        for p in parts:
+            nome = p.get("character_name")
+            if nome in times:
+                p["team"] = times[nome]
+    else:
+        times = {
+            p["character_name"]: (p.get("team") or "Azul")
+            for p in parts
+            if p.get("character_name")
+        }
+
+    knockouts_raw = partida.get("knockouts_json")
+    if isinstance(knockouts_raw, dict):
+        nocauteados = set(knockouts_raw.keys())
+    elif isinstance(knockouts_raw, list):
+        nocauteados = set(knockouts_raw)
+    else:
+        nocauteados = set()
+
+    winner_atual = partida.get("winner_team")
+    winner_resolvido = deduzir_vencedor_por_eliminacao(nomes, times, nocauteados, winner_atual)
+    if winner_resolvido in {"Azul", "Vermelho"}:
+        partida["winner_team"] = winner_resolvido
+        if not any(p.get("is_mvp") for p in parts):
+            scores = {
+                p["character_name"]: float(p.get("score_mvp") or 0.0)
+                for p in parts
+                if p.get("character_name")
+            }
+            mvp, svp = identificar_mvp_e_svp(nomes, times, scores, winner_resolvido, nocauteados)
+            for p in parts:
+                nome = p.get("character_name")
+                p["is_mvp"] = bool(mvp and nome == mvp)
+                p["is_svp"] = bool(svp and nome == svp)
+
+    return partida
+
+
 def buscar_partidas_publicas(limite: int = 12) -> List[dict]:
     sb = get_supabase_client()
     if not sb:
@@ -57,6 +137,7 @@ def buscar_partidas_publicas(limite: int = 12) -> List[dict]:
             if _partida_eh_ignorada(parts):
                 continue
             partida["participants"] = parts
+            partida = _reconciliar_partida_salva(partida)
             partidas_validas.append(partida)
             if len(partidas_validas) >= limite:
                 break
@@ -89,7 +170,7 @@ def carregar_partida_publica(match_id: str) -> Optional[dict]:
             .execute()
             .data or []
         )
-        return partida
+        return _reconciliar_partida_salva(partida)
     except Exception:
         return None
 
@@ -232,7 +313,7 @@ def carregar_historico_publico(profile_id: str, limite: int = 40) -> List[dict]:
             return []
         partidas = (
             sb.table("matches")
-            .select("match_id, match_type, winner_team, turn_count, match_timestamp, telemetry_json, knockouts_json, is_public, sent_by")
+            .select("match_id, match_type, winner_team, turn_count, match_timestamp, telemetry_json, classes_json, knockouts_json, is_public, sent_by")
             .in_("match_id", match_ids)
             .execute()
             .data or []
@@ -259,8 +340,20 @@ def carregar_historico_publico(profile_id: str, limite: int = 40) -> List[dict]:
             if _partida_eh_ignorada(parts_partida):
                 continue
             partida_copia = dict(partida)
-            partida_copia["participants"] = parts_partida
-            historico.append({**participante, "match": partida_copia})
+            partida_copia["participants"] = [dict(p) for p in parts_partida]
+            partida_copia = _reconciliar_partida_salva(partida_copia)
+
+            participante_atualizado = dict(participante)
+            nome_prop = str(participante_atualizado.get("character_name") or "").casefold()
+            for p_rec in partida_copia["participants"]:
+                if str(p_rec.get("character_name") or "").casefold() == nome_prop:
+                    participante_atualizado["team"] = p_rec.get("team", participante_atualizado.get("team"))
+                    participante_atualizado["class_name"] = p_rec.get("class_name", participante_atualizado.get("class_name"))
+                    participante_atualizado["is_mvp"] = p_rec.get("is_mvp", participante_atualizado.get("is_mvp"))
+                    participante_atualizado["is_svp"] = p_rec.get("is_svp", participante_atualizado.get("is_svp"))
+                    break
+
+            historico.append({**participante_atualizado, "match": partida_copia})
         historico.sort(
             key=lambda item: str((item.get("match") or {}).get("match_timestamp") or ""),
             reverse=True,

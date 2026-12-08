@@ -18,6 +18,7 @@ from services.database import (
 from services.companion_download import carregar_companion_agent, obter_url_download_companion
 from services.class_detector import (
     classificar_tipo_combate,
+    deduzir_vencedor_por_eliminacao,
     inferir_classes_por_eventos,
     times_padrao_pvm,
 )
@@ -163,9 +164,10 @@ def _normalizar_partida_para_exibicao(partida: dict) -> dict:
     classes = inferir_classes_por_eventos(classes, eventos)
     participantes = list(classes)
     tipo = classificar_tipo_combate(classes, partida.get("match_type"))
+    partida["_is_mob_comum_ignorado"] = tipo == "Ignorado"
 
-    if tipo == "PvM":
-        times = times_padrao_pvm(participantes)
+    if tipo in {"PvM", "Ignorado"}:
+        times = times_padrao_pvm(participantes, classes, eventos)
         partida["match_type"] = "PvM"
     else:
         times = {str(p.get("character_name") or ""): str(p.get("team") or "Azul") for p in jogadores}
@@ -175,9 +177,27 @@ def _normalizar_partida_para_exibicao(partida: dict) -> dict:
         jogador["class_name"] = classes.get(nome, "Desconhecida")
         jogador["team"] = times.get(nome, jogador.get("team") or "Azul")
 
+    vencedor = deduzir_vencedor_por_eliminacao(
+        participantes,
+        times,
+        partida.get("knockouts_json") or {},
+        partida.get("winner_team"),
+    )
+    if vencedor:
+        partida["winner_team"] = vencedor
+
     partida["participants"] = jogadores
     partida["classes_json"] = classes
     return partida
+
+
+def _filtrar_partidas_publicas_visiveis(partidas: list) -> list:
+    visiveis = []
+    for partida in partidas:
+        normalizada = _normalizar_partida_para_exibicao(dict(partida))
+        if not normalizada.get("_is_mob_comum_ignorado"):
+            visiveis.append(normalizada)
+    return visiveis
 
 
 def _renderizar_cartao_partida(partida: dict, indice: int, key_prefix: str = "public"):
@@ -193,8 +213,9 @@ def _renderizar_cartao_partida(partida: dict, indice: int, key_prefix: str = "pu
     else:
         cor_status, bg_card, txt_vencedor = "#C8AA6E", "rgba(200, 170, 110, 0.06)", "INDEFINIDO"
 
-    destaque = next((p for p in jogadores if p.get("is_mvp")), None) or (
-        max(jogadores, key=lambda p: float(p.get("score_mvp") or 0.0)) if jogadores else None
+    candidatos_destaque = azuis if partida.get("match_type") == "PvM" and azuis else jogadores
+    destaque = next((p for p in candidatos_destaque if p.get("is_mvp")), None) or (
+        max(candidatos_destaque, key=lambda p: float(p.get("score_mvp") or 0.0)) if candidatos_destaque else None
     )
     if destaque:
         ic_mvp = carregar_icone_local(destaque.get("class_name") or "Desconhecida")
@@ -317,7 +338,7 @@ def renderizar_busca_publica(key_prefix: str = "home", servidor_padrao: str = ""
             st.session_state.get(chave_srv, servidor),
             limite=10,
         )
-        partidas = buscar_partidas_publicas(100)
+        partidas = _filtrar_partidas_publicas_visiveis(buscar_partidas_publicas(100))
         partidas_encontradas = [
             partida for partida in partidas
             if busca.casefold() in str(partida.get("match_id", "")).casefold()
@@ -335,11 +356,12 @@ def renderizar_home_publica():
     renderizar_busca_publica(key_prefix="home")
 
     st.markdown("### Partidas públicas recentes")
-    feed = buscar_partidas_publicas(60)
+    feed = _filtrar_partidas_publicas_visiveis(buscar_partidas_publicas(60))
     if not feed:
         st.info("Ainda não há partidas públicas disponíveis. As partidas privadas não aparecem nesta lista.")
     else:
         _renderizar_lista_partidas_paginada(feed, key_prefix="home_feed")
+
 
 def _renderizar_empty_state_perfil():
     with st.container(border=True):
@@ -369,7 +391,23 @@ def _link_perfil_participante(nome: str, servidor: str) -> str:
     return f"?player={quote(nome, safe='')}&amp;server={quote(servidor, safe='')}"
 
 
+def _normalizar_item_historico_perfil(item: dict) -> dict:
+    item_norm = dict(item)
+    partida_bruta = item_norm.get("match")
+    if isinstance(partida_bruta, dict):
+        partida = _normalizar_partida_para_exibicao(dict(partida_bruta))
+        item_norm["match"] = partida
+        nome_proprio = str(item_norm.get("character_name") or "").casefold()
+        for p in partida.get("participants") or []:
+            if str(p.get("character_name") or "").casefold() == nome_proprio:
+                item_norm["team"] = p.get("team") or item_norm.get("team")
+                item_norm["class_name"] = p.get("class_name") or item_norm.get("class_name")
+                break
+    return item_norm
+
+
 def _renderizar_card_partida_perfil(item: dict, indice: int, servidor: str, key_prefix: str):
+    item = _normalizar_item_historico_perfil(item)
     partida = item.get("match") or {}
     participantes = partida.get("participants") or []
     nome_proprio = str(item.get("character_name") or "")
@@ -504,7 +542,15 @@ def _renderizar_perfil_publico(nome: str, servidor: str):
     st.caption(" · ".join(partes_subtitulo))
     _renderizar_botao_copiar_link("🔗 Copiar Link do Perfil")
 
-    historico = carregar_historico_publico(str(perfil["id"]), 40)
+    historico_bruto = carregar_historico_publico(str(perfil["id"]), 40)
+    if not historico_bruto:
+        _renderizar_empty_state_perfil()
+        return
+
+    historico = [
+        item_norm for item in historico_bruto
+        if not (item_norm := _normalizar_item_historico_perfil(item)).get("match", {}).get("_is_mob_comum_ignorado")
+    ]
     if not historico:
         _renderizar_empty_state_perfil()
         return
@@ -624,16 +670,24 @@ def _renderizar_relatorio_publico(match_id: str):
     eventos = normalizar_eventos(partida.get("telemetry_json"), jogadores_registros)
     config_classes = inferir_classes_por_eventos(config_classes, eventos)
     tipo_combate = classificar_tipo_combate(config_classes, partida.get("match_type"))
-    if tipo_combate == "PvM":
-        config_times = times_padrao_pvm(participantes)
+    if tipo_combate in {"PvM", "Ignorado"}:
+        config_times = times_padrao_pvm(participantes, config_classes, eventos)
+        tipo_combate = "PvM"
     df = pd.DataFrame(eventos, columns=["Turno", "Atacante", "Alvo", "Tipo", "Valor", "Magia", "Detalhe"])
     if df.empty:
         df = pd.DataFrame(columns=["Turno", "Atacante", "Alvo", "Tipo", "Valor", "Magia", "Detalhe"])
     nocauteados = set(knockouts)
-    vencedor = partida.get("winner_team")
+    vencedor = deduzir_vencedor_por_eliminacao(
+        participantes, config_times, knockouts, partida.get("winner_team")
+    )
     scores, papeis = calcular_pontuacao_mvp(df, participantes, nocauteados, DEFAULT_SCORE_TT_WEIGHTS, config_times)
     mvp, svp = identificar_mvp_e_svp(participantes, config_times, scores, vencedor, nocauteados)
-    titulo = f"{partida.get('match_type') or 'Partida'} · {match_id}"
+    resultado_txt = (
+        "AZUL VENCEU" if vencedor == "Azul"
+        else "VERMELHO VENCEU" if vencedor == "Vermelho"
+        else "INDEFINIDO"
+    )
+    titulo = f"{tipo_combate or partida.get('match_type') or 'Partida'} · {resultado_txt} · {match_id}"
     total_turnos = partida.get("turn_count") or (int(df["Turno"].max()) if not df.empty else 0)
 
     col_tit, col_btn = st.columns([4.5, 1.2], vertical_alignment="center")

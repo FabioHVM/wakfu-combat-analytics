@@ -109,8 +109,15 @@ def extrair_combates_do_log(linhas: List[str]) -> List[Combat]:
         m_ko = RE_KO.match(conteudo)
         if m_ko:
             vitima_ko = m_ko.group(1).strip()
-            if not eh_invocacao(vitima_ko, state.donos_invocacoes) and vitima_ko not in state.nocautes_turnos:
-                state.nocautes_turnos[vitima_ko] = state.turno_atual
+            if (
+                vitima_ko
+                and vitima_ko != "Sistema"
+                and not eh_invocacao(vitima_ko, state.donos_invocacoes)
+            ):
+                if vitima_ko not in state.classes_detectadas:
+                    state.classes_detectadas[vitima_ko] = "Desconhecida"
+                if vitima_ko not in state.nocautes_turnos:
+                    state.nocautes_turnos[vitima_ko] = state.turno_atual
             continue
 
         if "segundos adiados para o turno seguinte" in conteudo:

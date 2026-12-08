@@ -1,6 +1,17 @@
 from typing import Dict, List, Optional, Set, Tuple
 import pandas as pd
 
+from services.class_detector import (
+    deduzir_vencedor_por_eliminacao,
+    eh_chefe_pvm,
+    eh_monstro_comum,
+    eh_monstro_ou_invocacao,
+)
+
+
+def _eh_entidade_pvm(nome: str) -> bool:
+    return eh_chefe_pvm(nome) or eh_monstro_ou_invocacao(nome) or eh_monstro_comum(nome)
+
 
 def detectar_time_vencedor(
     participantes: List[str],
@@ -8,23 +19,8 @@ def detectar_time_vencedor(
     nocauteados: Set[str],
     opcao_manual: str
 ) -> Optional[str]:
-    if opcao_manual in ["Azul", "Vermelho"]:
-        return opcao_manual
-
-    azuis = [p for p in participantes if config_times.get(p) == "Azul"]
-    vermelhos = [p for p in participantes if config_times.get(p) == "Vermelho"]
-
-    if not azuis or not vermelhos:
-        return None
-
-    azuis_vivos = [p for p in azuis if p not in nocauteados]
-    vermelhos_vivos = [p for p in vermelhos if p not in nocauteados]
-
-    if not azuis_vivos and vermelhos_vivos:
-        return "Vermelho"
-    if not vermelhos_vivos and azuis_vivos:
-        return "Azul"
-    return None
+    manual = opcao_manual if opcao_manual in ["Azul", "Vermelho"] else None
+    return deduzir_vencedor_por_eliminacao(participantes, config_times, nocauteados, manual)
 
 
 def calcular_pontuacao_mvp(
@@ -67,17 +63,21 @@ def identificar_mvp_e_svp(
         time_perdedor = "Vermelho" if time_vencedor == "Azul" else "Azul"
         jogadores_venc = [
             p for p in participantes
-            if config_times.get(p) == time_vencedor and p not in nocauteados
+            if config_times.get(p) == time_vencedor
+            and p not in nocauteados
+            and not _eh_entidade_pvm(p)
         ]
         jogadores_perd = [
             p for p in participantes
             if config_times.get(p) == time_perdedor
+            and not _eh_entidade_pvm(p)
         ]
 
         if not jogadores_venc:
             jogadores_venc = [
                 p for p in participantes
                 if config_times.get(p) == time_vencedor
+                and not _eh_entidade_pvm(p)
             ]
 
         mvp = max(jogadores_venc, key=lambda p: scores_mvp.get(p, 0)) if jogadores_venc else None

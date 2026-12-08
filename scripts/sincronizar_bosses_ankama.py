@@ -14,10 +14,23 @@ if ROOT_DIR not in sys.path:
 
 from config.constants import BOSSES_JSON_PATH
 
-
+MONSTERS_JSON_PATH = os.path.join(os.path.dirname(BOSSES_JSON_PATH), "wakfu_monsters_pt.json")
 BASE_URL = "https://www.wakfu.com/pt/mmorpg/enciclopedia/monstros"
 REQUEST_DELAY_SECONDS = 1.5
 FICHA_PATTERN = re.compile(r"\bficha\b", re.IGNORECASE)
+
+
+def _salvar_json_atomico(caminho: str, dados) -> None:
+    pasta_saida = os.path.dirname(caminho)
+    os.makedirs(pasta_saida, exist_ok=True)
+    caminho_temporario = caminho + ".tmp"
+    try:
+        with open(caminho_temporario, "w", encoding="utf-8") as arquivo:
+            json.dump(dados, arquivo, ensure_ascii=False, indent=2)
+        os.replace(caminho_temporario, caminho)
+    finally:
+        if os.path.exists(caminho_temporario):
+            os.remove(caminho_temporario)
 
 
 def parse_monsters_page(html: str, current_page: int):
@@ -138,8 +151,16 @@ def sincronizar_bosses():
             f"mas foram coletadas {total_linhas} linhas."
         )
 
-    print(f"2. Verificando drops de {len(monstros_por_id)} monstros...")
+    todos_monstros = [
+        {**m, "type": "monster", "family": "", "is_boss": False}
+        for m in sorted(monstros_por_id.values(), key=lambda x: (x["name"].casefold(), x["id"]))
+    ]
+    _salvar_json_atomico(MONSTERS_JSON_PATH, todos_monstros)
+    print(f"   Catálogo inicial de {len(todos_monstros)} monstros salvo em '{MONSTERS_JSON_PATH}'.")
+
+    print(f"2. Verificando família e drops de {len(monstros_por_id)} monstros...")
     bosses = []
+    monstros_enriquecidos = []
     for indice, monstro in enumerate(monstros_por_id.values(), start=1):
         if indice == 1 or indice % 25 == 0 or indice == len(monstros_por_id):
             print(f"   Detalhes {indice}/{len(monstros_por_id)}...")
@@ -147,7 +168,14 @@ def sincronizar_bosses():
         html = buscar_html(monstro["url"])
         familia, fichas = parse_monster_details(html)
         tipo = classificar_chefe(familia, fichas)
-        if tipo:
+        is_boss = bool(tipo)
+        monstros_enriquecidos.append({
+            **monstro,
+            "type": tipo or "monster",
+            "family": familia,
+            "is_boss": is_boss,
+        })
+        if is_boss:
             bosses.append({
                 **monstro,
                 "type": tipo,
@@ -156,18 +184,13 @@ def sincronizar_bosses():
             })
 
     bosses.sort(key=lambda boss: (boss["type"], boss["name"].casefold(), boss["id"]))
-    pasta_saida = os.path.dirname(BOSSES_JSON_PATH)
-    os.makedirs(pasta_saida, exist_ok=True)
-    caminho_temporario = BOSSES_JSON_PATH + ".tmp"
-    try:
-        with open(caminho_temporario, "w", encoding="utf-8") as arquivo:
-            json.dump(bosses, arquivo, ensure_ascii=False, indent=2)
-        os.replace(caminho_temporario, BOSSES_JSON_PATH)
-    finally:
-        if os.path.exists(caminho_temporario):
-            os.remove(caminho_temporario)
+    monstros_enriquecidos.sort(key=lambda m: (m["name"].casefold(), m["id"]))
+
+    _salvar_json_atomico(BOSSES_JSON_PATH, bosses)
+    _salvar_json_atomico(MONSTERS_JSON_PATH, monstros_enriquecidos)
 
     print(f"Concluído: {len(bosses)} chefes salvos em '{BOSSES_JSON_PATH}'.")
+    print(f"Concluído: {len(monstros_enriquecidos)} monstros totais salvos em '{MONSTERS_JSON_PATH}'.")
     if registros_sem_nome:
         print(f"Aviso: {registros_sem_nome} registro(s) sem nome foram ignorados.")
 

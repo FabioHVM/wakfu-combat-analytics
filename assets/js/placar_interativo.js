@@ -157,11 +157,15 @@ function abrirModalJogador(j, manterComparacao = false) {
         ? `<div style="text-align:center;color:#8E98B0;padding:20px;font-size:12px;">Nenhuma magia registrada para este jogador.</div>`
         : magias.map((m, idx) => {
             const larg = m.pct_mvp > 0 ? Math.max((m.pct_mvp / maxPct) * 100, 4) : 0;
+            const icoSpellHtml = m.icone
+                ? `<img src="${m.icone}" alt="" class="moba-spell-icon" onerror="this.style.display='none'">`
+                : "";
             return `
                 <div class="moba-spell-item">
                     <div class="moba-spell-top">
                         <div style="display:flex;align-items:center;gap:7px;min-width:0;">
                             <span class="moba-spell-rank">#${idx + 1}</span>
+                            ${icoSpellHtml}
                             <span class="moba-spell-name">${m.nome}</span>
                         </div>
                         <span class="moba-spell-impact">${m.pct_mvp.toFixed(1).replace(".", ",")}% do impacto</span>
@@ -264,6 +268,14 @@ async function baixarPerfilPng() {
             if (line) ctx.fillText(line, x, curY);
             return curY + lineH;
         };
+        const carregarImg = (src) => new Promise(res => {
+            if (!src) return res(null);
+            const img = new Image();
+            if (!src.startsWith("data:")) img.crossOrigin = "anonymous";
+            img.onload = () => res(img);
+            img.onerror = () => res(null);
+            img.src = src;
+        });
 
         // Fundo e Cabeçalho
         rect(0, 0, W, H, 14, "#0F141F", "#2D364B");
@@ -286,12 +298,11 @@ async function baixarPerfilPng() {
         // Avatar + Identidade
         const avX = pad + 48, avY = colY + 48, avR = 28;
         ctx.beginPath(); ctx.arc(avX, avY, avR + 2.5, 0, Math.PI * 2); ctx.fillStyle = "#C8AA6E"; ctx.fill();
-        if (j.icone) {
-            await new Promise(res => {
-                const img = new Image();
-                img.onload = () => { ctx.save(); ctx.beginPath(); ctx.arc(avX, avY, avR, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(img, avX - avR, avY - avR, avR * 2, avR * 2); ctx.restore(); res(); };
-                img.onerror = res; img.src = j.icone;
-            });
+        const imgAvatar = await carregarImg(j.icone);
+        if (imgAvatar) {
+            ctx.save(); ctx.beginPath(); ctx.arc(avX, avY, avR, 0, Math.PI * 2); ctx.clip();
+            ctx.drawImage(imgAvatar, avX - avR, avY - avR, avR * 2, avR * 2);
+            ctx.restore();
         } else {
             ctx.beginPath(); ctx.arc(avX, avY, avR, 0, Math.PI * 2); ctx.fillStyle = "#0D111A"; ctx.fill();
             txt(j.emoji || "⚔️", avX, avY + 8, "24px system-ui", "#FFF", "center");
@@ -422,13 +433,29 @@ async function baixarPerfilPng() {
         const rx = pad + colW + gap + 18, rInnerW = colW - 36;
         txt("🔥 MAGIAS • CONTRIBUIÇÃO NO DESEMPENHO", rx, colY + 28, "800 12px system-ui, sans-serif", "#CBD3E6");
         const maxPct = Math.max(...magias.map(m => m.pct_mvp || 0), 1);
+        const imgsMagias = await Promise.all(magias.map(m => carregarImg(m.icone)));
 
         magias.forEach((m, idx) => {
             const my = colY + 46 + idx * 75;
+            const imgMagia = imgsMagias[idx];
             rect(rx, my, rInnerW, 66, 9, "#101520", "#242D40");
             rect(rx + 10, my + 10, 28, 19, 5, "rgba(200,170,110,0.14)", "rgba(200,170,110,0.35)");
             txt(`#${idx + 1}`, rx + 16, my + 23, "800 11px system-ui, sans-serif", "#C8AA6E");
-            txt(m.nome, rx + 46, my + 24, "700 13px system-ui, sans-serif", "#F0F3FA");
+
+            let nomeX = rx + 46;
+            if (imgMagia) {
+                const ix = rx + 44, iy = my + 9.5, isize = 20;
+                ctx.save();
+                ctx.beginPath();
+                ctx.roundRect(ix, iy, isize, isize, 4);
+                ctx.clip();
+                ctx.drawImage(imgMagia, ix, iy, isize, isize);
+                ctx.restore();
+                rect(ix, iy, isize, isize, 4, null, "rgba(200,170,110,0.45)");
+                nomeX = rx + 70;
+            }
+
+            txt(m.nome, nomeX, my + 24, "700 13px system-ui, sans-serif", "#F0F3FA");
             txt(`${m.pct_mvp.toFixed(1).replace(".", ",")}% do impacto`, rx + rInnerW - 12, my + 24, "800 11.5px system-ui, sans-serif", "#E6C88B", "right");
 
             rect(rx + 10, my + 34, rInnerW - 22, 5, 3, "#1E2536", null);
