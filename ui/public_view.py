@@ -30,6 +30,7 @@ from services.profile_history import (
     resultado_partida_perfil,
 )
 from services.score_tt import DEFAULT_SCORE_TT_WEIGHTS, SCORE_TT_VERSION
+from ui.rankings_view import renderizar_painel_rankings_e_meta
 from ui.team_analysis import renderizar_analise_equipes
 from ui.timeline_view import renderizar_linha_do_tempo
 from ui.placar import renderizar_placar_interativo
@@ -389,12 +390,21 @@ def renderizar_busca_publica(key_prefix: str = "home", servidor_padrao: str = ""
 def renderizar_home_publica():
     renderizar_busca_publica(key_prefix="home")
 
-    st.markdown("### Partidas públicas recentes")
-    feed = _filtrar_partidas_publicas_visiveis(buscar_partidas_publicas(60))
-    if not feed:
-        st.info("Ainda não há partidas públicas disponíveis. As partidas privadas não aparecem nesta lista.")
-    else:
-        _renderizar_lista_partidas_paginada(feed, key_prefix="home_feed")
+    feed = _filtrar_partidas_publicas_visiveis(buscar_partidas_publicas(250))
+
+    aba_feed, aba_ranking = st.tabs([
+        "📡 Partidas Públicas Recentes",
+        "🏆 Rankings & Meta · Temporada 0 (Beta)",
+    ])
+
+    with aba_feed:
+        if not feed:
+            st.info("Ainda não há partidas públicas disponíveis. As partidas privadas não aparecem nesta lista.")
+        else:
+            _renderizar_lista_partidas_paginada(feed, key_prefix="home_feed")
+
+    with aba_ranking:
+        renderizar_painel_rankings_e_meta(feed)
 
 
 def _renderizar_empty_state_perfil():

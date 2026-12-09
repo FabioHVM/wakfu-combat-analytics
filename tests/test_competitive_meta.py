@@ -1,0 +1,172 @@
+import unittest
+
+from analytics.competitive_meta import (
+    calcular_meta_classes,
+    calcular_ranking_pvm,
+    calcular_ranking_pvp,
+)
+
+
+def _criar_partida_pvp(
+    idx: int,
+    vencedor: str = "Azul",
+    is_public: bool = True,
+    timestamp: str = "2026-12-05T18:00:00+00:00",
+    ankama_tag_publica: bool = True,
+) -> dict:
+    return {
+        "match_id": f"pvp-{idx}",
+        "match_type": "PvP",
+        "winner_team": vencedor,
+        "is_public": is_public,
+        "match_timestamp": timestamp,
+        "server": "Ogrest",
+        "participants": [
+            {
+                "character_name": "Caius Vinius",
+                "class_name": "Sram",
+                "team": "Azul",
+                "score_mvp": 62.0,
+                "is_mvp": vencedor == "Azul",
+                "ankama_tag": "Daarc#7516",
+                "ankama_tag_publica": ankama_tag_publica,
+            },
+            {
+                "character_name": "NovatoDuel",
+                "class_name": "Iop",
+                "team": "Vermelho",
+                "score_mvp": 38.0,
+                "is_mvp": vencedor == "Vermelho",
+                "ankama_tag": "Rival#1111",
+                "ankama_tag_publica": False,
+            },
+        ],
+    }
+
+
+def _criar_partida_pvm(
+    idx: int,
+    dungeon_name: str,
+    adjusted_level: int,
+    stasis_level: int,
+    chefe: str = "Piu Real",
+) -> dict:
+    return {
+        "match_id": f"pvm-{idx}",
+        "match_type": "PvM",
+        "winner_team": "Azul",
+        "is_public": True,
+        "is_ranked_pvm": True,
+        "dungeon_name": dungeon_name,
+        "adjusted_level": adjusted_level,
+        "stasis_level": stasis_level,
+        "match_timestamp": "2026-12-06T20:00:00+00:00",
+        "server": "Ogrest",
+        "participants": [
+            {
+                "character_name": "Caius Vinius",
+                "class_name": "Sram",
+                "team": "Azul",
+                "score_mvp": 58.0,
+                "is_mvp": True,
+            },
+            {
+                "character_name": "Cephora",
+                "class_name": "Eniripsa",
+                "team": "Azul",
+                "score_mvp": 42.0,
+                "is_mvp": False,
+            },
+            {
+                "character_name": chefe,
+                "class_name": "Desconhecida",
+                "team": "Vermelho",
+                "score_mvp": 0.0,
+                "is_mvp": False,
+            },
+        ],
+    }
+
+
+class CompetitiveMetaTests(unittest.TestCase):
+    def test_corte_amostra_minima_tres_partidas_e_mascaramento_tag(self):
+        partidas = [
+            _criar_partida_pvp(1, vencedor="Azul", ankama_tag_publica=True),
+            _criar_partida_pvp(2, vencedor="Azul", ankama_tag_publica=True),
+            _criar_partida_pvp(3, vencedor="Vermelho", ankama_tag_publica=True),
+            # Partida privada não deve entrar na contagem
+            _criar_partida_pvp(4, vencedor="Vermelho", is_public=False),
+        ]
+
+        resultado = calcular_ranking_pvp(partidas, season_id="season_0", min_partidas=3)
+        leaderboard = resultado["leaderboard"]
+        calibracao = resultado["em_calibracao"]
+
+        self.assertEqual(len(leaderboard), 2)
+        self.assertEqual(len(calibracao), 0)
+
+        caius = next(j for j in leaderboard if j["character_name"] == "Caius Vinius")
+        novato = next(j for j in leaderboard if j["character_name"] == "NovatoDuel")
+
+        self.assertEqual(caius["partidas"], 3)
+        self.assertEqual(caius["ankama_tag"], "Daarc#7516")
+        self.assertEqual(novato["partidas"], 3)
+        self.assertIsNone(novato["ankama_tag"])
+
+    def test_jogador_com_duas_partidas_fica_em_calibracao_e_tag_oculta_permanece_none(self):
+        partidas = [
+            _criar_partida_pvp(1, vencedor="Azul", ankama_tag_publica=False),
+            _criar_partida_pvp(2, vencedor="Azul", ankama_tag_publica=False),
+        ]
+        resultado = calcular_ranking_pvp(partidas, season_id="season_0", min_partidas=3)
+
+        self.assertEqual(len(resultado["leaderboard"]), 0)
+        self.assertEqual(len(resultado["em_calibracao"]), 2)
+        for item in resultado["em_calibracao"]:
+            self.assertIsNone(item["ankama_tag"])
+            self.assertEqual(item["partidas_restantes"], 1)
+
+    def test_agrupamento_pvm_por_faixa_modulada_inteira_e_regra_estase(self):
+        partidas = [
+            # 3 runs válidas na faixa 80 em calabouços diferentes (agrupadas juntas)
+            _criar_partida_pvm(1, "Calabouço A", adjusted_level=80, stasis_level=5),
+            _criar_partida_pvm(2, "Calabouço B", adjusted_level=80, stasis_level=6),
+            _criar_partida_pvm(3, "Calabouço C", adjusted_level=80, stasis_level=5),
+            # Run inválida na faixa 80 (Estase 3 < 5) -> ignorada
+            _criar_partida_pvm(4, "Calabouço D", adjusted_level=80, stasis_level=3),
+            # 3 runs válidas na faixa 200 com Estase 2 (>= 2 permitido para 200+)
+            _criar_partida_pvm(5, "Calabouço 200 A", adjusted_level=200, stasis_level=2, chefe="Agonia Coração-Cristal"),
+            _criar_partida_pvm(6, "Calabouço 200 B", adjusted_level=200, stasis_level=2, chefe="Agonia Coração-Cristal"),
+            _criar_partida_pvm(7, "Calabouço 200 C", adjusted_level=200, stasis_level=3, chefe="Agonia Coração-Cristal"),
+        ]
+
+        res_80 = calcular_ranking_pvm(partidas, season_id="season_0", faixa_modulada=80)
+        self.assertEqual(res_80["total_partidas"], 3)
+        self.assertEqual(len(res_80["leaderboard"]), 2)
+        nomes_80 = {p["character_name"] for p in res_80["leaderboard"]}
+        self.assertNotIn("Piu Real", nomes_80)
+
+        res_200 = calcular_ranking_pvm(partidas, season_id="season_0", faixa_modulada=200)
+        self.assertEqual(res_200["total_partidas"], 3)
+        self.assertEqual(len(res_200["leaderboard"]), 2)
+
+    def test_filtro_temporada_0_e_meta_classes(self):
+        partidas = [
+            _criar_partida_pvp(1, vencedor="Azul", timestamp="2026-12-05T18:00:00+00:00"),
+            # Partida antiga anterior à Temporada 0 (Nov/2026)
+            _criar_partida_pvp(2, vencedor="Vermelho", timestamp="2026-09-10T18:00:00+00:00"),
+        ]
+
+        meta_s0 = calcular_meta_classes(partidas, modo="PvP", season_id="season_0")
+        sram_s0 = next(c for c in meta_s0 if c["classe"] == "Sram")
+        self.assertEqual(sram_s0["participacoes"], 1)
+        self.assertEqual(sram_s0["winrate_pct"], 100.0)
+
+        meta_all = calcular_meta_classes(partidas, modo="PvP", season_id="all_time")
+        sram_all = next(c for c in meta_all if c["classe"] == "Sram")
+        self.assertEqual(sram_all["participacoes"], 2)
+        self.assertEqual(sram_all["winrate_pct"], 50.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
