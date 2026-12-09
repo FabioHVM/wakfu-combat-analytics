@@ -187,14 +187,34 @@ def extrair_ultimo_combate_do_arquivo(caminho_log: str, max_linhas: int = 15000)
 
 
 class WakfuLogWatcher:
-    def __init__(self, caminho_log: str, ao_finalizar_combate: Callable[[List[str]], None]):
+    def __init__(
+        self,
+        caminho_log: str,
+        ao_finalizar_combate: Callable[[List[str]], None],
+        ao_mudar_estado_jogo: Optional[Callable[[bool], None]] = None,
+        aguardar_wakfu_aberto: bool = True,
+    ):
         self.caminho_log = caminho_log
         self.ao_finalizar_combate = ao_finalizar_combate
+        self.ao_mudar_estado_jogo = ao_mudar_estado_jogo
+        self.aguardar_wakfu_aberto = aguardar_wakfu_aberto
         self.buffer_combate: List[str] = []
         self.historico_estado_jogo: List[str] = []
         self._rodando = False
+        self._jogo_ativo: Optional[bool] = None
+
+    def _notificar_estado_jogo(self, ativo: bool):
+        if self._jogo_ativo != ativo:
+            self._jogo_ativo = ativo
+            if self.ao_mudar_estado_jogo:
+                try:
+                    self.ao_mudar_estado_jogo(ativo)
+                except Exception:
+                    pass
 
     def iniciar(self):
+        from windows_startup import wakfu_esta_aberto
+
         self._rodando = True
         posicao_atual = 0
         if os.path.exists(self.caminho_log):
@@ -206,6 +226,15 @@ class WakfuLogWatcher:
                 posicao_atual = 0
 
         while self._rodando:
+            if self.aguardar_wakfu_aberto:
+                ativo = wakfu_esta_aberto()
+                self._notificar_estado_jogo(ativo)
+                if not ativo:
+                    time.sleep(3.0)
+                    continue
+            else:
+                self._notificar_estado_jogo(True)
+
             if not os.path.exists(self.caminho_log):
                 time.sleep(2)
                 continue

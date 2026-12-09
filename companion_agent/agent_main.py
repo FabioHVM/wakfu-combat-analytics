@@ -3,6 +3,7 @@ import os
 import socket
 import sys
 import threading
+import webbrowser
 
 if not getattr(sys, "frozen", False):
     raiz_projeto = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -16,10 +17,15 @@ import pystray
 
 from config.constants import SERVIDORES_DISPONIVEIS
 from api_client import SupabaseAgentClient
+from app_updater import APP_VERSION, verificar_atualizacao_github
 from log_watcher import (
     WakfuLogWatcher,
     localizar_log_wakfu,
     salvar_caminho_log,
+)
+from windows_startup import (
+    definir_iniciar_com_windows,
+    esta_iniciando_com_windows,
 )
 
 PORTA_INSTANCIA_UNICA = 47631
@@ -127,8 +133,9 @@ def criar_icone_bandeja() -> Image.Image:
 
 
 class WakfuCompanionApp:
-    def __init__(self, ipc_socket: socket.socket | None = None):
+    def __init__(self, ipc_socket: socket.socket | None = None, iniciar_minimizado: bool = False):
         self.ipc_socket = ipc_socket
+        self.iniciar_minimizado = iniciar_minimizado
         self._aviso_instancia_aberto = False
         self.client = SupabaseAgentClient()
         self.personagens_cadastro = []
@@ -141,23 +148,30 @@ class WakfuCompanionApp:
         self.partidas_enviadas = 0
         self.partidas_processadas = 0
         self._sync_personagens_em_andamento = False
+        self._wakfu_detectado = False
+        self._info_atualizacao: dict | None = None
 
         self.root = tk.Tk()
-        self.root.title("Wakfu Combat Report — Sync Agent")
-        self.root.geometry("420x500")
-        self.root.minsize(420, 480)
+        self.root.title(f"Wakfu Combat Report — Sync Agent v{APP_VERSION}")
+        self.root.geometry("420x580")
+        self.root.minsize(420, 520)
         self.root.resizable(False, True)
         self.root.configure(bg="#010A13")
         self.root.protocol("WM_DELETE_WINDOW", self.minimizar_para_bandeja)
 
+        self.var_iniciar_windows = tk.BooleanVar(value=esta_iniciando_com_windows())
+
         self._iniciar_escuta_instancia()
         self._construir_interface()
         self._iniciar_bandeja()
+        self._checar_atualizacoes_em_segundo_plano()
 
         if self.client.session_data:
             self.client.renovar_token()
             self._mostrar_tela_conectado()
             self._iniciar_monitoramento()
+            if self.iniciar_minimizado:
+                self.root.withdraw()
         else:
             self._mostrar_tela_login()
 
@@ -216,7 +230,7 @@ class WakfuCompanionApp:
         header = tk.Frame(self.root, bg="#0A1428", height=64)
         header.pack(fill="x")
         tk.Label(
-            header, text="⚔️ WAKFU COMBAT SYNC", font=("Segoe UI", 14, "bold"),
+            header, text=f"⚔️ WAKFU COMBAT SYNC  v{APP_VERSION}", font=("Segoe UI", 13, "bold"),
             fg="#C8AA6E", bg="#0A1428"
         ).pack(pady=(12, 0))
         tk.Label(
@@ -224,8 +238,65 @@ class WakfuCompanionApp:
             fg="#A09B8C", bg="#0A1428"
         ).pack(pady=(0, 10))
 
-        self.container = tk.Frame(self.root, bg="#010A13", padx=24, pady=16)
+        self.banner_update = tk.Frame(self.root, bg="#173836", padx=12, pady=7)
+        self.lbl_update = tk.Label(
+            self.banner_update,
+            text="",
+            font=("Segoe UI", 8, "bold"),
+            fg="#0AC8B9",
+            bg="#173836",
+            anchor="w",
+            justify="left",
+            wraplength=285,
+        )
+        self.lbl_update.pack(side="left", fill="x", expand=True)
+        self.btn_update = tk.Button(
+            self.banner_update,
+            text="Baixar",
+            font=("Segoe UI", 8, "bold"),
+            bg="#0AC8B9",
+            fg="#010A13",
+            relief="flat",
+            cursor="hand2",
+            padx=10,
+            command=self._abrir_link_atualizacao,
+        )
+        self.btn_update.pack(side="right", padx=(6, 0))
+
+        self.container = tk.Frame(self.root, bg="#010A13", padx=24, pady=14)
         self.container.pack(fill="both", expand=True)
+
+    def _checar_atualizacoes_em_segundo_plano(self):
+        def _worker():
+            info = verificar_atualizacao_github()
+            if info:
+                try:
+                    self.root.after(0, lambda: self._exibir_aviso_atualizacao(info))
+                except RuntimeError:
+                    pass
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _exibir_aviso_atualizacao(self, info: dict):
+        self._info_atualizacao = info
+        texto = f"🆕 Nova versão v{info['versao']} disponível!"
+        if info.get("resumo"):
+            texto += f"\n{info['resumo']}"
+        self.lbl_update.config(text=texto)
+        self.banner_update.pack(fill="x", before=self.container)
+
+        if self.tray_icon:
+            try:
+                self.tray_icon.notify(
+                    f"Versão v{info['versao']} disponível. Abra o painel para baixar.",
+                    "Wakfu Combat Sync — Atualização",
+                )
+            except Exception:
+                pass
+
+    def _abrir_link_atualizacao(self):
+        if self._info_atualizacao and self._info_atualizacao.get("url"):
+            webbrowser.open(self._info_atualizacao["url"])
 
     def _limpar_container(self):
         for w in self.container.winfo_children():
@@ -415,9 +486,37 @@ class WakfuCompanionApp:
             texto = f"{mensagem} ({quantidade} personagem(ns))." if ok else mensagem
             self.lbl_sync_personagens.config(text=texto, fg="#0AC8B9" if ok else "#E6B84A")
 
+    def _alternar_iniciar_windows(self):
+        desejado = bool(self.var_iniciar_windows.get())
+        ok, msg = definir_iniciar_com_windows(desejado)
+        if not ok:
+            self.var_iniciar_windows.set(not desejado)
+            messagebox.showwarning("Inicialização com o Windows", msg, parent=self.root)
+
+    def _ao_mudar_estado_wakfu(self, ativo: bool):
+        self._wakfu_detectado = ativo
+        try:
+            self.root.after(0, self._atualizar_label_estado_jogo)
+        except RuntimeError:
+            pass
+
+    def _atualizar_label_estado_jogo(self):
+        if not hasattr(self, "lbl_estado_jogo") or not self.lbl_estado_jogo.winfo_exists():
+            return
+        if self._wakfu_detectado:
+            self.lbl_estado_jogo.config(
+                text="🎮 Wakfu detectado — monitoramento de combate ativo",
+                fg="#0AC8B9",
+            )
+        else:
+            self.lbl_estado_jogo.config(
+                text="💤 Standby — aguardando o Wakfu abrir para iniciar captura",
+                fg="#E6B84A",
+            )
+
     def _mostrar_tela_conectado(self):
         self._limpar_container()
-        self.root.geometry("420x560")
+        self.root.geometry("420x610")
         sessao = self.client.session_data or {}
         nick = sessao.get("nickname_wakfu", "Jogador")
         srv = sessao.get("servidor", "Ogrest")
@@ -437,17 +536,28 @@ class WakfuCompanionApp:
             font=("Segoe UI", 11, "bold"), fg="#0AC8B9", bg="#010A13"
         ).pack(side="left", anchor="w")
 
+        self.lbl_estado_jogo = tk.Label(
+            self.container,
+            text="💤 Standby — aguardando o Wakfu abrir para iniciar captura",
+            font=("Segoe UI", 9, "bold"),
+            fg="#E6B84A",
+            bg="#010A13",
+            anchor="w",
+        )
+        self.lbl_estado_jogo.pack(fill="x", pady=(6, 2))
+        self._atualizar_label_estado_jogo()
+
         self.lbl_status = tk.Label(
             self.container, text="Sincronização automática ativa; aguardando o fim do combate.",
-            font=("Segoe UI", 10), fg="#F0E6D2", bg="#010A13", wraplength=365, justify="left"
+            font=("Segoe UI", 9), fg="#F0E6D2", bg="#010A13", wraplength=365, justify="left"
         )
-        self.lbl_status.pack(anchor="w", pady=(8, 10))
+        self.lbl_status.pack(anchor="w", pady=(4, 8))
 
         self.lbl_contador = tk.Label(
             self.container, text=f"Partidas enviadas nesta sessão: {self.partidas_enviadas}",
             font=("Segoe UI", 9, "bold"), fg="#C8AA6E", bg="#010A13"
         )
-        self.lbl_contador.pack(anchor="w", pady=(0, 10))
+        self.lbl_contador.pack(anchor="w", pady=(0, 8))
 
         status_log = f"Log: ...{self.caminho_log[-36:]}" if self.caminho_log else "⚠️ Log do Wakfu não localizado!"
         self.lbl_log = tk.Label(self.container, text=status_log, font=("Segoe UI", 9), fg="#A09B8C", bg="#010A13")
@@ -458,7 +568,7 @@ class WakfuCompanionApp:
             text="Fila offline: 0 | Última sincronização: ainda não registrada",
             font=("Segoe UI", 9), fg="#A09B8C", bg="#010A13", wraplength=365, justify="left"
         )
-        self.lbl_operacional.pack(anchor="w", pady=(8, 4))
+        self.lbl_operacional.pack(anchor="w", pady=(6, 4))
 
         self.lbl_parser = tk.Label(
             self.container,
@@ -466,6 +576,21 @@ class WakfuCompanionApp:
             font=("Segoe UI", 9), fg="#A09B8C", bg="#010A13", wraplength=365, justify="left"
         )
         self.lbl_parser.pack(anchor="w", pady=(0, 8))
+
+        chk_startup = tk.Checkbutton(
+            self.container,
+            text="Iniciar minimizado na bandeja junto com o Windows",
+            variable=self.var_iniciar_windows,
+            command=self._alternar_iniciar_windows,
+            font=("Segoe UI", 9),
+            fg="#F0E6D2",
+            bg="#010A13",
+            selectcolor="#091428",
+            activebackground="#010A13",
+            activeforeground="#0AC8B9",
+            cursor="hand2",
+        )
+        chk_startup.pack(anchor="w", pady=(0, 8))
 
         self.btn_sync_personagens = tk.Button(
             self.container, text="🔄 Sincronizar Personagens Ankama",
@@ -483,7 +608,7 @@ class WakfuCompanionApp:
             self.container, text="📂 Selecionar wakfu_chat.log manualmente",
             font=("Segoe UI", 9), bg="#1E2328", fg="#F0E6D2", relief="flat",
             command=self._selecionar_log_manual
-        ).pack(fill="x", pady=(0, 10), ipady=4)
+        ).pack(fill="x", pady=(0, 6), ipady=4)
 
         tk.Button(
             self.container, text="Exportar diagnóstico (ZIP)",
@@ -517,7 +642,12 @@ class WakfuCompanionApp:
             self.watcher.parar()
         if not self.caminho_log:
             return
-        self.watcher = WakfuLogWatcher(self.caminho_log, self._ao_detectar_combate)
+        self.watcher = WakfuLogWatcher(
+            self.caminho_log,
+            self._ao_detectar_combate,
+            ao_mudar_estado_jogo=self._ao_mudar_estado_wakfu,
+            aguardar_wakfu_aberto=True,
+        )
         self.watcher_thread = threading.Thread(target=self.watcher.iniciar, daemon=True)
         self.watcher_thread.start()
 
@@ -588,7 +718,7 @@ class WakfuCompanionApp:
             pystray.MenuItem("Abrir Painel", self._restaurar_janela, default=True),
             pystray.MenuItem("Encerrar Sync", self._encerrar_tudo)
         )
-        self.tray_icon = pystray.Icon("WakfuSync", criar_icone_bandeja(), "Wakfu Combat Sync", menu)
+        self.tray_icon = pystray.Icon("WakfuSync", criar_icone_bandeja(), f"Wakfu Combat Sync v{APP_VERSION}", menu)
         threading.Thread(target=self.tray_icon.run, daemon=True).start()
 
     def minimizar_para_bandeja(self):
@@ -620,5 +750,6 @@ if __name__ == "__main__":
             exibir_aviso_instancia_unica()
         sys.exit(0)
 
-    app = WakfuCompanionApp(ipc_socket=ipc_socket)
+    iniciar_minimizado = "--minimized" in sys.argv
+    app = WakfuCompanionApp(ipc_socket=ipc_socket, iniciar_minimizado=iniciar_minimizado)
     app.executar()
