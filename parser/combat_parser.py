@@ -23,12 +23,12 @@ from services.class_detector import (
     obter_info_calabouco_chefe,
 )
 
-PARSER_VERSION = "1.1"
+PARSER_VERSION = "1.0"
 
 
 def extrair_combates_do_log(
     linhas: List[str],
-    somente_ranked_pvm: bool = True,
+    somente_ranked_pvm: bool = False,
 ) -> List[Combat]:
     combates: List[Combat] = []
     state = CombatParserState()
@@ -125,14 +125,6 @@ def extrair_combates_do_log(
             nocautes_filtrados = {
                 p: t for p, t in state.nocautes_turnos.items() if p in participantes
             }
-
-            chefe_pvm = any(eh_chefe_pvm(p) for p in participantes)
-            mob_comum = any(eh_monstro_comum(p) for p in participantes)
-
-            if mob_comum and not chefe_pvm:
-                state.reset()
-                resetar_sinais_luta()
-                return
 
             is_ranked_pvm, adjusted_level, dungeon_name = avaliar_ranked_pvm(participantes)
 

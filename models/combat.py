@@ -15,7 +15,7 @@ class Combat:
     source: str = "wakfu_chat.log"
     started_at: Optional[str] = None
     ended_at: Optional[str] = None
-    parser_version: str = "1.1"
+    parser_version: str = "1.0"
     is_ranked_pvm: bool = False
     adjusted_level: Optional[int] = None
     dungeon_name: Optional[str] = None

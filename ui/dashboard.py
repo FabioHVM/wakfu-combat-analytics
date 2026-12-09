@@ -30,6 +30,12 @@ from ui.profile_view import renderizar_perfil_pessoal_opgg
 from ui.public_view import renderizar_home_publica, renderizar_rota_publica
 
 
+PREFIXOS_REJEICAO_DEFINITIVA = (
+    "Partida PvM ignorada:",
+    "Partida rejeitada pela validação de integridade:",
+)
+
+
 def renderizar_botao_companion():
     url = obter_url_download_companion()
     if url:
@@ -224,14 +230,15 @@ def renderizar_sidebar():
     return modo_jogo, caminho_log, auto_refresh, modo_transmissao, pesos_mvp
 
 
-def _sincronizar_combates_automaticamente(combates_brutos: list, pesos_mvp: dict, user_session: dict):
+def _sincronizar_combates_automaticamente(combates_brutos: list, pesos_mvp: dict, user_session: dict) -> set:
     if not user_session or not combates_brutos:
-        return
+        return set()
 
     if "combates_sincronizados_sessao" not in st.session_state:
         st.session_state["combates_sincronizados_sessao"] = set()
 
     sincronizados = st.session_state["combates_sincronizados_sessao"]
+    resolvidos_chamada = set()
     novos_salvos = 0
 
     for comb in combates_brutos:
@@ -242,6 +249,7 @@ def _sincronizar_combates_automaticamente(combates_brutos: list, pesos_mvp: dict
 
         h_luta = comb.match_id or gerar_hash_luta(df, parts)
         if h_luta in sincronizados:
+            resolvidos_chamada.add(h_luta)
             continue
 
         classes_c = {p: comb.classes.get(p, "Desconhecida") for p in parts}
@@ -255,16 +263,22 @@ def _sincronizar_combates_automaticamente(combates_brutos: list, pesos_mvp: dict
         vencedor_c = detectar_time_vencedor(parts, times_c, comb.nocauteados, "Auto (Detectar por K.O.)")
         mvp_j, svp_j = identificar_mvp_e_svp(parts, times_c, sc_mvp, vencedor_c, comb.nocauteados)
 
-        ok, _ = salvar_combate_nuvem(
+        ok, msg = salvar_combate_nuvem(
             comb, tipo_c, times_c, classes_c, sc_mvp, det_papel,
             mvp_j, svp_j, vencedor_c, user_session
         )
         if ok:
             sincronizados.add(h_luta)
+            resolvidos_chamada.add(h_luta)
             novos_salvos += 1
+        elif any(str(msg or "").startswith(prefixo) for prefixo in PREFIXOS_REJEICAO_DEFINITIVA):
+            sincronizados.add(h_luta)
+            resolvidos_chamada.add(h_luta)
 
     if novos_salvos > 0:
         st.toast(f"☁️ {novos_salvos} partida(s) sincronizada(s) automaticamente no histórico!", icon="✅")
+
+    return resolvidos_chamada
 
 
 def _processar_fila_agente_local(pesos_mvp: dict, user_session: dict) -> list:
@@ -275,13 +289,27 @@ def _processar_fila_agente_local(pesos_mvp: dict, user_session: dict) -> list:
         return []
 
     combates_fila = []
+    itens_com_hashes = []
+
     for item in pendentes_nuvem:
         extraidos = extrair_combates_do_log(item.get("linhas_combate") or [])
+        hashes_item = []
+        for comb in extraidos:
+            if not comb.df.empty and len(comb.participantes) >= 2:
+                h_luta = comb.match_id or gerar_hash_luta(comb.df, comb.participantes)
+                hashes_item.append(h_luta)
         combates_fila.extend(extraidos)
-        marcar_log_pendente_processado(item["id"], user_session)
+        itens_com_hashes.append((item["id"], hashes_item))
 
-    if combates_fila:
+    resolvidos = (
         _sincronizar_combates_automaticamente(combates_fila, pesos_mvp, user_session)
+        if combates_fila
+        else set()
+    )
+
+    for item_id, hashes_item in itens_com_hashes:
+        if all(h in resolvidos for h in hashes_item):
+            marcar_log_pendente_processado(item_id, user_session)
 
     return combates_fila
 

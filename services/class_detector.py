@@ -127,21 +127,21 @@ def carregar_catalogo_ankama() -> Dict[str, dict]:
     return {}
 
 
-@lru_cache(maxsize=1)
-def carregar_catalogo_chefes_detalhado() -> Dict[str, dict]:
-    if not os.path.exists(BOSSES_JSON_PATH):
+@lru_cache(maxsize=4)
+def _carregar_catalogo_chefes_por_caminho(caminho: str) -> Dict[str, dict]:
+    if not os.path.exists(caminho):
         return {}
 
-    with open(BOSSES_JSON_PATH, "r", encoding="utf-8") as f:
+    with open(caminho, "r", encoding="utf-8") as f:
         catalogo = json.load(f)
 
     if not isinstance(catalogo, list):
-        raise ValueError(f"Catálogo de chefes inválido: {BOSSES_JSON_PATH}")
+        raise ValueError(f"Catálogo de chefes inválido: {caminho}")
 
     detalhes: Dict[str, dict] = {}
     for registro in catalogo:
         if not isinstance(registro, dict) or not isinstance(registro.get("name"), str):
-            raise ValueError(f"Registro inválido no catálogo de chefes: {BOSSES_JSON_PATH}")
+            raise ValueError(f"Registro inválido no catálogo de chefes: {caminho}")
         nome_orig = registro["name"].strip()
         nome_key = nome_orig.casefold()
         familia = str(registro.get("family") or "").strip() or None
@@ -154,9 +154,16 @@ def carregar_catalogo_chefes_detalhado() -> Dict[str, dict]:
     return detalhes
 
 
-@lru_cache(maxsize=1)
+def carregar_catalogo_chefes_detalhado() -> Dict[str, dict]:
+    return _carregar_catalogo_chefes_por_caminho(BOSSES_JSON_PATH)
+
+
 def carregar_nomes_chefes_catalogo() -> frozenset:
     return frozenset(carregar_catalogo_chefes_detalhado().keys())
+
+
+carregar_catalogo_chefes_detalhado.cache_clear = _carregar_catalogo_chefes_por_caminho.cache_clear
+carregar_nomes_chefes_catalogo.cache_clear = _carregar_catalogo_chefes_por_caminho.cache_clear
 
 
 def obter_info_calabouco_chefe(nome_chefe: str) -> Optional[dict]:
@@ -234,10 +241,10 @@ def eh_monstro(nome: str, donos_monstros: Dict[str, str]) -> bool:
 
 def eh_chefe_pvm(nome: str) -> bool:
     nome_low = nome.strip().casefold()
-    if nome_low in ENTIDADES_PVM_IGNORADAS:
-        return False
     if nome_low in CHEFES_PVM_CONHECIDOS or nome_low in carregar_nomes_chefes_catalogo():
         return True
+    if nome_low in ENTIDADES_PVM_IGNORADAS:
+        return False
     if "missiz frizz" in nome_low or "miss frizz" in nome_low:
         return True
     return ", o " in f" {nome_low}" or ", a " in f" {nome_low}"
@@ -245,10 +252,10 @@ def eh_chefe_pvm(nome: str) -> bool:
 
 def eh_monstro_comum(nome: str) -> bool:
     nome_low = nome.strip().casefold()
-    if nome_low in ENTIDADES_PVM_IGNORADAS:
-        return True
     if eh_chefe_pvm(nome):
         return False
+    if nome_low in ENTIDADES_PVM_IGNORADAS:
+        return True
     if (
         nome_low in MONSTROS_CONHECIDOS
         or nome_low in _MOBS_COMUNS_BUILTIN

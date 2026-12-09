@@ -12,7 +12,7 @@ from typing import Dict, List, Optional
 
 
 TELEMETRY_SCHEMA_VERSION = "1.0"
-PARSER_VERSION = "1.1"
+PARSER_VERSION = "1.0"
 
 
 @dataclass(frozen=True)
