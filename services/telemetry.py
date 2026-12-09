@@ -111,6 +111,9 @@ def converter_combate(
             total_turns=combate.total_turnos,
             participant_totals=agregado,
         ),
+        is_ranked_pvm=bool(getattr(combate, "is_ranked_pvm", False)),
+        adjusted_level=getattr(combate, "adjusted_level", None),
+        dungeon_name=getattr(combate, "dungeon_name", None),
     )
     validate_telemetry_match(match)
     return match

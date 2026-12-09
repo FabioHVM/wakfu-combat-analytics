@@ -1,34 +1,121 @@
 from datetime import datetime
-from typing import List
+from typing import Dict, List, Optional, Tuple
 import pandas as pd
 
 from models.combat import Combat
 from models.combat_event import CombatEvent
 from models.combat_state import CombatParserState
 from parser.regex_patterns import (
-    RE_BASE, RE_INVOCA, RE_LANCA, RE_DANO, RE_CURA,
+    RE_BASE, RE_JOGO_BASE,
+    RE_NIVEL_AJUSTADO, RE_NIVEL_REAL, RE_BAU_CALABOUCO, RE_SAIU_GRUPO,
+    RE_INVOCA, RE_LANCA, RE_DANO, RE_CURA,
     RE_ARMADURA_GANHO, RE_ARMADURA_DANO,
-    RE_RECURSO, RE_RESIST, RE_APLICA_ESTADO, RE_KO
+    RE_RECURSO, RE_RESIST, RE_APLICA_ESTADO, RE_KO,
 )
 from services.class_detector import (
     descobrir_classe_magia,
     eh_invocacao,
     eh_monstro_comum,
+    eh_monstro_ou_invocacao,
     eh_chefe_pvm,
+    eh_companheiro,
     normalizar_classe,
+    obter_info_calabouco_chefe,
 )
 
-PARSER_VERSION = "1.0"
+PARSER_VERSION = "1.1"
 
 
-def extrair_combates_do_log(linhas: List[str]) -> List[Combat]:
+def extrair_combates_do_log(
+    linhas: List[str],
+    somente_ranked_pvm: bool = True,
+) -> List[Combat]:
     combates: List[Combat] = []
     state = CombatParserState()
+
+    # Estado persistente de modulação fora/entre combates:
+    # { "nome_lower": {"modulated": bool, "level": int} }
+    estado_modulacao: Dict[str, dict] = {}
+
+    # Sinais competitivos observados na luta atual
+    bau_calabouco_luta: Optional[str] = None
+    gameplay_stasis_luta: bool = False
+
+    def resetar_sinais_luta():
+        nonlocal bau_calabouco_luta, gameplay_stasis_luta
+        bau_calabouco_luta = None
+        gameplay_stasis_luta = False
 
     def resolver_dono(entidade: str) -> str:
         return state.donos_invocacoes.get(entidade, entidade)
 
-    def salvar_combate():
+    def avaliar_ranked_pvm(participantes: List[str]) -> Tuple[bool, Optional[int], Optional[str]]:
+        if state.mode == "pvp":
+            return False, None, None
+
+        chefes = [p for p in participantes if eh_chefe_pvm(p)]
+        if not chefes:
+            return False, None, None
+
+        info_dg = None
+        for chefe in chefes:
+            info_dg = obter_info_calabouco_chefe(chefe)
+            if info_dg and info_dg.get("expected_modulated_level"):
+                break
+
+        expected_level: Optional[int] = info_dg.get("expected_modulated_level") if info_dg else None
+        dungeon_name: Optional[str] = (
+            f"Calabouço {bau_calabouco_luta}"
+            if bau_calabouco_luta
+            else (info_dg.get("dungeon_name") if info_dg else None)
+        )
+
+        jogadores_humanos = [
+            p for p in participantes
+            if not eh_chefe_pvm(p)
+            and not eh_monstro_comum(p)
+            and not eh_monstro_ou_invocacao(p, state.donos_invocacoes)
+            and not eh_companheiro(p)
+        ]
+        if not jogadores_humanos:
+            return False, expected_level, dungeon_name
+
+        niveis_modulados_observados: List[int] = []
+        jogadores_sem_estado = 0
+
+        for jogador in jogadores_humanos:
+            st = estado_modulacao.get(jogador.strip().casefold())
+            if st is None:
+                jogadores_sem_estado += 1
+                continue
+
+            if not st.get("modulated"):
+                return False, expected_level, dungeon_name
+
+            lvl = st.get("level")
+            if expected_level is not None and lvl != expected_level:
+                return False, expected_level, dungeon_name
+
+            if isinstance(lvl, int):
+                niveis_modulados_observados.append(lvl)
+
+        # Caso 1: Todos os jogadores têm estado de modulação rastreado e válido
+        if jogadores_sem_estado == 0 and niveis_modulados_observados:
+            if len(set(niveis_modulados_observados)) != 1:
+                return False, expected_level, dungeon_name
+            nivel_final = expected_level or niveis_modulados_observados[0]
+            return True, nivel_final, dungeon_name
+
+        # Caso 2: Log começou no meio da sessão (sem linha prévia de ajuste),
+        # exige sinal explícito de calabouço competitivo na própria luta
+        if bau_calabouco_luta or gameplay_stasis_luta:
+            nivel_final = expected_level or (niveis_modulados_observados[0] if niveis_modulados_observados else None)
+            if nivel_final is not None and all(n == nivel_final for n in niveis_modulados_observados):
+                return True, nivel_final, dungeon_name
+
+        return False, expected_level, dungeon_name
+
+    def salvar_combate(hora_fim: str):
         if state.eventos_atuais:
             df_c = pd.DataFrame([e.to_dict() for e in state.eventos_atuais])
             participantes = [
@@ -44,6 +131,14 @@ def extrair_combates_do_log(linhas: List[str]) -> List[Combat]:
 
             if mob_comum and not chefe_pvm:
                 state.reset()
+                resetar_sinais_luta()
+                return
+
+            is_ranked_pvm, adjusted_level, dungeon_name = avaliar_ranked_pvm(participantes)
+
+            if somente_ranked_pvm and not is_ranked_pvm:
+                state.reset()
+                resetar_sinais_luta()
                 return
 
             titulo = f"Combate #{len(combates) + 1} ({state.hora_inicio}) — {' vs '.join(participantes[:4])}"
@@ -54,25 +149,71 @@ def extrair_combates_do_log(linhas: List[str]) -> List[Combat]:
                 nocauteados=set(nocautes_filtrados.keys()),
                 nocautes_turnos=nocautes_filtrados,
                 started_at=state.hora_inicio,
-                ended_at=hora,
+                ended_at=hora_fim,
                 parser_version=PARSER_VERSION,
-                mode=state.mode,
+                mode="pvm" if is_ranked_pvm else state.mode,
             )
+            setattr(combate, "is_ranked_pvm", is_ranked_pvm)
+            setattr(combate, "adjusted_level", adjusted_level)
+            setattr(combate, "dungeon_name", dungeon_name)
+
             from services.telemetry import gerar_match_id
             combate.match_id = gerar_match_id(df_c, participantes)
             combates.append(combate)
+
         state.reset()
+        resetar_sinais_luta()
+
+    ultima_hora_lida = "00:00:00"
 
     for linha in linhas:
-        m_base = RE_BASE.match(linha.strip())
+        linha_limpa = linha.strip()
+        if not linha_limpa:
+            continue
+
+        # 1. Processa eventos de [Registro de Jogo] (modulação e baú competitivo)
+        m_jogo = RE_JOGO_BASE.match(linha_limpa)
+        if m_jogo:
+            _, conteudo_jogo = m_jogo.groups()
+
+            m_adj = RE_NIVEL_AJUSTADO.match(conteudo_jogo)
+            if m_adj:
+                jogador = m_adj.group(1).strip()
+                nivel = int(m_adj.group(2))
+                estado_modulacao[jogador.casefold()] = {"modulated": True, "level": nivel}
+                continue
+
+            m_real = RE_NIVEL_REAL.match(conteudo_jogo)
+            if m_real:
+                jogador = m_real.group(1).strip()
+                nivel = int(m_real.group(2))
+                estado_modulacao[jogador.casefold()] = {"modulated": False, "level": nivel}
+                continue
+
+            m_bau = RE_BAU_CALABOUCO.match(conteudo_jogo)
+            if m_bau:
+                bau_calabouco_luta = m_bau.group(1).strip()
+                continue
+
+            m_saiu = RE_SAIU_GRUPO.match(conteudo_jogo)
+            if m_saiu:
+                jogador = m_saiu.group(1).strip()
+                estado_modulacao.pop(jogador.casefold(), None)
+                continue
+
+            continue
+
+        # 2. Processa eventos de [Registro de Lutas]
+        m_base = RE_BASE.match(linha_limpa)
         if not m_base:
             continue
 
         hora, conteudo = m_base.groups()
+        ultima_hora_lida = hora
         ts_atual = datetime.strptime(hora, "%H:%M:%S")
 
         if state.ultimo_timestamp and (ts_atual - state.ultimo_timestamp).total_seconds() > 120:
-            salvar_combate()
+            salvar_combate(hora)
         state.ultimo_timestamp = ts_atual
 
         if state.hora_inicio is None:
@@ -83,6 +224,9 @@ def extrair_combates_do_log(linhas: List[str]) -> List[Combat]:
             state.mode = "pvp"
         elif "entrou automaticamente em um combate" in conteudo_lower:
             state.mode = "pvm"
+
+        if "gameplay de stasis" in conteudo_lower or "stasis gameplay" in conteudo_lower:
+            gameplay_stasis_luta = True
 
         gatilhos_fim = (
             "o combate terminou",
@@ -95,7 +239,7 @@ def extrair_combates_do_log(linhas: List[str]) -> List[Combat]:
             "fin del combate",
         )
         if any(g in conteudo_lower for g in gatilhos_fim):
-            salvar_combate()
+            salvar_combate(hora)
             continue
 
         m_inv = RE_INVOCA.match(conteudo)
@@ -324,6 +468,6 @@ def extrair_combates_do_log(linhas: List[str]) -> List[Combat]:
                 ))
 
     if state.eventos_atuais:
-        salvar_combate()
+        salvar_combate(ultima_hora_lida)
 
     return combates

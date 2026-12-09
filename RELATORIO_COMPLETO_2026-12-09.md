@@ -1,9 +1,14 @@
 # Relatório Completo — Wakfu Combat Analytics
 
-Data: 8 de dezembro de 2026
+Data: 9 de dezembro de 2026
 
 ## O que mudou nesta revisão
 
+- **Gatekeeper de Estase e Filtro de Ingestão PvM (`services/stasis_detector.py`, `services/repositories/combat_write_repo.py`)**: implementada a detecção automática do nível de Estase a partir do PV máximo real perdido pelo chefe derrotado ($\sum \text{Dano em PV} - \sum \text{Cura em PV}$) comparado ao catálogo de referência. Combates PvM de salas comuns, derrotas ou dificuldades abaixo do piso mínimo são descartados antes da gravação no Supabase para evitar inflar o banco e preparar a base do ranking de classes por calabouço e Estase:
+  - **Calabouços nível modulado $\ge 200$**: aceitos a partir do **Estase 2** (dificuldade normal/competitiva).
+  - **Calabouços nível modulado $< 200$**: aceitos a partir do **Estase 5**.
+- **Catálogo de Escalabilidade de Estase e Classificação pelas 5 Pedras (`config/dungeon_stasis_catalog.json`, `scripts/generate_dungeon_stasis_catalog.py`, `scripts/classify_by_stones.py`)**: mapeadas as curvas oficiais de escalabilidade de PV do Wakfu (tomando o Estase 2 como base `100%` do Bestiário) para os 5 tipos de conteúdo (`2_room`, `3_room`, `4_room`, `3_player` e `ultimate_boss`), classificando os chefes pelos drops das respectivas pedras (*Pedra da Velocidade*, *Pedra do Equilíbrio*, *Pedra da Aventura*, *Pedra da Amizade* e *Pedra Suprema*) e extraindo seus PVs base da Enciclopédia oficial.
+- **Schema e Constraints de Estase no Supabase (`combates` e `matches`)**: adicionadas as colunas `stasis_level`, `boss_max_hp` e `content_type` nos modelos legado e canônico, protegidas por constraints `NOT VALID` (preservando o histórico anterior e bloqueando novos inserts PvM fora da regra de Estase) e índices parciais em `(dungeon_name, stasis_level)` para o futuro ranking de classes.
 - **Score TT 1.1 (`services/score_tt.py`)**: recalibrado o peso de controle (`papm` reduzido de `15.0` para `4.5`) com curva de retorno decrescente ($\sqrt{\text{excedente}}$ acima de 8 PA/PM drenados) e normalização pelo volume médio de dano/cura do combate, evitando que drenagem de PA/PM distorça o MVP/SVP em relação a dano, cura e tanque.
 - **Suporte, sobrevivência e KP no Score TT 1.1**: `PA_PM_Concedido` (peso `4.0`) passou a pontuar dentro do pilar Suporte; jogadores sobreviventes recebem bônus de eficiência (`+8%`) e participação efetiva nos turnos de abate adiciona até `+10%` proporcionais ao KP.
 - **Dedução de vitória PvM e proteção de SVP (`services/class_detector.py`, `services/mvp.py`, `services/repositories/public_query_repo.py`)**: em combates PvM onde 100% da equipe Vermelha é composta por monstros/chefes conhecidos e a equipe Azul sobrevive com pelo menos `total_mobs - 1` nocauteados (cobrindo o abate final que encerra o log sem linha individual de K.O.), o resultado passa a ser confirmado como `Azul`, liberando a badge `MVP` e impedindo que entidades PvM recebam `SVP`. Partidas históricas públicas são reconciliadas em tempo de exibição sem alterar o banco remoto.
@@ -34,9 +39,9 @@ Data: 8 de dezembro de 2026
 
 O Wakfu Combat Analytics alcançou um ciclo funcional completo:
 
-**Wakfu → log local → parser → telemetria normalizada → validação → Companion Agent → Supabase → dashboard**
+**Wakfu → log local → parser → telemetria normalizada → validação → Companion Agent → filtro de Estase → Supabase → dashboard**
 
-A plataforma possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.1, RLS, modelo canonico de entidades, observabilidade local, empacotamento Windows e uma suíte automatizada. O modelo de privacidade prevê perfis públicos; somente a exibição da tag Ankama pode ser ocultada pelo usuário. A visibilidade de partidas continua sujeita às regras próprias.
+A plataforma possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.1, detecção automática de dificuldade (Estase) por PV de chefe, RLS, modelo canonico de entidades, observabilidade local, empacotamento Windows e uma suíte automatizada. O modelo de privacidade prevê perfis públicos; somente a exibição da tag Ankama pode ser ocultada pelo usuário. A visibilidade de partidas continua sujeita às regras próprias.
 
 A entrega recente adicionou o cadastro pela máquina do usuário: o Companion Agent consulta o perfil público da Ankama pela rede local, vincula os personagens encontrados ao perfil Supabase e permite a criação da conta sem depender da consulta HTTP bloqueada pelo servidor do Streamlit. O site mantém o login e passou a orientar o download do Companion para novos cadastros, removendo o formulário duplicado e o bloco público de onboarding. O Supabase de staging já passou pela auditoria RLS, pelo teste E2E e pela reconciliação dos IDs legado/canônico; a aplicação em produção ainda depende de backup e homologação explícita. O código está publicado no GitHub em `https://github.com/FabioHVM/wakfu-combat-analytics`.
 
@@ -46,12 +51,14 @@ A sincronização de partidas passou a incluir um marcador local por usuário e 
 
 A Conta Ankama passou a ser pública por padrão no código de novas contas. A migration `20261209_ankama_public_by_default.sql` foi criada para tornar novos perfis públicos por padrão e normalizar perfis existentes ao ser aplicada. O usuário pode alterar essa preferência posteriormente no painel de privacidade dentro do site. A sincronização de personagens usa o RPC proprietário `upsert_own_profile`, evitando atualizações diretas inseguras em `profiles`.
 
+Na camada de ingestão PvM, o sistema agora filtra lutas de calabouço antes da gravação no banco: apenas vitórias contra chefes catalogados são persistidas, exigindo **Estase $\ge 5$** para calabouços abaixo do nível 200 e **Estase $\ge 2$** para calabouços de nível 200 ou superior, registrando `stasis_level`, `boss_max_hp` e `content_type` para viabilizar o futuro ranking de classes por calabouço e dificuldade.
+
 A versão atual é adequada para um piloto fechado após a homologação de staging. Os principais pontos que ainda devem ser concluídos antes de um lançamento público são:
 
-1. Aplicar e validar as migrações restantes em produção, incluindo `characters.level` e `20261209_ankama_public_by_default.sql`, com backup prévio.
+1. Aplicar e validar as migrações restantes em produção, incluindo `characters.level`, `20261209_ankama_public_by_default.sql` e as colunas/constraints de `stasis_level` em `combates` e `matches`, com backup prévio.
 2. Executar o dry-run pós-reconciliação e o audit RLS no projeto real.
 3. Fazer uma revisão com usuários competitivos e organizadores.
-4. Publicar o primeiro instalador em GitHub Releases e construir benchmarks.
+4. Publicar o primeiro instalador em GitHub Releases e construir benchmarks e o ranking de classes por calabouço e Estase.
 
 ## 2. Estado atual da plataforma
 
@@ -85,7 +92,7 @@ O agente desktop oferece:
 
 O export não inclui o token de sessão.
 
-### 2.2 Parser e telemetria
+### 2.2 Parser, telemetria e detecção de Estase
 
 O motor identifica:
 
@@ -99,12 +106,13 @@ O motor identifica:
 - Efeitos periódicos.
 - Nocautes por turno.
 - Resultado, participantes e equipes.
+- Nível de Estase em calabouços PvM (`services/stasis_detector.py`) pelo cálculo do PV máximo real perdido pelo chefe derrotado ($\sum \text{Dano em PV} - \sum \text{Cura em PV}$).
 
 O parser possui versão `1.0`. O `match_id` SHA-256 é determinístico pelos participantes e por todos os eventos normalizados, incluindo magia e detalhes; a chave não depende apenas dos primeiros 15 eventos.
 
-O reconhecimento de chefes também passou a usar evidência da Enciclopédia, além dos critérios legados por alcunha. `scripts/sincronizar_bosses_ankama.py` classifica chefes de calabouço quando algum drop contém “Ficha” e Chefes Supremos pela família “Chefes Supremos”, gerando `data/wakfu_bosses_pt.json`. O detector consulta os nomes exatos do catálogo, sem confundir outros Pius com chefes. O Piu Real é identificado pelo drop “Ficha Rudimentar”.
+O reconhecimento de chefes também passou a usar evidência da Enciclopédia, além dos critérios legados por alcunha. `scripts/sincronizar_bosses_ankama.py` classifica chefes de calabouço quando algum drop contém “Ficha” e Chefes Supremos pela família “Chefes Supremos”, gerando `data/wakfu_bosses_pt.json`. Complementarmente, `scripts/generate_dungeon_stasis_catalog.py` e `scripts/classify_by_stones.py` consolidam `config/dungeon_stasis_catalog.json`, classificando cada chefe pelo tipo de instância (`2_room`, `3_room`, `4_room`, `3_player` e `ultimate_boss`) através das pedras de drop (*Pedra da Velocidade*, *Pedra do Equilíbrio*, *Pedra da Aventura*, *Pedra da Amizade* e *Pedra Suprema*) e aplicando as curvas oficiais de escalabilidade de Estase sobre o PV base (100% = Estase 2). O detector consulta os nomes exatos do catálogo, sem confundir outros Pius com chefes. O Piu Real é identificado pelo drop “Ficha Rudimentar”.
 
-Na coleta de 7 de dezembro de 2026, foram gerados 136 registros: 114 chefes de calabouço e 22 Supremos. Três entradas sem nome (IDs 5931, 5932 e 5933) foram sinalizadas e ignoradas. A URL antiga com `monster_type[]=boss` não filtra os resultados atuais; o sincronizador percorre a paginação real e valida a contagem para não tratar todos os monstros como chefes. Para atualizar o catálogo, execute `python scripts\sincronizar_bosses_ankama.py` na raiz do projeto e reinicie o aplicativo. A Enciclopédia atual apresenta 862 registros em 36 páginas; a conferência individual dos detalhes leva cerca de meia hora com intervalo de 1,5 s entre requisições.
+Na coleta de 7 de dezembro de 2026, foram gerados 136 registros: 114 chefes de calabouço e 22 Supremos. Três entradas sem nome (IDs 5931, 5932 e 5933) foram sinalizadas e ignoradas. A URL antiga com `monster_type[]=boss` não filtra os resultados atuais; o sincronizador percorre a paginação real e valida a contagem para não tratar todos os monstros como chefes. Para atualizar o catálogo, execute `python scripts\sincronizar_bosses_ankama.py` na raiz do projeto e reinicie o aplicativo.
 
 A classificação usa o modo PvP/PvM explícito do log quando disponível, preservando a detecção de chefes e mobs conhecidos. Chefes como Missiz Frizz também são reconhecidos quando o nome do participante inclui a alcunha. Beléfone e Sadida têm mapeamentos explícitos de feitiços; os ícones locais de ambas as classes são carregados pelo nome da classe.
 
@@ -180,7 +188,7 @@ O dashboard Streamlit oferece:
 ### Entidades legadas
 
 - `profiles`.
-- `combates`.
+- `combates` (incluindo `stasis_level`, `boss_max_hp` e `content_type`).
 - `combate_participantes`.
 - `logs_pendentes`.
 - `telemetry_events`.
@@ -189,7 +197,7 @@ O dashboard Streamlit oferece:
 
 - `profiles`: conta e preferências.
 - `characters`: personagem, classe, nível e servidor.
-- `matches`: partida, resultado, timestamp e telemetria.
+- `matches`: partida, resultado, timestamp, telemetria e metadados de calabouço (`dungeon_name`, `adjusted_level`, `stasis_level`, `boss_max_hp`, `content_type`).
 - `match_participants`: vínculo com perfil, personagem, equipe e métricas.
 
 As tabelas canonicas foram criadas em migração própria e recebem backfill das entidades legadas. O envio atual replica dados nos dois modelos enquanto a transição é concluída.
@@ -213,6 +221,7 @@ As tabelas canonicas foram criadas em migração própria e recebem backfill das
 - Coluna `characters.level` com validação de valor não negativo (`20261207_characters_level.sql`), usada pela sincronização recorrente do Companion. A migração precisa ser aplicada em staging antes de habilitar a sincronização contra o banco remoto.
 - Deduplicação da fila por jogador e partida (`20261208_match_deduplication_by_user.sql`) aplicada no projeto remoto informado pelo usuário. A chave composta permite vincular uma luta já existente a outros participantes sem permitir repetição da mesma partida pela mesma conta.
 - Conta Ankama pública por padrão no fluxo do Companion (`20261209_ankama_public_by_default.sql`), com alteração posterior disponível no painel de privacidade do site. A migration foi adicionada ao repositório e ainda aguarda aplicação e homologação no Supabase.
+- Colunas `stasis_level`, `boss_max_hp` e `content_type` com constraints `NOT VALID` (`stasis_level >= 5` para nível $< 200$ e `stasis_level >= 2` para nível $\ge 200$) e índices parciais de ranking em `combates` e `matches`.
 
 ## 5. Segurança e privacidade
 
@@ -263,6 +272,7 @@ O validador rejeita ou alerta para:
 - Ordem temporal monotônica invalida.
 - Intervalo temporal invalido.
 - Tipos de evento desconhecidos.
+- Combates PvM sem chefe catalogado derrotado ou abaixo do Estase mínimo exigido para a faixa de nível da instância.
 
 A confiança começa em 100 e é reduzida por tipos desconhecidos, falta de equipes, falta de vencedor e erros estruturais.
 
@@ -330,13 +340,21 @@ A suíte automatizada cobre, entre outros:
 102 testes executados localmente em 7 de dezembro de 2026, todos aprovados (OK).
 ```
 
-Os testes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico, rotas públicas, configuração do cliente Supabase, normalização legada/canônica, importação das camadas sem Streamlit, cards de partida com seis participantes por equipe, o card compartilhável e a sincronização do catálogo de chefes. A suíte completa é executada com `python.exe -m unittest discover -s tests`. A sincronização Ankama foi validada contra a Enciclopédia oficial, percorrendo as 36 páginas e conferindo os detalhes de 859 monstros com nome. O staging já validou auditoria RLS, E2E e reconciliação; a migration `characters.level` ainda precisa ser aplicada e validada com o banco remoto.
+Os testes cobrem o Companion, o parser, telemetria, perfil, partidas públicas, reconciliação de IDs, histórico, rotas públicas, configuração do cliente Supabase, normalização legada/canônica, importação das camadas sem Streamlit, cards de partida com seis participantes por equipe, o card compartilhável e a sincronização do catálogo de chefes. A suíte completa é executada com `python.exe -m unittest discover -s tests`. Recomenda-se adicionar testes unitários dedicados para `services/stasis_detector.py` cobrindo as curvas dos 5 tipos de calabouço e o corte de nível `>= 200` (Estase $\ge 2$) versus `< 200` (Estase $\ge 5$).
 
 ## 9. Riscos técnicos restantes
 
 ### Supabase real
 
 Os modelos e migrations estão implementados no repositório, mas ainda precisam ser aplicados e auditados no ambiente remoto. Em particular, a migração de privacidade torna públicos perfis existentes; revisar os dados expostos em staging antes de produção. `20261209_ankama_public_by_default.sql` foi criada e enviada ao GitHub, mas ainda aguarda aplicação remota.
+
+### Manutenção e calibração do catálogo de Estase
+
+Novos calabouços ou chefes com múltiplas fases/invulnerabilidades que alterem o dano líquido registrado no log podem divergir do PV base da Enciclopédia. O script `scripts/generate_dungeon_stasis_catalog.py --calibrate-log` mitiga esse risco recalibrando a curva do chefe a partir de uma run real e travando o registro com `calibrated_from_log: true`.
+
+### Fila `logs_pendentes` com combates ignorados
+
+Partidas PvM rejeitadas pelo gatekeeper de Estase retornam `Partida PvM ignorada:` em `salvar_combate_nuvem`. O consumidor da fila `logs_pendentes` deve garantir que esses registros sejam marcados como `processado = true` para evitar reavaliação contínua.
 
 ### Compatibilidade da deduplicação
 
@@ -350,7 +368,7 @@ Jogadores sem feitiço conhecido ou perfil Ankama ainda podem permanecer como `D
 
 ### Crescimento de dados
 
-Os eventos completos em JSONB devem permanecer como detalhe bruto. Métricas agregadas e índices serão necessários à medida que o volume crescer.
+Os eventos completos em JSONB devem permanecer como detalhe bruto, agora mitigado pelo descarte de lutas PvM fora das faixas competitivas de Estase. Métricas agregadas e índices serão necessários à medida que o volume crescer.
 
 ### Dependência do formato do log
 
@@ -376,17 +394,18 @@ Prioridade: validar qualidade, privacidade e utilidade.
 
 - Convidar jogadores competitivos e treinadores.
 - Convidar organizadores de torneios e equipes do WDA.
-- Executar partidas reais PvP e PvM.
-- Coletar casos de erro do parser.
+- Executar partidas reais PvP e PvM (validando o filtro de Estase 2+ no 200+ e Estase 5+ abaixo do 200).
+- Coletar casos de erro do parser e calibrar eventuais chefes multifase via `--calibrate-log`.
 - Medir a experiência dos perfis públicos e da preferência de exibição da tag Ankama.
 - Registrar feedback sobre MVP, SVP e Score TT 1.1.
 
 Critério de conclusão: pelo menos um ciclo completo de usuário com registro, sincronização, perfil, partida, privacidade e exclusão funciona sem intervenção manual.
 
-### Marco 12 — Benchmarks e rankings por temporada
+### Marco 12 — Benchmarks e rankings por temporada e calabouço/Estase
 
 Depois da qualidade básica ser estabilizada:
 
+- Criar o **Ranking de Classes por Calabouço e Estase** aproveitando o índice `(dungeon_name, stasis_level)` em `matches` e `match_participants` (taxa de escolha, média de Score TT, taxa de MVP e turnos médios por dificuldade).
 - Definir períodos e identificadores de temporada.
 - Criar agregados por classe e posição.
 - Criar comparações dentro de faixas competitivas.
@@ -395,7 +414,7 @@ Depois da qualidade básica ser estabilizada:
 - Preparar rankings públicos sem revelar tags Ankama ocultas nem dados de partidas privadas.
 - Criar views ou tabelas agregadas para consulta rápida.
 
-Critério de conclusão: benchmarks reproduzíveis e explicáveis por classe, personagem e temporada.
+Critério de conclusão: benchmarks e rankings de calabouço/Estase reproduzíveis e explicáveis por classe, personagem e temporada.
 
 ### Marco 13 — API estável e separação do frontend
 
@@ -423,7 +442,7 @@ flowchart LR
     B --> C[Testes de privacidade e exclusao]
     C --> D[Piloto fechado]
     D --> E[Corrigir casos reais]
-    E --> F[Benchmarks por temporada]
+    E --> F[Ranking Calabouco/Estase e Benchmarks]
     F --> G[API publica versionada]
     G --> H[Frontend independente]
 ```
@@ -433,7 +452,7 @@ flowchart LR
 O ambiente de staging já foi homologado. A próxima etapa é preparar a produção com controle explícito:
 
 1. Fazer o backup completo do projeto Supabase de produção.
-2. Aplicar em ordem todas as migrações pendentes, incluindo `20261207_characters_level.sql` e `20261209_ankama_public_by_default.sql`, antes de usar a sincronização Ankama ampliada.
+2. Aplicar em ordem todas as migrações pendentes, incluindo `20261207_characters_level.sql`, `20261209_ankama_public_by_default.sql` e o DDL de `stasis_level` / `boss_max_hp` / `content_type` nas tabelas `combates` e `matches`, antes de usar a sincronização ampliada.
 3. Executar `scripts/audit_supabase_rls.sql` em produção e exigir somente `PASS`.
 4. Executar `scripts/reconcile_legacy_match_ids.py --dry-run` em produção e revisar o plano antes de qualquer alteração.
 5. Aplicar `--apply --confirm-staging` somente após a aprovação formal do plano e manter o backup disponível para reversão.
@@ -455,6 +474,7 @@ A plataforma já deixou de ser apenas um MVP local. Ela possui os blocos essenci
 
 - Telemetria normalizada.
 - Score TT 1.1 interpretável e equilibrado entre dano, cura, suporte, tanque e controle.
+- Filtro inteligente de ingestão PvM por nível de Estase (`>= 5` abaixo do nível 200 e `>= 2` no nível 200+) baseado no PV real do chefe e no catálogo classificado pelas 5 pedras de calabouço.
 - Duplicação controlada.
 - Reconciliação explícita de IDs legados e inferência comunitária conservadora de classes.
 - Integridade validada.
@@ -483,4 +503,4 @@ A plataforma já deixou de ser apenas um MVP local. Ela possui os blocos essenci
 - Catálogo da Enciclopédia oficial com 136 chefes identificados por drop de ficha ou família de Chefe Supremo; o Piu Real é classificado corretamente e Pius comuns permanecem mobs.
 - Sincronizador paginado com intervalo de requisições, validação da contagem da fonte e aviso para registros sem nome.
 
-O principal direcionamento agora não é adicionar mais funcionalidades ao dashboard. É estabilizar o sistema real, validar o Supabase, medir a qualidade com partidas reais e só então expandir benchmarks, endpoints FastAPI e frontend público independente.
+O principal direcionamento agora não é adicionar mais funcionalidades ao dashboard. É estabilizar o sistema real, validar o Supabase, medir a qualidade com partidas reais e só então expandir os rankings de calabouço/Estase, benchmarks, endpoints FastAPI e frontend público independente.

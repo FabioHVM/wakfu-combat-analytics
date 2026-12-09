@@ -35,6 +35,25 @@ from ui.timeline_view import renderizar_linha_do_tempo
 from ui.placar import renderizar_placar_interativo
 
 
+def _formatar_badges_ranked_pvm(partida: dict) -> str:
+    if not bool(partida.get("is_ranked_pvm", False)):
+        return ""
+    pills = [
+        '<span style="display:inline-block;background:rgba(10,200,185,0.16);color:#0AC8B9;border:1px solid rgba(10,200,185,0.45);font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:4px;">🏅 PvM Rankeado</span>'
+    ]
+    adjusted_level = partida.get("adjusted_level")
+    if adjusted_level:
+        pills.append(
+            f'<span style="display:inline-block;background:rgba(200,170,110,0.14);color:#C8AA6E;border:1px solid rgba(200,170,110,0.4);font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:4px;">⚖️ Nív. {int(adjusted_level)}</span>'
+        )
+    dungeon_name = str(partida.get("dungeon_name") or "").strip()
+    if dungeon_name:
+        pills.append(
+            f'<span style="display:inline-block;background:rgba(59,130,246,0.14);color:#93C5FD;border:1px solid rgba(59,130,246,0.35);font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:4px;">🏰 {escape(dungeon_name)}</span>'
+        )
+    return " ".join(pills)
+
+
 def _abrir_match(match_id: str):
     st.query_params.clear()
     st.query_params["match"] = match_id
@@ -165,6 +184,7 @@ def _normalizar_partida_para_exibicao(partida: dict) -> dict:
     participantes = list(classes)
     tipo = classificar_tipo_combate(classes, partida.get("match_type"))
     partida["_is_mob_comum_ignorado"] = tipo == "Ignorado"
+    partida["_is_unranked_pvm_ignorado"] = tipo == "PvM" and not bool(partida.get("is_ranked_pvm", False))
 
     if tipo in {"PvM", "Ignorado"}:
         times = times_padrao_pvm(participantes, classes, eventos)
@@ -195,7 +215,7 @@ def _filtrar_partidas_publicas_visiveis(partidas: list) -> list:
     visiveis = []
     for partida in partidas:
         normalizada = _normalizar_partida_para_exibicao(dict(partida))
-        if not normalizada.get("_is_mob_comum_ignorado"):
+        if not normalizada.get("_is_mob_comum_ignorado") and not normalizada.get("_is_unranked_pvm_ignorado"):
             visiveis.append(normalizada)
     return visiveis
 
@@ -212,6 +232,19 @@ def _renderizar_cartao_partida(partida: dict, indice: int, key_prefix: str = "pu
         cor_status, bg_card, txt_vencedor = "#ef4444", "rgba(239, 68, 68, 0.08)", "VERMELHO VENCEU"
     else:
         cor_status, bg_card, txt_vencedor = "#C8AA6E", "rgba(200, 170, 110, 0.06)", "INDEFINIDO"
+
+    is_ranked_pvm = bool(partida.get("is_ranked_pvm", False))
+    adjusted_level = partida.get("adjusted_level")
+    dungeon_name = str(partida.get("dungeon_name") or "").strip()
+
+    ranked_info_html = ""
+    if is_ranked_pvm:
+        lvl_str = f" • Nív. {int(adjusted_level)}" if adjusted_level else ""
+        dg_str = f"<div style='font-size:10px;color:#93C5FD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>🏰 {escape(dungeon_name)}</div>" if dungeon_name else ""
+        ranked_info_html = (
+            f"<div style='font-size:10px;font-weight:800;color:#0AC8B9;margin-top:2px;'>🏅 Rankeado{lvl_str}</div>"
+            f"{dg_str}"
+        )
 
     candidatos_destaque = azuis if partida.get("match_type") == "PvM" and azuis else jogadores
     destaque = next((p for p in candidatos_destaque if p.get("is_mvp")), None) or (
@@ -256,12 +289,13 @@ def _renderizar_cartao_partida(partida: dict, indice: int, key_prefix: str = "pu
     c_card, c_btn = st.columns([5.3, 0.9], vertical_alignment="center")
     with c_card:
         _html_publico(f"""
-        <div style="display:grid;grid-template-columns:130px 180px 1fr 1fr;align-items:center;gap:12px;
+        <div style="display:grid;grid-template-columns:138px 180px 1fr 1fr;align-items:center;gap:12px;
         background:{bg_card};border:1px solid #1E2328;border-left:4px solid {cor_status};border-radius:6px;padding:9px 14px;min-height:70px;">
-            <div>
+            <div style="min-width:0;">
                 <div style="font-size:11px;font-weight:700;color:#A09B8C;">{modo} • {escape(timestamp or 'Recente')}</div>
                 <div style="font-size:13px;font-weight:900;color:{cor_status};margin:2px 0;">{txt_vencedor}</div>
                 <div style="font-size:10.5px;color:#78716C;">{turnos} Turnos</div>
+                {ranked_info_html}
             </div>
             {bloco_destaque}
             <div style="display:flex;flex-direction:column;gap:1px;">
@@ -425,14 +459,30 @@ def _renderizar_card_partida_perfil(item: dict, indice: int, servidor: str, key_
     status_label = "🟢 VITÓRIA" if resultado == "VITÓRIA" else "🔴 DERROTA" if resultado == "DERROTA" else "⚪ SEM RESULTADO"
     classe_propria = str(item.get("class_name") or "Desconhecida")
     selo_label = f" · {selo}" if selo else ""
+
+    is_ranked_pvm = bool(partida.get("is_ranked_pvm", False))
+    adjusted_level = partida.get("adjusted_level")
+    dungeon_name = str(partida.get("dungeon_name") or "").strip()
+    ranked_expander_parts = []
+    if is_ranked_pvm:
+        ranked_expander_parts.append("🏅 Rankeado")
+        if adjusted_level:
+            ranked_expander_parts.append(f"Nív. {int(adjusted_level)}")
+        if dungeon_name:
+            ranked_expander_parts.append(dungeon_name)
+    ranked_expander_suffix = f"  ·  {' · '.join(ranked_expander_parts)}" if ranked_expander_parts else ""
+
     with st.expander(
-        f"{status_label}  ·  {modo}  ·  {turnos} turnos  ·  {classe_propria}  ·  {score:.1f} TT{selo_label}  ·  {timestamp or 'Recente'}",
+        f"{status_label}  ·  {modo}{ranked_expander_suffix}  ·  {turnos} turnos  ·  {classe_propria}  ·  {score:.1f} TT{selo_label}  ·  {timestamp or 'Recente'}",
         expanded=False,
     ):
+        badges_ranked_html = _formatar_badges_ranked_pvm(partida)
         _html_publico(
-            f'<div style="display:inline-block;margin:2px 0 8px;padding:3px 8px;'
-            f'border:1px solid {cor_status};border-radius:4px;background:{bg_status};'
-            f'color:{cor_status};font-size:11px;font-weight:800;">{resultado}</div>'
+            f'<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 8px;">'
+            f'<span style="display:inline-block;padding:3px 8px;border:1px solid {cor_status};border-radius:4px;'
+            f'background:{bg_status};color:{cor_status};font-size:11px;font-weight:800;">{resultado}</span>'
+            f'{badges_ranked_html}'
+            f'</div>'
         )
         eventos = normalizar_eventos(partida.get("telemetry_json") or [], participantes)
         nomes = [str(p.get("character_name") or "") for p in participantes if p.get("character_name")]
@@ -542,7 +592,7 @@ def _renderizar_perfil_publico(nome: str, servidor: str):
     st.caption(" · ".join(partes_subtitulo))
     _renderizar_botao_copiar_link("🔗 Copiar Link do Perfil")
 
-    historico_bruto = carregar_historico_publico(str(perfil["id"]), 40)
+    historico_bruto = carregar_historico_publico(str(perfil["id"]), 40, somente_ranked_pvm=True)
     if not historico_bruto:
         _renderizar_empty_state_perfil()
         return
@@ -550,6 +600,7 @@ def _renderizar_perfil_publico(nome: str, servidor: str):
     historico = [
         item_norm for item in historico_bruto
         if not (item_norm := _normalizar_item_historico_perfil(item)).get("match", {}).get("_is_mob_comum_ignorado")
+        and not item_norm.get("match", {}).get("_is_unranked_pvm_ignorado")
     ]
     if not historico:
         _renderizar_empty_state_perfil()
@@ -697,6 +748,9 @@ def _renderizar_relatorio_publico(match_id: str):
             f"{titulo} · {str(partida.get('match_timestamp') or '')[:16].replace('T', ' ')} · "
             f"{total_turnos} turnos · Score TT {SCORE_TT_VERSION}"
         )
+        badges_ranked = _formatar_badges_ranked_pvm(partida)
+        if badges_ranked:
+            _html_publico(f'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;">{badges_ranked}</div>')
     with col_btn:
         _renderizar_botao_copiar_link("🔗 Copiar Link da Partida")
 

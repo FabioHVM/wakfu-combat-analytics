@@ -239,6 +239,10 @@ def _gerar_html_card_fechado(reg: dict, comb: dict, user_venceu: bool, time_azul
     criado_em = comb.get("criado_em")
     tempo_rel = _formatar_tempo_relativo(criado_em)
 
+    is_ranked_pvm = bool(comb.get("is_ranked_pvm") or reg.get("_is_ranked_pvm") or False)
+    adjusted_level = comb.get("adjusted_level") or reg.get("_adjusted_level")
+    dungeon_name = str(comb.get("dungeon_name") or reg.get("_dungeon_name") or "").strip()
+
     cor_status = "#3b82f6" if user_venceu else "#ef4444"
     bg_card = "rgba(59, 130, 246, 0.07)" if user_venceu else "rgba(239, 68, 68, 0.07)"
     texto_status = "VITÓRIA" if user_venceu else "DERROTA"
@@ -261,6 +265,15 @@ def _gerar_html_card_fechado(reg: dict, comb: dict, user_venceu: bool, time_azul
     if foi_ko:
         badges_html.append('<span style="background:#3C161D; color:#E84057; font-weight:700; font-size:10px; padding:1px 5px; border-radius:3px; border:1px solid #E84057;">💀 K.O.</span>')
     str_badges = " ".join(badges_html)
+
+    nivel_tag = f" • Nív. {int(adjusted_level)}" if adjusted_level else ""
+    ranked_subline = ""
+    if is_ranked_pvm:
+        dg_label = f" • {escape_html(dungeon_name)}" if dungeon_name else ""
+        ranked_subline = (
+            f'<div style="font-size:10px; color:#0AC8B9; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">'
+            f'🏅 PvM Rankeado{dg_label}</div>'
+        )
 
     score_pts = float(reg.get("score_mvp", 0.0))
     dano_fmt = f"{int(reg.get('dano', 0)):,}".replace(",", ".")
@@ -294,14 +307,15 @@ def _gerar_html_card_fechado(reg: dict, comb: dict, user_venceu: bool, time_azul
     raw_html = f"""<div class="opgg-card-compact" style="background:{bg_card}; border-left:4px solid {cor_status};">
 <div class="opgg-b1">
 <div style="font-size:11px; font-weight:700; color:#A09B8C; line-height:1.2;">{modo} <span style="font-size:9.5px; opacity:0.8;">• {tempo_rel}</span></div>
-<div style="font-size:14px, font-weight:900; color:{cor_status}; letter-spacing:0.4px; margin:2px 0;">{texto_status}</div>
-<div style="font-size:10.5px; color:#78716C;">{turnos} Turnos</div>
+<div style="font-size:14px; font-weight:900; color:{cor_status}; letter-spacing:0.4px; margin:2px 0;">{texto_status}</div>
+<div style="font-size:10.5px; color:#78716C;">{turnos} Turnos<span style="color:#C8AA6E; font-weight:700;">{nivel_tag}</span></div>
 </div>
 <div class="opgg-b2">
 {img_avatar}
 <div style="min-width:0; overflow:hidden;">
 <div style="font-size:13.5px; font-weight:700; color:#F0E6D2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{reg.get("nome_personagem")}</div>
 <div style="font-size:11px; color:#A09B8C; margin-top:1px;">{reg.get("papel", "Destaque")} {str_badges}</div>
+{ranked_subline}
 </div>
 </div>
 <div class="opgg-b3">
@@ -667,6 +681,24 @@ def _renderizar_detalhes_partida_expandida(reg: dict, comb: dict, user_session: 
     Regra 4 e 5: Barra de abas com 4 opções
     """
     st.html('<div class="opgg-expanded-panel">')
+
+    is_ranked_pvm = bool(comb.get("is_ranked_pvm") or reg.get("_is_ranked_pvm") or False)
+    adjusted_level = comb.get("adjusted_level") or reg.get("_adjusted_level")
+    dungeon_name = str(comb.get("dungeon_name") or reg.get("_dungeon_name") or "").strip()
+    if is_ranked_pvm:
+        pills = [
+            '<span style="background:rgba(10,200,185,0.16); color:#0AC8B9; border:1px solid rgba(10,200,185,0.45); font-size:11px; font-weight:800; padding:2px 8px; border-radius:4px;">🏅 PvM Rankeado</span>'
+        ]
+        if adjusted_level:
+            pills.append(
+                f'<span style="background:rgba(200,170,110,0.14); color:#C8AA6E; border:1px solid rgba(200,170,110,0.4); font-size:11px; font-weight:700; padding:2px 8px; border-radius:4px;">⚖️ Nível Modulado: {int(adjusted_level)}</span>'
+            )
+        if dungeon_name:
+            pills.append(
+                f'<span style="background:rgba(59,130,246,0.14); color:#93C5FD; border:1px solid rgba(59,130,246,0.35); font-size:11px; font-weight:600; padding:2px 8px; border-radius:4px;">🏰 {escape_html(dungeon_name)}</span>'
+            )
+        _html(f'<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">{"".join(pills)}</div>')
+
     tab_placar, tab_visao, tab_mvp, tab_analise, tab_timeline = st.tabs([
         "Placar interativo",
         "Visão geral",
@@ -898,7 +930,12 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
         limite=limite_historico,
         nomes_personagens=sorted(nomes_proprios),
     )
-    historico = filtrar_historico_perfil(historico_bruto, nomes_proprios, filtro_modo)
+    historico = filtrar_historico_perfil(
+        historico_bruto,
+        nomes_proprios,
+        filtro_modo,
+        somente_ranked_pvm=True,
+    )
     classes_disponiveis = sorted({str(reg.get("classe") or "Desconhecida") for reg in historico}, key=str.casefold)
     classe_selecionada = st.selectbox(
         "Classe", ["Todas"] + classes_disponiveis, key=f"opgg_filtro_classe_{uid}"
@@ -910,13 +947,15 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
 
     col_esq, col_dir = st.columns([1.15, 2.55])
 
-    # RANKING DOS PERSONAGENS DA CONTA
+    # RANKING DOS PERSONAGENS DA CONTA (APENAS PARTIDAS VÁLIDAS / PVM RANKEADO)
     with col_esq:
         st.markdown("#### 🏆 Ranking da Conta (MVP / SVP)")
         stats_por_char = {}
         for reg in historico:
             comb = reg.get("combates")
             if not isinstance(comb, dict) or not comb:
+                continue
+            if str(comb.get("modo") or "").strip().casefold() == "pvm" and not bool(comb.get("is_ranked_pvm", False)):
                 continue
             nome_p = reg.get("nome_personagem", "Desconhecido")
             if nome_p not in stats_por_char:
@@ -955,7 +994,7 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
             st.session_state["ver_todos_chars_ranking"] = False
 
         if not ranking_chars:
-            st.info("Nenhum personagem encontrado nas partidas ainda.")
+            st.info("Nenhum personagem encontrado nas partidas rankeadas ainda.")
         else:
             mostrar_todos = st.session_state["ver_todos_chars_ranking"]
             chars_visiveis = ranking_chars if mostrar_todos else ranking_chars[:5]
@@ -1027,7 +1066,7 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
     with col_dir:
         if not historico:
             st.info(
-                f"Nenhuma partida salva encontrada para o filtro **{filtro_modo}**. "
+                f"Nenhuma partida rankeada salva encontrada para o filtro **{filtro_modo}**. "
                 "As partidas detectadas no seu log são salvas automaticamente!"
             )
             if len(historico_bruto) >= limite_historico:

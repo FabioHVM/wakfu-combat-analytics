@@ -11,7 +11,11 @@ def _filtrar_partidas_com_visibilidade_publica(sb, partidas: List[dict]) -> List
     ]
 
 
-def _partida_eh_ignorada(participantes: List[dict]) -> bool:
+def _partida_eh_ignorada(
+    participantes: List[dict],
+    partida: Optional[dict] = None,
+    somente_ranked_pvm: bool = True,
+) -> bool:
     from services.class_detector import classificar_tipo_combate
     classes = {
         normalizar_nome_personagem(p.get("character_name")): str(p.get("class_name") or "Desconhecida")
@@ -20,7 +24,17 @@ def _partida_eh_ignorada(participantes: List[dict]) -> bool:
     }
     if not classes:
         return False
-    return classificar_tipo_combate(classes) == "Ignorado"
+
+    modo_partida = (partida or {}).get("match_type")
+    tipo = classificar_tipo_combate(classes, modo_partida)
+    if tipo == "Ignorado":
+        return True
+
+    if somente_ranked_pvm and tipo == "PvM":
+        if not bool((partida or {}).get("is_ranked_pvm", False)):
+            return True
+
+    return False
 
 
 def _reconciliar_partida_salva(partida: dict) -> dict:
@@ -103,14 +117,18 @@ def _reconciliar_partida_salva(partida: dict) -> dict:
     return partida
 
 
-def buscar_partidas_publicas(limite: int = 12) -> List[dict]:
+def buscar_partidas_publicas(limite: int = 12, somente_ranked_pvm: bool = True) -> List[dict]:
     sb = get_supabase_client()
     if not sb:
         return []
     try:
         partidas = (
             sb.table("matches")
-            .select("match_id, match_type, winner_team, turn_count, match_timestamp, telemetry_json, classes_json, knockouts_json, is_public, sent_by")
+            .select(
+                "match_id, match_type, winner_team, turn_count, match_timestamp, "
+                "is_ranked_pvm, adjusted_level, dungeon_name, "
+                "telemetry_json, classes_json, knockouts_json, is_public, sent_by"
+            )
             .order("match_timestamp", desc=True)
             .limit(max(1, min(int(limite) * 4, 300)))
             .execute()
@@ -134,10 +152,10 @@ def buscar_partidas_publicas(limite: int = 12) -> List[dict]:
         partidas_validas = []
         for partida in partidas:
             parts = por_partida.get(partida.get("match_id"), [])
-            if _partida_eh_ignorada(parts):
-                continue
             partida["participants"] = parts
             partida = _reconciliar_partida_salva(partida)
+            if _partida_eh_ignorada(parts, partida, somente_ranked_pvm=somente_ranked_pvm):
+                continue
             partidas_validas.append(partida)
             if len(partidas_validas) >= limite:
                 break
@@ -153,7 +171,11 @@ def carregar_partida_publica(match_id: str) -> Optional[dict]:
     try:
         resposta = (
             sb.table("matches")
-            .select("match_id, match_type, winner_team, turn_count, match_timestamp, telemetry_json, classes_json, knockouts_json, schema_version, is_public, sent_by")
+            .select(
+                "match_id, match_type, winner_team, turn_count, match_timestamp, "
+                "is_ranked_pvm, adjusted_level, dungeon_name, "
+                "telemetry_json, classes_json, knockouts_json, schema_version, is_public, sent_by"
+            )
             .eq("match_id", str(match_id).strip())
             .limit(1)
             .execute()
@@ -204,7 +226,6 @@ def buscar_perfis_publicos(termo: str, servidor: str = "", limite: int = 20) -> 
         for perfil in (consulta_nick.limit(limite).execute().data or []):
             _registrar_perfil(perfil)
 
-        # public_profiles masks ankama_tag when ankama_tag_publica is false.
         consulta_tag = sb.table("public_profiles").select(colunas).ilike("ankama_tag", termo_like)
         if servidor:
             consulta_tag = consulta_tag.eq("servidor", servidor)
@@ -232,7 +253,6 @@ def buscar_perfis_publicos(termo: str, servidor: str = "", limite: int = 20) -> 
     except Exception:
         pass
 
-    # Busca também personagens sem conta vinculada no histórico global (match_participants / combate_participantes)
     try:
         mp_rows = (
             sb.table("match_participants")
@@ -275,7 +295,6 @@ def buscar_perfis_publicos(termo: str, servidor: str = "", limite: int = 20) -> 
 def carregar_perfil_publico(nome: str, servidor: str = "") -> Optional[dict]:
     perfis = buscar_perfis_publicos(nome, servidor, limite=50)
     alvo = normalizar_nome_personagem(nome)
-    # Prioriza perfis registrados antes de personagens avulsos
     perfis_ordenados = sorted(perfis, key=lambda p: 0 if p.get("is_registrado", True) else 1)
     for perfil in perfis_ordenados:
         nomes_chars = {
@@ -287,7 +306,11 @@ def carregar_perfil_publico(nome: str, servidor: str = "") -> Optional[dict]:
     return None
 
 
-def carregar_historico_publico(profile_id: str, limite: int = 40) -> List[dict]:
+def carregar_historico_publico(
+    profile_id: str,
+    limite: int = 40,
+    somente_ranked_pvm: bool = True,
+) -> List[dict]:
     sb = get_supabase_client()
     if not sb or not profile_id:
         return []
@@ -313,7 +336,11 @@ def carregar_historico_publico(profile_id: str, limite: int = 40) -> List[dict]:
             return []
         partidas = (
             sb.table("matches")
-            .select("match_id, match_type, winner_team, turn_count, match_timestamp, telemetry_json, classes_json, knockouts_json, is_public, sent_by")
+            .select(
+                "match_id, match_type, winner_team, turn_count, match_timestamp, "
+                "is_ranked_pvm, adjusted_level, dungeon_name, "
+                "telemetry_json, classes_json, knockouts_json, is_public, sent_by"
+            )
             .in_("match_id", match_ids)
             .execute()
             .data or []
@@ -337,11 +364,11 @@ def carregar_historico_publico(profile_id: str, limite: int = 40) -> List[dict]:
             if not partida:
                 continue
             parts_partida = por_match.get(mid, [])
-            if _partida_eh_ignorada(parts_partida):
-                continue
             partida_copia = dict(partida)
             partida_copia["participants"] = [dict(p) for p in parts_partida]
             partida_copia = _reconciliar_partida_salva(partida_copia)
+            if _partida_eh_ignorada(parts_partida, partida_copia, somente_ranked_pvm=somente_ranked_pvm):
+                continue
 
             participante_atualizado = dict(participante)
             nome_prop = str(participante_atualizado.get("character_name") or "").casefold()

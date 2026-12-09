@@ -13,6 +13,11 @@ from config.constants import (
 
 MONSTERS_JSON_PATH = os.path.join(os.path.dirname(BOSSES_JSON_PATH), "wakfu_monsters_pt.json")
 
+FAIXAS_MODULADAS_WAKFU = (
+    20, 35, 50, 65, 80, 95, 110, 125,
+    140, 155, 170, 185, 200, 215, 230, 245,
+)
+
 _MOBS_COMUNS_BUILTIN = frozenset({
     "valili",
     "valili real",
@@ -96,6 +101,24 @@ _PADROES_CLASSES_CANONICAS = (
 )
 
 
+def calcular_faixa_modulada_por_nivel(nivel_texto: str) -> Optional[int]:
+    """
+    Converte o texto de nível do chefe (ex: 'Nív. 53 - 58' ou 'Nív. 203 - 208')
+    na faixa modulada competitiva oficial do calabouço no Wakfu.
+    """
+    if not nivel_texto:
+        return None
+    numeros = [int(n) for n in re.findall(r"\d+", str(nivel_texto))]
+    if not numeros:
+        return None
+    nivel_min = min(numeros)
+    nivel_base_dg = max(20, nivel_min - 3)
+    for faixa in FAIXAS_MODULADAS_WAKFU:
+        if faixa >= nivel_base_dg:
+            return faixa
+    return FAIXAS_MODULADAS_WAKFU[-1]
+
+
 @lru_cache(maxsize=1)
 def carregar_catalogo_ankama() -> Dict[str, dict]:
     if os.path.exists(CATALOG_JSON_PATH):
@@ -105,9 +128,9 @@ def carregar_catalogo_ankama() -> Dict[str, dict]:
 
 
 @lru_cache(maxsize=1)
-def carregar_nomes_chefes_catalogo() -> frozenset:
+def carregar_catalogo_chefes_detalhado() -> Dict[str, dict]:
     if not os.path.exists(BOSSES_JSON_PATH):
-        return frozenset()
+        return {}
 
     with open(BOSSES_JSON_PATH, "r", encoding="utf-8") as f:
         catalogo = json.load(f)
@@ -115,12 +138,38 @@ def carregar_nomes_chefes_catalogo() -> frozenset:
     if not isinstance(catalogo, list):
         raise ValueError(f"Catálogo de chefes inválido: {BOSSES_JSON_PATH}")
 
-    nomes = set()
+    detalhes: Dict[str, dict] = {}
     for registro in catalogo:
         if not isinstance(registro, dict) or not isinstance(registro.get("name"), str):
             raise ValueError(f"Registro inválido no catálogo de chefes: {BOSSES_JSON_PATH}")
-        nomes.add(registro["name"].strip().casefold())
-    return frozenset(nomes)
+        nome_orig = registro["name"].strip()
+        nome_key = nome_orig.casefold()
+        familia = str(registro.get("family") or "").strip() or None
+        faixa_modulada = calcular_faixa_modulada_por_nivel(str(registro.get("level") or ""))
+        detalhes[nome_key] = {
+            "boss_name": nome_orig,
+            "dungeon_name": familia,
+            "expected_modulated_level": faixa_modulada,
+        }
+    return detalhes
+
+
+@lru_cache(maxsize=1)
+def carregar_nomes_chefes_catalogo() -> frozenset:
+    return frozenset(carregar_catalogo_chefes_detalhado().keys())
+
+
+def obter_info_calabouco_chefe(nome_chefe: str) -> Optional[dict]:
+    if not nome_chefe:
+        return None
+    nome_low = nome_chefe.strip().casefold()
+    catalogo = carregar_catalogo_chefes_detalhado()
+    if nome_low in catalogo:
+        return catalogo[nome_low]
+    for key, info in catalogo.items():
+        if key in nome_low or nome_low in key:
+            return info
+    return None
 
 
 @lru_cache(maxsize=1)
@@ -155,6 +204,10 @@ def descobrir_classe_magia(nome_magia: str) -> Optional[str]:
             return classe_norm
     classe_base = FEITICOS_BASE.get(nome_magia)
     return normalizar_classe(classe_base) if classe_base else None
+
+
+def eh_companheiro(nome: str) -> bool:
+    return nome.strip().casefold() in _COMPANHEIROS_CONHECIDOS
 
 
 def eh_invocacao(nome: str, donos_invocacoes: Dict[str, str]) -> bool:
@@ -246,7 +299,7 @@ def times_padrao_pvm(
         if eh_chefe_pvm(nome) or eh_monstro_ou_invocacao(nome) or eh_monstro_comum(nome):
             continue
         classe_norm = str(classes.get(nome) or "Desconhecida").strip().casefold()
-        if classe_norm not in _CLASSES_NAO_JOGAVEIS or nome.strip().casefold() in _COMPANHEIROS_CONHECIDOS:
+        if classe_norm not in _CLASSES_NAO_JOGAVEIS or eh_companheiro(nome):
             aliados.append(nome)
 
     if aliados and len(aliados) < MAX_PLAYERS_PER_TEAM and eventos:
@@ -318,7 +371,6 @@ def deduzir_vencedor_por_eliminacao(
     if azuis_mortos and not vermelhos_mortos:
         return "Vermelho"
 
-    # Em PvM, o último mob derrotado no golpe que encerra o combate pode não gerar linha própria de K.O.
     vermelhos_sao_pvm = all(
         eh_chefe_pvm(p) or eh_monstro_ou_invocacao(p) or eh_monstro_comum(p)
         for p in vermelhos
@@ -332,11 +384,6 @@ def deduzir_vencedor_por_eliminacao(
 
 
 def classificar_tipo_combate(classes_participantes: Dict[str, str], modo: Optional[str] = None) -> str:
-    """
-    Classifica PvP/PvM com prioridade para entidades conhecidas como
-    monstros ou invocações antes de usar classes jogáveis. Quando o log
-    informa o modo explicitamente, essa evidência prevalece sobre as classes.
-    """
     participantes = {
         p: cls for p, cls in classes_participantes.items()
         if p != "Sistema" and cls != "Sistema"

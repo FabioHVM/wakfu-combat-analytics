@@ -14,6 +14,7 @@ from services.class_detector import (
     times_padrao_pvm,
 )
 from services.repositories._shared import get_supabase_client
+from services.stasis_detector import avaliar_combate_estase
 from services.statistics import soma_jogador
 
 
@@ -26,15 +27,14 @@ def gerar_hash_luta(df: pd.DataFrame, participantes: List[str]) -> str:
 def _mapear_donos_participantes(sb: Client, participantes: List[str], user_session: dict) -> Dict[str, Optional[str]]:
     """
     Mapeia cada participante da luta ao user_id da conta dona do personagem:
-- Verifica primeiro os personagens da própria conta logada (match exato).
-- Consulta todos os perfis cadastrados na plataforma para vincular lutadores
+    - Verifica primeiro os personagens da própria conta logada (match exato).
+    - Consulta todos os perfis cadastrados na plataforma para vincular lutadores
       pertencentes a outras contas (ex: lutas assistidas como espectador em torneios).
-- Jogadores sem conta cadastrada recebem None (ficam no repositório global).
+    - Jogadores sem conta cadastrada recebem None (ficam no repositório global).
     """
     mapa_donos: Dict[str, Optional[str]] = {p: None for p in participantes}
     uid_atual = user_session.get("id") or user_session.get("user_id")
 
-    # 1. Nomes da própria conta logada (apenas personagens cadastrados ou nickname explícito)
     nomes_proprios = {
         normalizar_nome_personagem(p_obj["nome"])
         for p_obj in (user_session.get("personagens") or [])
@@ -47,7 +47,6 @@ def _mapear_donos_participantes(sb: Client, participantes: List[str], user_sessi
         if normalizar_nome_personagem(p) in nomes_proprios:
             mapa_donos[p] = uid_atual
 
-    # 2. Para os demais participantes, busca na tabela profiles se pertencem a alguma conta
     pendentes = [p for p, dono in mapa_donos.items() if dono is None]
     if not pendentes:
         return mapa_donos
@@ -197,6 +196,12 @@ def _sincronizar_modelo_canonico(
     mapa_donos: Dict[str, Optional[str]],
     metricas: Dict[str, Dict[str, int]],
     qualidade,
+    stasis_level: Optional[int] = None,
+    boss_max_hp: Optional[int] = None,
+    content_type: Optional[str] = None,
+    dungeon_name_override: Optional[str] = None,
+    adjusted_level_override: Optional[int] = None,
+    is_ranked_pvm_override: Optional[bool] = None,
 ) -> None:
     """Replica a partida no modelo canonico e propaga falhas ao fluxo de ingestao."""
     servidor_por_perfil: Dict[str, str] = {}
@@ -240,6 +245,18 @@ def _sincronizar_modelo_canonico(
 
     df = combate.df
     turnos_tot = int(df["Turno"].max()) if not df.empty else 1
+    is_ranked_pvm = (
+        is_ranked_pvm_override
+        if is_ranked_pvm_override is not None
+        else bool(getattr(combate, "is_ranked_pvm", False))
+    )
+    adjusted_level = (
+        adjusted_level_override
+        if adjusted_level_override is not None
+        else getattr(combate, "adjusted_level", None)
+    )
+    dungeon_name = dungeon_name_override or getattr(combate, "dungeon_name", None)
+
     sb.table("matches").upsert({
         "match_id": hash_luta,
         "match_type": modo,
@@ -247,9 +264,15 @@ def _sincronizar_modelo_canonico(
         "turn_count": turnos_tot,
         "sent_by": uid,
         "is_public": True,
-        "parser_version": getattr(combate, "parser_version", "1.0"),
+        "parser_version": getattr(combate, "parser_version", "1.1"),
         "schema_version": "1.0",
         "confidence_score": qualidade.confidence,
+        "is_ranked_pvm": is_ranked_pvm,
+        "adjusted_level": adjusted_level,
+        "dungeon_name": dungeon_name,
+        "stasis_level": stasis_level,
+        "boss_max_hp": boss_max_hp,
+        "content_type": content_type,
         "telemetry_json": df.to_dict(orient="records"),
         "classes_json": config_classes,
         "knockouts_json": {k: int(v) for k, v in combate.nocautes_turnos.items()},
@@ -293,8 +316,8 @@ def salvar_combate_nuvem(
 ) -> Tuple[bool, str]:
     """
     Salva o combate no Supabase (requer usuário logado):
-- Se você participou da luta: vincula ao seu perfil e ao dos demais jogadores cadastrados.
-- Se você apenas assistiu (espectador): salva no repositório global e vincula
+    - Se você participou da luta: vincula ao seu perfil e ao dos demais jogadores cadastrados.
+    - Se você apenas assistiu (espectador): salva no repositório global e vincula
       diretamente às contas dos jogadores cadastrados que lutaram, sem poluir seu histórico.
     """
     sb = get_supabase_client()
@@ -330,10 +353,11 @@ def salvar_combate_nuvem(
             for p in participantes
         }
 
+    nocautes_dict = getattr(combate, "nocautes_turnos", {}) or {}
     time_vencedor = deduzir_vencedor_por_eliminacao(
         participantes,
         config_times,
-        getattr(combate, "nocautes_turnos", {}) or {},
+        nocautes_dict,
         time_vencedor,
     )
 
@@ -352,6 +376,31 @@ def salvar_combate_nuvem(
     if not qualidade.valid:
         detalhes = "; ".join(qualidade.errors)
         return False, f"Partida rejeitada pela validação de integridade: {detalhes}"
+
+    # Gatekeeper de Estase para PvM (DG >= 200: Estase >= 2 | DG < 200: Estase >= 5)
+    is_ranked_pvm = bool(getattr(combate, "is_ranked_pvm", False))
+    adjusted_level = getattr(combate, "adjusted_level", None)
+    dungeon_name = getattr(combate, "dungeon_name", None)
+    stasis_level: Optional[int] = None
+    boss_max_hp: Optional[int] = None
+    content_type: Optional[str] = None
+
+    if modo == "PvM":
+        resultado_estase = avaliar_combate_estase(
+            modo=modo,
+            df_eventos=df,
+            nocautes_json=nocautes_dict,
+            dungeon_name=dungeon_name,
+        )
+        if not resultado_estase.accepted:
+            return False, f"Partida PvM ignorada: {resultado_estase.reason}"
+
+        is_ranked_pvm = True
+        dungeon_name = resultado_estase.dungeon_name or dungeon_name
+        adjusted_level = adjusted_level or resultado_estase.modulated_level
+        stasis_level = resultado_estase.stasis_level
+        boss_max_hp = resultado_estase.boss_max_hp
+        content_type = resultado_estase.content_type
 
     mapa_donos = _mapear_donos_participantes(sb, participantes, user_session)
     config_classes = _inferir_classes_comunitarias(
@@ -372,6 +421,12 @@ def salvar_combate_nuvem(
                 sb, combate, uid, hash_luta, modo, config_times, config_classes,
                 scores_mvp, detalhes_papel, mvp_jogador, svp_jogador,
                 time_vencedor, mapa_donos, metricas, qualidade,
+                stasis_level=stasis_level,
+                boss_max_hp=boss_max_hp,
+                content_type=content_type,
+                dungeon_name_override=dungeon_name,
+                adjusted_level_override=adjusted_level,
+                is_ranked_pvm_override=is_ranked_pvm,
             )
             for p, dono_id in mapa_donos.items():
                 if dono_id:
@@ -389,7 +444,7 @@ def salvar_combate_nuvem(
         resultado_insert = sb.table("combates").insert({
             "hash_luta": hash_luta,
             "match_id": hash_luta,
-            "parser_version": getattr(combate, "parser_version", "1.0"),
+            "parser_version": getattr(combate, "parser_version", "1.1"),
             "schema_version": "1.0",
             "confidence_score": qualidade.confidence,
             "quality_errors": qualidade.errors,
@@ -399,9 +454,15 @@ def salvar_combate_nuvem(
             "turnos": turnos_tot,
             "time_vencedor": time_vencedor,
             "enviado_por": uid,
+            "is_ranked_pvm": is_ranked_pvm,
+            "adjusted_level": adjusted_level,
+            "dungeon_name": dungeon_name,
+            "stasis_level": stasis_level,
+            "boss_max_hp": boss_max_hp,
+            "content_type": content_type,
             "eventos_json": df.to_dict(orient="records"),
             "classes_json": config_classes,
-            "nocautes_json": {k: int(v) for k, v in combate.nocautes_turnos.items()}
+            "nocautes_json": {k: int(v) for k, v in nocautes_dict.items()}
         }).execute()
         combate_inserido = True
         novo_combate = resultado_insert.data or sb.table("combates").select("id").eq(
@@ -434,6 +495,12 @@ def salvar_combate_nuvem(
             sb, combate, uid, hash_luta, modo, config_times, config_classes,
             scores_mvp, detalhes_papel, mvp_jogador, svp_jogador,
             time_vencedor, mapa_donos, metricas, qualidade,
+            stasis_level=stasis_level,
+            boss_max_hp=boss_max_hp,
+            content_type=content_type,
+            dungeon_name_override=dungeon_name,
+            adjusted_level_override=adjusted_level,
+            is_ranked_pvm_override=is_ranked_pvm,
         )
 
         if usuario_participou:

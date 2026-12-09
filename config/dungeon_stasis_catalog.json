@@ -1,0 +1,2461 @@
+{
+  "Contramestre Baxtock Sterman": {
+    "dungeon": "Contramestre Baxtock Sterman",
+    "boss": "Contramestre Baxtock Sterman",
+    "boss_level": 0,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 0,
+    "source": "pending_calibration",
+    "calibrated_from_log": false,
+    "stasis_hp": {}
+  },
+  "Cospevoa": {
+    "dungeon": "Cospevoa",
+    "boss": "Cospevoa",
+    "boss_level": 0,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 0,
+    "source": "pending_calibration",
+    "calibrated_from_log": false,
+    "stasis_hp": {}
+  },
+  "Destruidor": {
+    "dungeon": "Destruidor",
+    "boss": "Destruidor",
+    "boss_level": 0,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 0,
+    "source": "pending_calibration",
+    "calibrated_from_log": false,
+    "stasis_hp": {}
+  },
+  "Dragoneto Feroz": {
+    "dungeon": "Dragoneto Feroz",
+    "boss": "Dragoneto Feroz",
+    "boss_level": 0,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 0,
+    "source": "pending_calibration",
+    "calibrated_from_log": false,
+    "stasis_hp": {}
+  },
+  "Dragoneto Prismático": {
+    "dungeon": "Dragoneto Prismático",
+    "boss": "Dragoneto Prismático",
+    "boss_level": 0,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 0,
+    "source": "pending_calibration",
+    "calibrated_from_log": false,
+    "stasis_hp": {}
+  },
+  "Dragoneto Vivaz": {
+    "dungeon": "Dragoneto Vivaz",
+    "boss": "Dragoneto Vivaz",
+    "boss_level": 0,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 0,
+    "source": "pending_calibration",
+    "calibrated_from_log": false,
+    "stasis_hp": {}
+  },
+  "Khan Karkass": {
+    "dungeon": "Khan Karkass",
+    "boss": "Khan Karkass",
+    "boss_level": 0,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 0,
+    "source": "pending_calibration",
+    "calibrated_from_log": false,
+    "stasis_hp": {}
+  },
+  "Lágrima de Ogrest": {
+    "dungeon": "Lágrima de Ogrest",
+    "boss": "Lágrima de Ogrest",
+    "boss_level": 0,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 0,
+    "source": "pending_calibration",
+    "calibrated_from_log": false,
+    "stasis_hp": {}
+  },
+  "Merkator": {
+    "dungeon": "Merkator",
+    "boss": "Merkator",
+    "boss_level": 0,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 0,
+    "source": "pending_calibration",
+    "calibrated_from_log": false,
+    "stasis_hp": {}
+  },
+  "Papatudo Real": {
+    "dungeon": "Papatudo Real",
+    "boss": "Papatudo Real",
+    "boss_level": 23,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 1000,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 3100,
+      "6": 4400,
+      "7": 6000,
+      "8": 6600,
+      "9": 8800,
+      "10": 11000
+    }
+  },
+  "Pirâmide Elementar": {
+    "dungeon": "Pirâmide Elementar",
+    "boss": "Pirâmide Elementar",
+    "boss_level": 0,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 0,
+    "source": "pending_calibration",
+    "calibrated_from_log": false,
+    "stasis_hp": {}
+  },
+  "Riseko": {
+    "dungeon": "Riseko",
+    "boss": "Riseko",
+    "boss_level": 0,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 0,
+    "source": "pending_calibration",
+    "calibrated_from_log": false,
+    "stasis_hp": {}
+  },
+  "Shin Larva": {
+    "dungeon": "Shin Larva",
+    "boss": "Shin Larva",
+    "boss_level": 23,
+    "modulated_level": 20,
+    "content_type": "4_room",
+    "base_hp": 614,
+    "source": "stone_and_bestiary:Pedra da Aventura",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 1903,
+      "6": 2702,
+      "7": 3684,
+      "8": 4052,
+      "9": 5403,
+      "10": 6754
+    }
+  },
+  "Sombra de Presanegra": {
+    "dungeon": "Sombra de Presanegra",
+    "boss": "Sombra de Presanegra",
+    "boss_level": 0,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 0,
+    "source": "pending_calibration",
+    "calibrated_from_log": false,
+    "stasis_hp": {}
+  },
+  "Tofu Real": {
+    "dungeon": "Tofu Real",
+    "boss": "Tofu Real",
+    "boss_level": 23,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 870,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 2697,
+      "6": 3828,
+      "7": 5220,
+      "8": 5742,
+      "9": 7656,
+      "10": 9570
+    }
+  },
+  "Tutakamão": {
+    "dungeon": "Tutakamão",
+    "boss": "Tutakamão",
+    "boss_level": 0,
+    "modulated_level": 20,
+    "content_type": "3_room",
+    "base_hp": 0,
+    "source": "pending_calibration",
+    "calibrated_from_log": false,
+    "stasis_hp": {}
+  },
+  "Arvraknela": {
+    "dungeon": "Arvraknela",
+    "boss": "Arvraknela",
+    "boss_level": 38,
+    "modulated_level": 35,
+    "content_type": "3_room",
+    "base_hp": 1828,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 5667,
+      "6": 8043,
+      "7": 10968,
+      "8": 12065,
+      "9": 16086,
+      "10": 20108
+    }
+  },
+  "Morfor": {
+    "dungeon": "Morfor",
+    "boss": "Morfor",
+    "boss_level": 38,
+    "modulated_level": 35,
+    "content_type": "3_room",
+    "base_hp": 1426,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 4421,
+      "6": 6274,
+      "7": 8556,
+      "8": 9412,
+      "9": 12549,
+      "10": 15686
+    }
+  },
+  "Piu Real": {
+    "dungeon": "Piu Real",
+    "boss": "Piu Real",
+    "boss_level": 38,
+    "modulated_level": 35,
+    "content_type": "3_room",
+    "base_hp": 1300,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 4030,
+      "6": 5720,
+      "7": 7800,
+      "8": 8580,
+      "9": 11440,
+      "10": 14300
+    }
+  },
+  "Agonia, a Desenterrada": {
+    "dungeon": "Agonia, a Desenterrada",
+    "boss": "Agonia, a Desenterrada",
+    "boss_level": 53,
+    "modulated_level": 50,
+    "content_type": "3_player",
+    "base_hp": 3298,
+    "source": "stone_and_bestiary:Pedra da Amizade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 13192,
+      "6": 18139,
+      "7": 26384,
+      "8": 29682,
+      "9": 37927,
+      "10": 46172
+    }
+  },
+  "Hark Saniss, o Último Gigante": {
+    "dungeon": "Hark Saniss, o Último Gigante",
+    "boss": "Hark Saniss, o Último Gigante",
+    "boss_level": 53,
+    "modulated_level": 50,
+    "content_type": "3_room",
+    "base_hp": 2650,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 8215,
+      "6": 11660,
+      "7": 15900,
+      "8": 17490,
+      "9": 23320,
+      "10": 29150
+    }
+  },
+  "Mugrr Real": {
+    "dungeon": "Mugrr Real",
+    "boss": "Mugrr Real",
+    "boss_level": 53,
+    "modulated_level": 50,
+    "content_type": "3_room",
+    "base_hp": 2835,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 8788,
+      "6": 12474,
+      "7": 17010,
+      "8": 18711,
+      "9": 24948,
+      "10": 31185
+    }
+  },
+  "Planta Carnívora": {
+    "dungeon": "Planta Carnívora",
+    "boss": "Planta Carnívora",
+    "boss_level": 53,
+    "modulated_level": 50,
+    "content_type": "3_room",
+    "base_hp": 1950,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 6045,
+      "6": 8580,
+      "7": 11700,
+      "8": 12870,
+      "9": 17160,
+      "10": 21450
+    }
+  },
+  "Pohl, o Polvo": {
+    "dungeon": "Pohl, o Polvo",
+    "boss": "Pohl, o Polvo",
+    "boss_level": 53,
+    "modulated_level": 50,
+    "content_type": "2_room",
+    "base_hp": 2135,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 8540,
+      "6": 11742,
+      "7": 17080,
+      "8": 19215,
+      "9": 24552,
+      "10": 29890
+    }
+  },
+  "Smagador Real": {
+    "dungeon": "Smagador Real",
+    "boss": "Smagador Real",
+    "boss_level": 53,
+    "modulated_level": 50,
+    "content_type": "4_room",
+    "base_hp": 2101,
+    "source": "stone_and_bestiary:Pedra da Aventura",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 6513,
+      "6": 9244,
+      "7": 12606,
+      "8": 13867,
+      "9": 18489,
+      "10": 23111
+    }
+  },
+  "Cawanguejo Real": {
+    "dungeon": "Cawanguejo Real",
+    "boss": "Cawanguejo Real",
+    "boss_level": 68,
+    "modulated_level": 65,
+    "content_type": "3_room",
+    "base_hp": 3900,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 12090,
+      "6": 17160,
+      "7": 23400,
+      "8": 25740,
+      "9": 34320,
+      "10": 42900
+    }
+  },
+  "Goel, o Golem": {
+    "dungeon": "Goel, o Golem",
+    "boss": "Goel, o Golem",
+    "boss_level": 68,
+    "modulated_level": 65,
+    "content_type": "3_room",
+    "base_hp": 4433,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 13742,
+      "6": 19505,
+      "7": 26598,
+      "8": 29258,
+      "9": 39010,
+      "10": 48763
+    }
+  },
+  "Grande Papatudo Selvagem": {
+    "dungeon": "Grande Papatudo Selvagem",
+    "boss": "Grande Papatudo Selvagem",
+    "boss_level": 65,
+    "modulated_level": 65,
+    "content_type": "2_room",
+    "base_hp": 3610,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 14440,
+      "6": 19855,
+      "7": 28880,
+      "8": 32490,
+      "9": 41515,
+      "10": 50540
+    }
+  },
+  "Grankokobana": {
+    "dungeon": "Grankokobana",
+    "boss": "Grankokobana",
+    "boss_level": 68,
+    "modulated_level": 65,
+    "content_type": "4_room",
+    "base_hp": 3220,
+    "source": "stone_and_bestiary:Pedra da Aventura",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 9982,
+      "6": 14168,
+      "7": 19320,
+      "8": 21252,
+      "9": 28336,
+      "10": 35420
+    }
+  },
+  "Khaang": {
+    "dungeon": "Khaang",
+    "boss": "Khaang",
+    "boss_level": 68,
+    "modulated_level": 65,
+    "content_type": "2_room",
+    "base_hp": 6076,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 24304,
+      "6": 33418,
+      "7": 48608,
+      "8": 54684,
+      "9": 69874,
+      "10": 85064
+    }
+  },
+  "Kralachefe": {
+    "dungeon": "Kralachefe",
+    "boss": "Kralachefe",
+    "boss_level": 68,
+    "modulated_level": 65,
+    "content_type": "3_room",
+    "base_hp": 4413,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 13680,
+      "6": 19417,
+      "7": 26478,
+      "8": 29126,
+      "9": 38834,
+      "10": 48543
+    }
+  },
+  "Leila": {
+    "dungeon": "Leila",
+    "boss": "Leila",
+    "boss_level": 68,
+    "modulated_level": 65,
+    "content_type": "3_player",
+    "base_hp": 1593,
+    "source": "stone_and_bestiary:Pedra da Amizade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 6372,
+      "6": 8762,
+      "7": 12744,
+      "8": 14337,
+      "9": 18320,
+      "10": 22302
+    }
+  },
+  "Tchubarão Real": {
+    "dungeon": "Tchubarão Real",
+    "boss": "Tchubarão Real",
+    "boss_level": 68,
+    "modulated_level": 65,
+    "content_type": "3_room",
+    "base_hp": 3987,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 12360,
+      "6": 17543,
+      "7": 23922,
+      "8": 26314,
+      "9": 35086,
+      "10": 43857
+    }
+  },
+  "Volubilis": {
+    "dungeon": "Volubilis",
+    "boss": "Volubilis",
+    "boss_level": 68,
+    "modulated_level": 65,
+    "content_type": "2_room",
+    "base_hp": 4725,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 18900,
+      "6": 25988,
+      "7": 37800,
+      "8": 42525,
+      "9": 54338,
+      "10": 66150
+    }
+  },
+  "Atruz, Altostruz": {
+    "dungeon": "Atruz, Altostruz",
+    "boss": "Atruz, Altostruz",
+    "boss_level": 83,
+    "modulated_level": 80,
+    "content_type": "3_room",
+    "base_hp": 6733,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 20872,
+      "6": 29625,
+      "7": 40398,
+      "8": 44438,
+      "9": 59250,
+      "10": 74063
+    }
+  },
+  "Czar Csé Csé": {
+    "dungeon": "Czar Csé Csé",
+    "boss": "Czar Csé Csé",
+    "boss_level": 83,
+    "modulated_level": 80,
+    "content_type": "3_room",
+    "base_hp": 8076,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 25036,
+      "6": 35534,
+      "7": 48456,
+      "8": 53302,
+      "9": 71069,
+      "10": 88836
+    }
+  },
+  "Excarnus": {
+    "dungeon": "Excarnus",
+    "boss": "Excarnus",
+    "boss_level": 80,
+    "modulated_level": 80,
+    "content_type": "ultimate_boss",
+    "base_hp": 8000,
+    "source": "stone_and_bestiary:Pedra Suprema",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 28800,
+      "6": 41600,
+      "7": 59200,
+      "8": 64000,
+      "9": 80000,
+      "10": 104000
+    }
+  },
+  "Korbot K-800": {
+    "dungeon": "Korbot K-800",
+    "boss": "Korbot K-800",
+    "boss_level": 80,
+    "modulated_level": 80,
+    "content_type": "3_room",
+    "base_hp": 5662,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 17552,
+      "6": 24913,
+      "7": 33972,
+      "8": 37369,
+      "9": 49826,
+      "10": 62282
+    }
+  },
+  "Lua Gigante": {
+    "dungeon": "Lua Gigante",
+    "boss": "Lua Gigante",
+    "boss_level": 83,
+    "modulated_level": 80,
+    "content_type": "4_room",
+    "base_hp": 8076,
+    "source": "stone_and_bestiary:Pedra da Aventura",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 25036,
+      "6": 35534,
+      "7": 48456,
+      "8": 53302,
+      "9": 71069,
+      "10": 88836
+    }
+  },
+  "Throll": {
+    "dungeon": "Throll",
+    "boss": "Throll",
+    "boss_level": 70,
+    "modulated_level": 80,
+    "content_type": "3_room",
+    "base_hp": 3924,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 12164,
+      "6": 17266,
+      "7": 23544,
+      "8": 25898,
+      "9": 34531,
+      "10": 43164
+    }
+  },
+  "Valili Real": {
+    "dungeon": "Valili Real",
+    "boss": "Valili Real",
+    "boss_level": 83,
+    "modulated_level": 80,
+    "content_type": "3_room",
+    "base_hp": 6251,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 19378,
+      "6": 27504,
+      "7": 37506,
+      "8": 41257,
+      "9": 55009,
+      "10": 68761
+    }
+  },
+  "Viúva Negra": {
+    "dungeon": "Viúva Negra",
+    "boss": "Viúva Negra",
+    "boss_level": 83,
+    "modulated_level": 80,
+    "content_type": "3_room",
+    "base_hp": 8086,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 25067,
+      "6": 35578,
+      "7": 48516,
+      "8": 53368,
+      "9": 71157,
+      "10": 88946
+    }
+  },
+  "Amilkar, o Mulobo": {
+    "dungeon": "Amilkar, o Mulobo",
+    "boss": "Amilkar, o Mulobo",
+    "boss_level": 95,
+    "modulated_level": 95,
+    "content_type": "ultimate_boss",
+    "base_hp": 12750,
+    "source": "stone_and_bestiary:Pedra Suprema",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 45900,
+      "6": 66300,
+      "7": 94350,
+      "8": 102000,
+      "9": 127500,
+      "10": 165750
+    }
+  },
+  "Bilbilhão Perolado": {
+    "dungeon": "Bilbilhão Perolado",
+    "boss": "Bilbilhão Perolado",
+    "boss_level": 98,
+    "modulated_level": 95,
+    "content_type": "3_room",
+    "base_hp": 9335,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 28938,
+      "6": 41074,
+      "7": 56010,
+      "8": 61611,
+      "9": 82148,
+      "10": 102685
+    }
+  },
+  "Chaferloko, Rei Chafer": {
+    "dungeon": "Chaferloko, Rei Chafer",
+    "boss": "Chaferloko, Rei Chafer",
+    "boss_level": 98,
+    "modulated_level": 95,
+    "content_type": "4_room",
+    "base_hp": 9215,
+    "source": "stone_and_bestiary:Pedra da Aventura",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 28566,
+      "6": 40546,
+      "7": 55290,
+      "8": 60819,
+      "9": 81092,
+      "10": 101365
+    }
+  },
+  "El Cabrónco": {
+    "dungeon": "El Cabrónco",
+    "boss": "El Cabrónco",
+    "boss_level": 98,
+    "modulated_level": 95,
+    "content_type": "3_player",
+    "base_hp": 5828,
+    "source": "stone_and_bestiary:Pedra da Amizade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 23312,
+      "6": 32054,
+      "7": 46624,
+      "8": 52452,
+      "9": 67022,
+      "10": 81592
+    }
+  },
+  "Freira": {
+    "dungeon": "Freira",
+    "boss": "Freira",
+    "boss_level": 98,
+    "modulated_level": 95,
+    "content_type": "2_room",
+    "base_hp": 4750,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 19000,
+      "6": 26125,
+      "7": 38000,
+      "8": 42750,
+      "9": 54625,
+      "10": 66500
+    }
+  },
+  "Grande Orrok": {
+    "dungeon": "Grande Orrok",
+    "boss": "Grande Orrok",
+    "boss_level": 85,
+    "modulated_level": 95,
+    "content_type": "2_room",
+    "base_hp": 6750,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 27000,
+      "6": 37125,
+      "7": 54000,
+      "8": 60750,
+      "9": 77625,
+      "10": 94500
+    }
+  },
+  "Rainha Vermuda": {
+    "dungeon": "Rainha Vermuda",
+    "boss": "Rainha Vermuda",
+    "boss_level": 98,
+    "modulated_level": 95,
+    "content_type": "2_room",
+    "base_hp": 10125,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 40500,
+      "6": 55688,
+      "7": 81000,
+      "8": 91125,
+      "9": 116438,
+      "10": 141750
+    }
+  },
+  "Ratical": {
+    "dungeon": "Ratical",
+    "boss": "Ratical",
+    "boss_level": 84,
+    "modulated_level": 95,
+    "content_type": "2_room",
+    "base_hp": 8241,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 32964,
+      "6": 45326,
+      "7": 65928,
+      "8": 74169,
+      "9": 94772,
+      "10": 115374
+    }
+  },
+  "Scarador": {
+    "dungeon": "Scarador",
+    "boss": "Scarador",
+    "boss_level": 98,
+    "modulated_level": 95,
+    "content_type": "3_room",
+    "base_hp": 8900,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 27590,
+      "6": 39160,
+      "7": 53400,
+      "8": 58740,
+      "9": 78320,
+      "10": 97900
+    }
+  },
+  "Vampyro": {
+    "dungeon": "Vampyro",
+    "boss": "Vampyro",
+    "boss_level": 95,
+    "modulated_level": 95,
+    "content_type": "3_room",
+    "base_hp": 6666,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 20665,
+      "6": 29330,
+      "7": 39996,
+      "8": 43996,
+      "9": 58661,
+      "10": 73326
+    }
+  },
+  "Viktoria Franz Kenstein": {
+    "dungeon": "Viktoria Franz Kenstein",
+    "boss": "Viktoria Franz Kenstein",
+    "boss_level": 98,
+    "modulated_level": 95,
+    "content_type": "3_room",
+    "base_hp": 5250,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 16275,
+      "6": 23100,
+      "7": 31500,
+      "8": 34650,
+      "9": 46200,
+      "10": 57750
+    }
+  },
+  "Bilby Queen": {
+    "dungeon": "Bilby Queen",
+    "boss": "Bilby Queen",
+    "boss_level": 113,
+    "modulated_level": 110,
+    "content_type": "3_room",
+    "base_hp": 7340,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 22754,
+      "6": 32296,
+      "7": 44040,
+      "8": 48444,
+      "9": 64592,
+      "10": 80740
+    }
+  },
+  "Chapéu Mágikus": {
+    "dungeon": "Chapéu Mágikus",
+    "boss": "Chapéu Mágikus",
+    "boss_level": 113,
+    "modulated_level": 110,
+    "content_type": "3_room",
+    "base_hp": 19836,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 61492,
+      "6": 87278,
+      "7": 119016,
+      "8": 130918,
+      "9": 174557,
+      "10": 218196
+    }
+  },
+  "Corvo Negro": {
+    "dungeon": "Corvo Negro",
+    "boss": "Corvo Negro",
+    "boss_level": 110,
+    "modulated_level": 110,
+    "content_type": "ultimate_boss",
+    "base_hp": 8000,
+    "source": "stone_and_bestiary:Pedra Suprema",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 28800,
+      "6": 41600,
+      "7": 59200,
+      "8": 64000,
+      "9": 80000,
+      "10": 104000
+    }
+  },
+  "Diabanha": {
+    "dungeon": "Diabanha",
+    "boss": "Diabanha",
+    "boss_level": 113,
+    "modulated_level": 110,
+    "content_type": "3_player",
+    "base_hp": 5970,
+    "source": "stone_and_bestiary:Pedra da Amizade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 23880,
+      "6": 32835,
+      "7": 47760,
+      "8": 53730,
+      "9": 68655,
+      "10": 83580
+    }
+  },
+  "Fritney Spíers": {
+    "dungeon": "Fritney Spíers",
+    "boss": "Fritney Spíers",
+    "boss_level": 113,
+    "modulated_level": 110,
+    "content_type": "2_room",
+    "base_hp": 11500,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 46000,
+      "6": 63250,
+      "7": 92000,
+      "8": 103500,
+      "9": 132250,
+      "10": 161000
+    }
+  },
+  "Magmog, o Paparog": {
+    "dungeon": "Magmog, o Paparog",
+    "boss": "Magmog, o Paparog",
+    "boss_level": 110,
+    "modulated_level": 110,
+    "content_type": "ultimate_boss",
+    "base_hp": 21600,
+    "source": "stone_and_bestiary:Pedra Suprema",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 77760,
+      "6": 112320,
+      "7": 159840,
+      "8": 172800,
+      "9": 216000,
+      "10": 280800
+    }
+  },
+  "Yech'Ti'Wawa": {
+    "dungeon": "Yech'Ti'Wawa",
+    "boss": "Yech'Ti'Wawa",
+    "boss_level": 113,
+    "modulated_level": 110,
+    "content_type": "2_room",
+    "base_hp": 11000,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 44000,
+      "6": 60500,
+      "7": 88000,
+      "8": 99000,
+      "9": 126500,
+      "10": 154000
+    }
+  },
+  "Charcoso Real": {
+    "dungeon": "Charcoso Real",
+    "boss": "Charcoso Real",
+    "boss_level": 128,
+    "modulated_level": 125,
+    "content_type": "2_room",
+    "base_hp": 13348,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 53392,
+      "6": 73414,
+      "7": 106784,
+      "8": 120132,
+      "9": 153502,
+      "10": 186872
+    }
+  },
+  "Dragão-Porco": {
+    "dungeon": "Dragão-Porco",
+    "boss": "Dragão-Porco",
+    "boss_level": 125,
+    "modulated_level": 125,
+    "content_type": "ultimate_boss",
+    "base_hp": 22000,
+    "source": "stone_and_bestiary:Pedra Suprema",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 79200,
+      "6": 114400,
+      "7": 162800,
+      "8": 176000,
+      "9": 220000,
+      "10": 286000
+    }
+  },
+  "Imperador Gelax": {
+    "dungeon": "Imperador Gelax",
+    "boss": "Imperador Gelax",
+    "boss_level": 118,
+    "modulated_level": 125,
+    "content_type": "3_room",
+    "base_hp": 13000,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 40300,
+      "6": 57200,
+      "7": 78000,
+      "8": 85800,
+      "9": 114400,
+      "10": 143000
+    }
+  },
+  "Kya, Missiz Frizz": {
+    "dungeon": "Kya, Missiz Frizz",
+    "boss": "Kya, Missiz Frizz",
+    "boss_level": 128,
+    "modulated_level": 125,
+    "content_type": "2_room",
+    "base_hp": 16275,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 65100,
+      "6": 89512,
+      "7": 130200,
+      "8": 146475,
+      "9": 187162,
+      "10": 227850
+    }
+  },
+  "Mestre Shiudoku": {
+    "dungeon": "Mestre Shiudoku",
+    "boss": "Mestre Shiudoku",
+    "boss_level": 120,
+    "modulated_level": 125,
+    "content_type": "4_room",
+    "base_hp": 14300,
+    "source": "stone_and_bestiary:Pedra da Aventura",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 44330,
+      "6": 62920,
+      "7": 85800,
+      "8": 94380,
+      "9": 125840,
+      "10": 157300
+    }
+  },
+  "Peixezpada Preto": {
+    "dungeon": "Peixezpada Preto",
+    "boss": "Peixezpada Preto",
+    "boss_level": 128,
+    "modulated_level": 125,
+    "content_type": "4_room",
+    "base_hp": 17893,
+    "source": "stone_and_bestiary:Pedra da Aventura",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 55468,
+      "6": 78729,
+      "7": 107358,
+      "8": 118094,
+      "9": 157458,
+      "10": 196823
+    }
+  },
+  "Quibom": {
+    "dungeon": "Quibom",
+    "boss": "Quibom",
+    "boss_level": 128,
+    "modulated_level": 125,
+    "content_type": "3_room",
+    "base_hp": 17250,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 53475,
+      "6": 75900,
+      "7": 103500,
+      "8": 113850,
+      "9": 151800,
+      "10": 189750
+    }
+  },
+  "Spectrex, o Atormentador": {
+    "dungeon": "Spectrex, o Atormentador",
+    "boss": "Spectrex, o Atormentador",
+    "boss_level": 128,
+    "modulated_level": 125,
+    "content_type": "3_player",
+    "base_hp": 12300,
+    "source": "stone_and_bestiary:Pedra da Amizade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 49200,
+      "6": 67650,
+      "7": 98400,
+      "8": 110700,
+      "9": 141450,
+      "10": 172200
+    }
+  },
+  "Turbirillion": {
+    "dungeon": "Turbirillion",
+    "boss": "Turbirillion",
+    "boss_level": 128,
+    "modulated_level": 125,
+    "content_type": "3_room",
+    "base_hp": 15144,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 46946,
+      "6": 66634,
+      "7": 90864,
+      "8": 99950,
+      "9": 133267,
+      "10": 166584
+    }
+  },
+  "Carvalho Mole": {
+    "dungeon": "Carvalho Mole",
+    "boss": "Carvalho Mole",
+    "boss_level": 143,
+    "modulated_level": 140,
+    "content_type": "3_room",
+    "base_hp": 5000,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 15500,
+      "6": 22000,
+      "7": 30000,
+      "8": 33000,
+      "9": 44000,
+      "10": 55000
+    }
+  },
+  "Cozidim, Grão-Mestre Cozinheiro": {
+    "dungeon": "Cozidim, Grão-Mestre Cozinheiro",
+    "boss": "Cozidim, Grão-Mestre Cozinheiro",
+    "boss_level": 143,
+    "modulated_level": 140,
+    "content_type": "2_room",
+    "base_hp": 25308,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 101232,
+      "6": 139194,
+      "7": 202464,
+      "8": 227772,
+      "9": 291042,
+      "10": 354312
+    }
+  },
+  "Grande Sacerdotisa Sidônia": {
+    "dungeon": "Grande Sacerdotisa Sidônia",
+    "boss": "Grande Sacerdotisa Sidônia",
+    "boss_level": 141,
+    "modulated_level": 140,
+    "content_type": "4_room",
+    "base_hp": 12191,
+    "source": "stone_and_bestiary:Pedra da Aventura",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 37792,
+      "6": 53640,
+      "7": 73146,
+      "8": 80461,
+      "9": 107281,
+      "10": 134101
+    }
+  },
+  "Gwande Viziw Wabbit": {
+    "dungeon": "Gwande Viziw Wabbit",
+    "boss": "Gwande Viziw Wabbit",
+    "boss_level": 143,
+    "modulated_level": 140,
+    "content_type": "3_room",
+    "base_hp": 20790,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 64449,
+      "6": 91476,
+      "7": 124740,
+      "8": 137214,
+      "9": 182952,
+      "10": 228690
+    }
+  },
+  "Lin Shi, o Impeladol Laposa": {
+    "dungeon": "Lin Shi, o Impeladol Laposa",
+    "boss": "Lin Shi, o Impeladol Laposa",
+    "boss_level": 143,
+    "modulated_level": 140,
+    "content_type": "4_room",
+    "base_hp": 33600,
+    "source": "stone_and_bestiary:Pedra da Aventura",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 104160,
+      "6": 147840,
+      "7": 201600,
+      "8": 221760,
+      "9": 295680,
+      "10": 369600
+    }
+  },
+  "Meyduro o Empalador": {
+    "dungeon": "Meyduro o Empalador",
+    "boss": "Meyduro o Empalador",
+    "boss_level": 143,
+    "modulated_level": 140,
+    "content_type": "3_player",
+    "base_hp": 13975,
+    "source": "stone_and_bestiary:Pedra da Amizade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 55900,
+      "6": 76862,
+      "7": 111800,
+      "8": 125775,
+      "9": 160712,
+      "10": 195650
+    }
+  },
+  "Patife": {
+    "dungeon": "Patife",
+    "boss": "Patife",
+    "boss_level": 143,
+    "modulated_level": 140,
+    "content_type": "3_room",
+    "base_hp": 22500,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 69750,
+      "6": 99000,
+      "7": 135000,
+      "8": 148500,
+      "9": 198000,
+      "10": 247500
+    }
+  },
+  "Piktus": {
+    "dungeon": "Piktus",
+    "boss": "Piktus",
+    "boss_level": 135,
+    "modulated_level": 140,
+    "content_type": "2_room",
+    "base_hp": 14000,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 56000,
+      "6": 77000,
+      "7": 112000,
+      "8": 126000,
+      "9": 161000,
+      "10": 196000
+    }
+  },
+  "Sylargh": {
+    "dungeon": "Sylargh",
+    "boss": "Sylargh",
+    "boss_level": 130,
+    "modulated_level": 140,
+    "content_type": "3_room",
+    "base_hp": 14950,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 46345,
+      "6": 65780,
+      "7": 89700,
+      "8": 98670,
+      "9": 131560,
+      "10": 164450
+    }
+  },
+  "Blopgang Amadeus Blopzart": {
+    "dungeon": "Blopgang Amadeus Blopzart",
+    "boss": "Blopgang Amadeus Blopzart",
+    "boss_level": 158,
+    "modulated_level": 155,
+    "content_type": "2_room",
+    "base_hp": 24344,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 97376,
+      "6": 133892,
+      "7": 194752,
+      "8": 219096,
+      "9": 279956,
+      "10": 340816
+    }
+  },
+  "Bombyxolita Endopterigota": {
+    "dungeon": "Bombyxolita Endopterigota",
+    "boss": "Bombyxolita Endopterigota",
+    "boss_level": 158,
+    "modulated_level": 155,
+    "content_type": "2_room",
+    "base_hp": 15750,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 63000,
+      "6": 86625,
+      "7": 126000,
+      "8": 141750,
+      "9": 181125,
+      "10": 220500
+    }
+  },
+  "Bulbruto": {
+    "dungeon": "Bulbruto",
+    "boss": "Bulbruto",
+    "boss_level": 158,
+    "modulated_level": 155,
+    "content_type": "3_room",
+    "base_hp": 25000,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 77500,
+      "6": 110000,
+      "7": 150000,
+      "8": 165000,
+      "9": 220000,
+      "10": 275000
+    }
+  },
+  "Gwande Wabbit GM": {
+    "dungeon": "Gwande Wabbit GM",
+    "boss": "Gwande Wabbit GM",
+    "boss_level": 158,
+    "modulated_level": 155,
+    "content_type": "3_room",
+    "base_hp": 27848,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 86329,
+      "6": 122531,
+      "7": 167088,
+      "8": 183797,
+      "9": 245062,
+      "10": 306328
+    }
+  },
+  "Ned Sonesto, o Chaveiro": {
+    "dungeon": "Ned Sonesto, o Chaveiro",
+    "boss": "Ned Sonesto, o Chaveiro",
+    "boss_level": 158,
+    "modulated_level": 155,
+    "content_type": "2_room",
+    "base_hp": 123000,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 492000,
+      "6": 676500,
+      "7": 984000,
+      "8": 1107000,
+      "9": 1414500,
+      "10": 1722000
+    }
+  },
+  "Otelob, o Xamogu": {
+    "dungeon": "Otelob, o Xamogu",
+    "boss": "Otelob, o Xamogu",
+    "boss_level": 145,
+    "modulated_level": 155,
+    "content_type": "2_room",
+    "base_hp": 18000,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 72000,
+      "6": 99000,
+      "7": 144000,
+      "8": 162000,
+      "9": 207000,
+      "10": 252000
+    }
+  },
+  "Tal Kasha": {
+    "dungeon": "Tal Kasha",
+    "boss": "Tal Kasha",
+    "boss_level": 155,
+    "modulated_level": 155,
+    "content_type": "ultimate_boss",
+    "base_hp": 100000,
+    "source": "stone_and_bestiary:Pedra Suprema",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 360000,
+      "6": 520000,
+      "7": 740000,
+      "8": 800000,
+      "9": 1000000,
+      "10": 1300000
+    }
+  },
+  "Venenalma, o Come-Sombra": {
+    "dungeon": "Venenalma, o Come-Sombra",
+    "boss": "Venenalma, o Come-Sombra",
+    "boss_level": 158,
+    "modulated_level": 155,
+    "content_type": "2_room",
+    "base_hp": 22550,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 90200,
+      "6": 124025,
+      "7": 180400,
+      "8": 202950,
+      "9": 259325,
+      "10": 315700
+    }
+  },
+  "Wei Wabbit": {
+    "dungeon": "Wei Wabbit",
+    "boss": "Wei Wabbit",
+    "boss_level": 158,
+    "modulated_level": 155,
+    "content_type": "3_player",
+    "base_hp": 22050,
+    "source": "stone_and_bestiary:Pedra da Amizade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 88200,
+      "6": 121275,
+      "7": 176400,
+      "8": 198450,
+      "9": 253575,
+      "10": 308700
+    }
+  },
+  "Estalagmãe": {
+    "dungeon": "Estalagmãe",
+    "boss": "Estalagmãe",
+    "boss_level": 173,
+    "modulated_level": 170,
+    "content_type": "2_room",
+    "base_hp": 30200,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 120800,
+      "6": 166100,
+      "7": 241600,
+      "8": 271800,
+      "9": 347300,
+      "10": 422800
+    }
+  },
+  "Garra de Aço": {
+    "dungeon": "Garra de Aço",
+    "boss": "Garra de Aço",
+    "boss_level": 170,
+    "modulated_level": 170,
+    "content_type": "ultimate_boss",
+    "base_hp": 80000,
+    "source": "stone_and_bestiary:Pedra Suprema",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 288000,
+      "6": 416000,
+      "7": 592000,
+      "8": 640000,
+      "9": 800000,
+      "10": 1040000
+    }
+  },
+  "Kali": {
+    "dungeon": "Kali",
+    "boss": "Kali",
+    "boss_level": 173,
+    "modulated_level": 170,
+    "content_type": "3_player",
+    "base_hp": 40000,
+    "source": "stone_and_bestiary:Pedra da Amizade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 160000,
+      "6": 220000,
+      "7": 320000,
+      "8": 360000,
+      "9": 460000,
+      "10": 560000
+    }
+  },
+  "Malandro": {
+    "dungeon": "Malandro",
+    "boss": "Malandro",
+    "boss_level": 173,
+    "modulated_level": 170,
+    "content_type": "4_room",
+    "base_hp": 56250,
+    "source": "stone_and_bestiary:Pedra da Aventura",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 174375,
+      "6": 247500,
+      "7": 337500,
+      "8": 371250,
+      "9": 495000,
+      "10": 618750
+    }
+  },
+  "Rapiodo, o Infrequenciável": {
+    "dungeon": "Rapiodo, o Infrequenciável",
+    "boss": "Rapiodo, o Infrequenciável",
+    "boss_level": 173,
+    "modulated_level": 170,
+    "content_type": "2_room",
+    "base_hp": 30300,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 121200,
+      "6": 166650,
+      "7": 242400,
+      "8": 272700,
+      "9": 348450,
+      "10": 424200
+    }
+  },
+  "Remington Smif": {
+    "dungeon": "Remington Smif",
+    "boss": "Remington Smif",
+    "boss_level": 173,
+    "modulated_level": 170,
+    "content_type": "2_room",
+    "base_hp": 100000,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 400000,
+      "6": 550000,
+      "7": 800000,
+      "8": 900000,
+      "9": 1150000,
+      "10": 1400000
+    }
+  },
+  "Riktus Mascarado": {
+    "dungeon": "Riktus Mascarado",
+    "boss": "Riktus Mascarado",
+    "boss_level": 173,
+    "modulated_level": 170,
+    "content_type": "4_room",
+    "base_hp": 64536,
+    "source": "stone_and_bestiary:Pedra da Aventura",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 200062,
+      "6": 283958,
+      "7": 387216,
+      "8": 425938,
+      "9": 567917,
+      "10": 709896
+    }
+  },
+  "Vertox, o Atemporal": {
+    "dungeon": "Vertox, o Atemporal",
+    "boss": "Vertox, o Atemporal",
+    "boss_level": 173,
+    "modulated_level": 170,
+    "content_type": "2_room",
+    "base_hp": 33000,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 132000,
+      "6": 181500,
+      "7": 264000,
+      "8": 297000,
+      "9": 379500,
+      "10": 462000
+    }
+  },
+  "Fu Moon": {
+    "dungeon": "Fu Moon",
+    "boss": "Fu Moon",
+    "boss_level": 185,
+    "modulated_level": 185,
+    "content_type": "ultimate_boss",
+    "base_hp": 15000,
+    "source": "stone_and_bestiary:Pedra Suprema",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 54000,
+      "6": 78000,
+      "7": 111000,
+      "8": 120000,
+      "9": 150000,
+      "10": 195000
+    }
+  },
+  "Josespinha": {
+    "dungeon": "Josespinha",
+    "boss": "Josespinha",
+    "boss_level": 188,
+    "modulated_level": 185,
+    "content_type": "2_room",
+    "base_hp": 39690,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 158760,
+      "6": 218295,
+      "7": 317520,
+      "8": 357210,
+      "9": 456435,
+      "10": 555660
+    }
+  },
+  "Kanístero": {
+    "dungeon": "Kanístero",
+    "boss": "Kanístero",
+    "boss_level": 188,
+    "modulated_level": 185,
+    "content_type": "2_room",
+    "base_hp": 35435,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 141740,
+      "6": 194892,
+      "7": 283480,
+      "8": 318915,
+      "9": 407502,
+      "10": 496090
+    }
+  },
+  "Koko, o Nutt": {
+    "dungeon": "Koko, o Nutt",
+    "boss": "Koko, o Nutt",
+    "boss_level": 188,
+    "modulated_level": 185,
+    "content_type": "2_room",
+    "base_hp": 72765,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 291060,
+      "6": 400208,
+      "7": 582120,
+      "8": 654885,
+      "9": 836798,
+      "10": 1018710
+    }
+  },
+  "Mamãe Gerbela": {
+    "dungeon": "Mamãe Gerbela",
+    "boss": "Mamãe Gerbela",
+    "boss_level": 188,
+    "modulated_level": 185,
+    "content_type": "3_room",
+    "base_hp": 66825,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 207158,
+      "6": 294030,
+      "7": 400950,
+      "8": 441045,
+      "9": 588060,
+      "10": 735075
+    }
+  },
+  "Pandora": {
+    "dungeon": "Pandora",
+    "boss": "Pandora",
+    "boss_level": 188,
+    "modulated_level": 185,
+    "content_type": "3_player",
+    "base_hp": 39375,
+    "source": "stone_and_bestiary:Pedra da Amizade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 157500,
+      "6": 216562,
+      "7": 315000,
+      "8": 354375,
+      "9": 452812,
+      "10": 551250
+    }
+  },
+  "Rei Dunylo": {
+    "dungeon": "Rei Dunylo",
+    "boss": "Rei Dunylo",
+    "boss_level": 188,
+    "modulated_level": 185,
+    "content_type": "2_room",
+    "base_hp": 51030,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "5": 204120,
+      "6": 280665,
+      "7": 408240,
+      "8": 459270,
+      "9": 586845,
+      "10": 714420
+    }
+  },
+  "Agonia Coração-Cristal": {
+    "dungeon": "Agonia Coração-Cristal",
+    "boss": "Agonia Coração-Cristal",
+    "boss_level": 203,
+    "modulated_level": 200,
+    "content_type": "3_player",
+    "base_hp": 80000,
+    "source": "stone_and_bestiary:Pedra da Amizade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 80000,
+      "3": 128000,
+      "4": 192000,
+      "5": 320000,
+      "6": 440000,
+      "7": 640000,
+      "8": 720000,
+      "9": 920000,
+      "10": 1120000
+    }
+  },
+  "Bruxugo de Bler, o Furioso": {
+    "dungeon": "Bruxugo de Bler, o Furioso",
+    "boss": "Bruxugo de Bler, o Furioso",
+    "boss_level": 203,
+    "modulated_level": 200,
+    "content_type": "2_room",
+    "base_hp": 133875,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 133875,
+      "3": 214200,
+      "4": 321300,
+      "5": 535500,
+      "6": 736312,
+      "7": 1071000,
+      "8": 1204875,
+      "9": 1539562,
+      "10": 1874250
+    }
+  },
+  "Bububo Strigifrent": {
+    "dungeon": "Bububo Strigifrent",
+    "boss": "Bububo Strigifrent",
+    "boss_level": 203,
+    "modulated_level": 200,
+    "content_type": "3_room",
+    "base_hp": 212500,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 212500,
+      "3": 297500,
+      "4": 446250,
+      "5": 658750,
+      "6": 935000,
+      "7": 1275000,
+      "8": 1402500,
+      "9": 1870000,
+      "10": 2337500
+    }
+  },
+  "Dragão de Cinzas": {
+    "dungeon": "Dragão de Cinzas",
+    "boss": "Dragão de Cinzas",
+    "boss_level": 203,
+    "modulated_level": 200,
+    "content_type": "2_room",
+    "base_hp": 79121,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 79121,
+      "3": 126594,
+      "4": 189890,
+      "5": 316484,
+      "6": 435166,
+      "7": 632968,
+      "8": 712089,
+      "9": 909892,
+      "10": 1107694
+    }
+  },
+  "Fantasma Tanukui San": {
+    "dungeon": "Fantasma Tanukui San",
+    "boss": "Fantasma Tanukui San",
+    "boss_level": 203,
+    "modulated_level": 200,
+    "content_type": "2_room",
+    "base_hp": 170000,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 170000,
+      "3": 272000,
+      "4": 408000,
+      "5": 680000,
+      "6": 935000,
+      "7": 1360000,
+      "8": 1530000,
+      "9": 1955000,
+      "10": 2380000
+    }
+  },
+  "Flogro": {
+    "dungeon": "Flogro",
+    "boss": "Flogro",
+    "boss_level": 203,
+    "modulated_level": 200,
+    "content_type": "3_room",
+    "base_hp": 425000,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 425000,
+      "3": 595000,
+      "4": 892500,
+      "5": 1317500,
+      "6": 1870000,
+      "7": 2550000,
+      "8": 2805000,
+      "9": 3740000,
+      "10": 4675000
+    }
+  },
+  "Nogord, o Lagartalado": {
+    "dungeon": "Nogord, o Lagartalado",
+    "boss": "Nogord, o Lagartalado",
+    "boss_level": 200,
+    "modulated_level": 200,
+    "content_type": "ultimate_boss",
+    "base_hp": 595000,
+    "source": "stone_and_bestiary:Pedra Suprema",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 595000,
+      "3": 952000,
+      "4": 1428000,
+      "5": 2142000,
+      "6": 3094000,
+      "7": 4403000,
+      "8": 4760000,
+      "9": 5950000,
+      "10": 7735000
+    }
+  },
+  "Ovo Antigo": {
+    "dungeon": "Ovo Antigo",
+    "boss": "Ovo Antigo",
+    "boss_level": 203,
+    "modulated_level": 200,
+    "content_type": "3_room",
+    "base_hp": 850000,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 850000,
+      "3": 1190000,
+      "4": 1785000,
+      "5": 2635000,
+      "6": 3740000,
+      "7": 5100000,
+      "8": 5610000,
+      "9": 7480000,
+      "10": 9350000
+    }
+  },
+  "Presanegra": {
+    "dungeon": "Presanegra",
+    "boss": "Presanegra",
+    "boss_level": 200,
+    "modulated_level": 200,
+    "content_type": "ultimate_boss",
+    "base_hp": 318750,
+    "source": "stone_and_bestiary:Pedra Suprema",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 318750,
+      "3": 510000,
+      "4": 765000,
+      "5": 1147500,
+      "6": 1657500,
+      "7": 2358750,
+      "8": 2550000,
+      "9": 3187500,
+      "10": 4143750
+    }
+  },
+  "Sor'Hon, Senhor da Chama": {
+    "dungeon": "Sor'Hon, Senhor da Chama",
+    "boss": "Sor'Hon, Senhor da Chama",
+    "boss_level": 203,
+    "modulated_level": 200,
+    "content_type": "2_room",
+    "base_hp": 107100,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 107100,
+      "3": 171360,
+      "4": 257040,
+      "5": 428400,
+      "6": 589050,
+      "7": 856800,
+      "8": 963900,
+      "9": 1231650,
+      "10": 1499400
+    }
+  },
+  "Agonia, Necromante Lívida": {
+    "dungeon": "Agonia, Necromante Lívida",
+    "boss": "Agonia, Necromante Lívida",
+    "boss_level": 218,
+    "modulated_level": 215,
+    "content_type": "3_player",
+    "base_hp": 100000,
+    "source": "stone_and_bestiary:Pedra da Amizade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 100000,
+      "3": 160000,
+      "4": 240000,
+      "5": 400000,
+      "6": 550000,
+      "7": 800000,
+      "8": 900000,
+      "9": 1150000,
+      "10": 1400000
+    }
+  },
+  "Buflamante": {
+    "dungeon": "Buflamante",
+    "boss": "Buflamante",
+    "boss_level": 218,
+    "modulated_level": 215,
+    "content_type": "2_room",
+    "base_hp": 178390,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 178390,
+      "3": 285424,
+      "4": 428136,
+      "5": 713560,
+      "6": 981145,
+      "7": 1427120,
+      "8": 1605510,
+      "9": 2051485,
+      "10": 2497460
+    }
+  },
+  "Corajurso": {
+    "dungeon": "Corajurso",
+    "boss": "Corajurso",
+    "boss_level": 218,
+    "modulated_level": 215,
+    "content_type": "2_room",
+    "base_hp": 304481,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 304481,
+      "3": 487170,
+      "4": 730754,
+      "5": 1217924,
+      "6": 1674646,
+      "7": 2435848,
+      "8": 2740329,
+      "9": 3501532,
+      "10": 4262734
+    }
+  },
+  "Crustacérebro": {
+    "dungeon": "Crustacérebro",
+    "boss": "Crustacérebro",
+    "boss_level": 218,
+    "modulated_level": 215,
+    "content_type": "2_room",
+    "base_hp": 160552,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 160552,
+      "3": 256883,
+      "4": 385325,
+      "5": 642208,
+      "6": 883036,
+      "7": 1284416,
+      "8": 1444968,
+      "9": 1846348,
+      "10": 2247728
+    }
+  },
+  "Javatroz": {
+    "dungeon": "Javatroz",
+    "boss": "Javatroz",
+    "boss_level": 218,
+    "modulated_level": 215,
+    "content_type": "2_room",
+    "base_hp": 271482,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 271482,
+      "3": 434371,
+      "4": 651557,
+      "5": 1085928,
+      "6": 1493151,
+      "7": 2171856,
+      "8": 2443338,
+      "9": 3122043,
+      "10": 3800748
+    }
+  },
+  "Scorpisoteio": {
+    "dungeon": "Scorpisoteio",
+    "boss": "Scorpisoteio",
+    "boss_level": 218,
+    "modulated_level": 215,
+    "content_type": "2_room",
+    "base_hp": 174195,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 174195,
+      "3": 278712,
+      "4": 418068,
+      "5": 696780,
+      "6": 958072,
+      "7": 1393560,
+      "8": 1567755,
+      "9": 2003242,
+      "10": 2438730
+    }
+  },
+  "Sumorsa": {
+    "dungeon": "Sumorsa",
+    "boss": "Sumorsa",
+    "boss_level": 218,
+    "modulated_level": 215,
+    "content_type": "2_room",
+    "base_hp": 174195,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 174195,
+      "3": 278712,
+      "4": 418068,
+      "5": 696780,
+      "6": 958072,
+      "7": 1393560,
+      "8": 1567755,
+      "9": 2003242,
+      "10": 2438730
+    }
+  },
+  "Tumultaruga": {
+    "dungeon": "Tumultaruga",
+    "boss": "Tumultaruga",
+    "boss_level": 218,
+    "modulated_level": 215,
+    "content_type": "2_room",
+    "base_hp": 418484,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 418484,
+      "3": 669574,
+      "4": 1004362,
+      "5": 1673936,
+      "6": 2301662,
+      "7": 3347872,
+      "8": 3766356,
+      "9": 4812566,
+      "10": 5858776
+    }
+  },
+  "!@#dh`~": {
+    "dungeon": "!@#dh`~",
+    "boss": "!@#dh`~",
+    "boss_level": 233,
+    "modulated_level": 230,
+    "content_type": "2_room",
+    "base_hp": 284452,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 284452,
+      "3": 455123,
+      "4": 682685,
+      "5": 1137808,
+      "6": 1564486,
+      "7": 2275616,
+      "8": 2560068,
+      "9": 3271198,
+      "10": 3982328
+    }
+  },
+  "Ar'Nan, Agouro do Vazio": {
+    "dungeon": "Ar'Nan, Agouro do Vazio",
+    "boss": "Ar'Nan, Agouro do Vazio",
+    "boss_level": 233,
+    "modulated_level": 230,
+    "content_type": "2_room",
+    "base_hp": 316985,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 316985,
+      "3": 507176,
+      "4": 760764,
+      "5": 1267940,
+      "6": 1743418,
+      "7": 2535880,
+      "8": 2852865,
+      "9": 3645328,
+      "10": 4437790
+    }
+  },
+  "Crateros, Carrasco do Fim": {
+    "dungeon": "Crateros, Carrasco do Fim",
+    "boss": "Crateros, Carrasco do Fim",
+    "boss_level": 233,
+    "modulated_level": 230,
+    "content_type": "2_room",
+    "base_hp": 428838,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 428838,
+      "3": 686141,
+      "4": 1029211,
+      "5": 1715352,
+      "6": 2358609,
+      "7": 3430704,
+      "8": 3859542,
+      "9": 4931637,
+      "10": 6003732
+    }
+  },
+  "K'abah'al, Guardião da Estrada dos Mortos": {
+    "dungeon": "K'abah'al, Guardião da Estrada dos Mortos",
+    "boss": "K'abah'al, Guardião da Estrada dos Mortos",
+    "boss_level": 233,
+    "modulated_level": 230,
+    "content_type": "2_room",
+    "base_hp": 301953,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 301953,
+      "3": 483125,
+      "4": 724687,
+      "5": 1207812,
+      "6": 1660742,
+      "7": 2415624,
+      "8": 2717577,
+      "9": 3472460,
+      "10": 4227342
+    }
+  },
+  "Ogrest": {
+    "dungeon": "Ogrest",
+    "boss": "Ogrest",
+    "boss_level": 230,
+    "modulated_level": 230,
+    "content_type": "ultimate_boss",
+    "base_hp": 50000000,
+    "source": "stone_and_bestiary:Pedra Suprema",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 50000000,
+      "3": 80000000,
+      "4": 120000000,
+      "5": 180000000,
+      "6": 260000000,
+      "7": 370000000,
+      "8": 400000000,
+      "9": 500000000,
+      "10": 650000000
+    }
+  },
+  "Raeliss": {
+    "dungeon": "Raeliss",
+    "boss": "Raeliss",
+    "boss_level": 233,
+    "modulated_level": 230,
+    "content_type": "3_room",
+    "base_hp": 317075,
+    "source": "stone_and_bestiary:Pedra do Equilíbrio",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 317075,
+      "3": 443905,
+      "4": 665858,
+      "5": 982932,
+      "6": 1395130,
+      "7": 1902450,
+      "8": 2092695,
+      "9": 2790260,
+      "10": 3487825
+    }
+  },
+  "Rushu": {
+    "dungeon": "Rushu",
+    "boss": "Rushu",
+    "boss_level": 230,
+    "modulated_level": 230,
+    "content_type": "ultimate_boss",
+    "base_hp": 60000000,
+    "source": "stone_and_bestiary:Pedra Suprema",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 60000000,
+      "3": 96000000,
+      "4": 144000000,
+      "5": 216000000,
+      "6": 312000000,
+      "7": 444000000,
+      "8": 480000000,
+      "9": 600000000,
+      "10": 780000000
+    }
+  },
+  "Sir Kun Flex": {
+    "dungeon": "Sir Kun Flex",
+    "boss": "Sir Kun Flex",
+    "boss_level": 233,
+    "modulated_level": 230,
+    "content_type": "4_room",
+    "base_hp": 287468,
+    "source": "stone_and_bestiary:Pedra da Aventura",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 287468,
+      "3": 402455,
+      "4": 603683,
+      "5": 891151,
+      "6": 1264859,
+      "7": 1724808,
+      "8": 1897289,
+      "9": 2529718,
+      "10": 3162148
+    }
+  },
+  "Toross Mordal": {
+    "dungeon": "Toross Mordal",
+    "boss": "Toross Mordal",
+    "boss_level": 233,
+    "modulated_level": 230,
+    "content_type": "3_player",
+    "base_hp": 250000,
+    "source": "stone_and_bestiary:Pedra da Amizade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 250000,
+      "3": 400000,
+      "4": 600000,
+      "5": 1000000,
+      "6": 1375000,
+      "7": 2000000,
+      "8": 2250000,
+      "9": 2875000,
+      "10": 3500000
+    }
+  },
+  "Vaal'Enthia, Rainha Demônia": {
+    "dungeon": "Vaal'Enthia, Rainha Demônia",
+    "boss": "Vaal'Enthia, Rainha Demônia",
+    "boss_level": 233,
+    "modulated_level": 230,
+    "content_type": "2_room",
+    "base_hp": 297865,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 297865,
+      "3": 476584,
+      "4": 714876,
+      "5": 1191460,
+      "6": 1638258,
+      "7": 2382920,
+      "8": 2680785,
+      "9": 3425448,
+      "10": 4170110
+    }
+  },
+  "Fulgurossauro": {
+    "dungeon": "Fulgurossauro",
+    "boss": "Fulgurossauro",
+    "boss_level": 248,
+    "modulated_level": 245,
+    "content_type": "2_room",
+    "base_hp": 482570,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 482570,
+      "3": 772112,
+      "4": 1158168,
+      "5": 1930280,
+      "6": 2654135,
+      "7": 3860560,
+      "8": 4343130,
+      "9": 5549555,
+      "10": 6755980
+    }
+  },
+  "Imagori": {
+    "dungeon": "Imagori",
+    "boss": "Imagori",
+    "boss_level": 248,
+    "modulated_level": 245,
+    "content_type": "2_room",
+    "base_hp": 358586,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 358586,
+      "3": 573738,
+      "4": 860606,
+      "5": 1434344,
+      "6": 1972223,
+      "7": 2868688,
+      "8": 3227274,
+      "9": 4123739,
+      "10": 5020204
+    }
+  },
+  "Nox": {
+    "dungeon": "Nox",
+    "boss": "Nox",
+    "boss_level": 245,
+    "modulated_level": 245,
+    "content_type": "ultimate_boss",
+    "base_hp": 99999999,
+    "source": "stone_and_bestiary:Pedra Suprema",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 99999999,
+      "3": 159999998,
+      "4": 239999998,
+      "5": 359999996,
+      "6": 519999995,
+      "7": 739999993,
+      "8": 799999992,
+      "9": 999999990,
+      "10": 1299999987
+    }
+  },
+  "Prototatempo": {
+    "dungeon": "Prototatempo",
+    "boss": "Prototatempo",
+    "boss_level": 248,
+    "modulated_level": 245,
+    "content_type": "2_room",
+    "base_hp": 659250,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 659250,
+      "3": 1054800,
+      "4": 1582200,
+      "5": 2637000,
+      "6": 3625875,
+      "7": 5274000,
+      "8": 5933250,
+      "9": 7581375,
+      "10": 9229500
+    }
+  },
+  "Timö, o Possuído": {
+    "dungeon": "Timö, o Possuído",
+    "boss": "Timö, o Possuído",
+    "boss_level": 248,
+    "modulated_level": 245,
+    "content_type": "2_room",
+    "base_hp": 1025000,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 1025000,
+      "3": 1640000,
+      "4": 2460000,
+      "5": 4100000,
+      "6": 5637500,
+      "7": 8200000,
+      "8": 9225000,
+      "9": 11787500,
+      "10": 14350000
+    }
+  },
+  "Zulnara, Chefe de Guerra": {
+    "dungeon": "Zulnara, Chefe de Guerra",
+    "boss": "Zulnara, Chefe de Guerra",
+    "boss_level": 248,
+    "modulated_level": 245,
+    "content_type": "2_room",
+    "base_hp": 101874,
+    "source": "stone_and_bestiary:Pedra da Velocidade",
+    "calibrated_from_log": false,
+    "stasis_hp": {
+      "2": 101874,
+      "3": 162998,
+      "4": 244498,
+      "5": 407496,
+      "6": 560307,
+      "7": 814992,
+      "8": 916866,
+      "9": 1171551,
+      "10": 1426236
+    }
+  }
+}

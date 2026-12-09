@@ -62,6 +62,9 @@ def _contexto_partida_perfil(partida: Mapping) -> dict:
         "winner": winner,
         "turnos": max(1, turnos),
         "id_partida": str(id_partida) if id_partida is not None else None,
+        "is_ranked_pvm": bool(combate.get("is_ranked_pvm") or partida.get("is_ranked_pvm") or False),
+        "adjusted_level": combate.get("adjusted_level") or partida.get("adjusted_level"),
+        "dungeon_name": combate.get("dungeon_name") or partida.get("dungeon_name"),
     }
 
 
@@ -266,6 +269,7 @@ def filtrar_historico_perfil(
     historico: Iterable[Mapping],
     nomes_proprios: Iterable[str],
     filtro_modo: str = "Todas",
+    somente_ranked_pvm: bool = True,
 ) -> List[dict]:
     """Keep the account's own, reportable matches in newest-first order, deduplicated."""
     nomes_validos = {normalizar_nome_personagem(nome) for nome in nomes_proprios if nome}
@@ -297,11 +301,19 @@ def filtrar_historico_perfil(
         modo_detectado = classificar_tipo_combate(classes, modo_salvo) if classes else combate.get("modo", "")
         if modo_detectado == "Ignorado":
             continue
+
+        is_ranked_pvm = bool(combate.get("is_ranked_pvm", False))
+        if somente_ranked_pvm and modo_detectado == "PvM" and not is_ranked_pvm:
+            continue
+
         if modo_pedido in {"PvP", "PvM"} and modo_detectado != modo_pedido:
             continue
 
         registro_copia = dict(registro)
         registro_copia["_modo_detectado"] = modo_detectado
+        registro_copia["_is_ranked_pvm"] = is_ranked_pvm
+        registro_copia["_adjusted_level"] = combate.get("adjusted_level")
+        registro_copia["_dungeon_name"] = combate.get("dungeon_name")
         partidas_validas.append(registro_copia)
 
     partidas_validas.sort(

@@ -12,6 +12,30 @@ PREFIXOS_COMBATE = (
     "[Información (combate)]",
 )
 
+PREFIXOS_JOGO = (
+    "[Registro de Jogo]",
+    "[Information (game)]",
+    "[Información (juego)]",
+    "[Information (jeu)]",
+)
+
+MARCADORES_ESTADO_JOGO = (
+    "nível ajustado",
+    "nível real",
+    "adjusted to level",
+    "real level",
+    "nivel ajustado",
+    "nivel real",
+    "niveau modulé",
+    "niveau réel",
+    "Baú do Calabouço",
+    "Dungeon Chest",
+    "Cofre de mazmorra",
+    "Coffre de donjon",
+    "saiu do grupo",
+    "left the group",
+)
+
 GATILHOS_FIM_COMBATE = (
     "O combate terminou",
     "Fim do combate",
@@ -24,6 +48,14 @@ GATILHOS_FIM_COMBATE = (
     "El combate ha terminado",
     "Fin del combate",
 )
+
+
+def _eh_linha_relevante(linha: str) -> bool:
+    if any(pref in linha for pref in PREFIXOS_COMBATE):
+        return True
+    if any(pref in linha for pref in PREFIXOS_JOGO):
+        return any(m.lower() in linha.lower() for m in MARCADORES_ESTADO_JOGO)
+    return False
 
 
 def _pasta_dados_usuario() -> str:
@@ -109,8 +141,8 @@ def localizar_log_wakfu(
     return None
 
 
-def extrair_ultimo_combate_do_arquivo(caminho_log: str, max_linhas: int = 10000) -> List[str]:
-    """Lê o final do arquivo e retorna as linhas do último combate encerrado."""
+def extrair_ultimo_combate_do_arquivo(caminho_log: str, max_linhas: int = 15000) -> List[str]:
+    """Lê o final do arquivo e retorna o contexto de modulação + linhas do último combate encerrado."""
     if not caminho_log or not os.path.exists(caminho_log):
         return []
 
@@ -120,37 +152,38 @@ def extrair_ultimo_combate_do_arquivo(caminho_log: str, max_linhas: int = 10000)
     except Exception:
         return []
 
-    linhas_combate = [
-        l.strip() for l in linhas
-        if any(pref in l for pref in PREFIXOS_COMBATE)
-    ]
-    if not linhas_combate:
+    linhas_relevantes = [l.strip() for l in linhas if _eh_linha_relevante(l)]
+    if not linhas_relevantes:
         return []
 
-    # Encontra o índice do último encerramento de combate
     idx_fim = -1
-    for i in range(len(linhas_combate) - 1, -1, -1):
-        if any(g.lower() in linhas_combate[i].lower() for g in GATILHOS_FIM_COMBATE):
+    for i in range(len(linhas_relevantes) - 1, -1, -1):
+        if any(g.lower() in linhas_relevantes[i].lower() for g in GATILHOS_FIM_COMBATE):
             idx_fim = i
             break
 
     if idx_fim == -1:
         return []
 
-    # Recua quaisquer gatilhos consecutivos que pertençam ao mesmo encerramento
     idx_cursor = idx_fim
-    while idx_cursor > 0 and any(g.lower() in linhas_combate[idx_cursor - 1].lower() for g in GATILHOS_FIM_COMBATE):
+    while idx_cursor > 0 and any(g.lower() in linhas_relevantes[idx_cursor - 1].lower() for g in GATILHOS_FIM_COMBATE):
         idx_cursor -= 1
 
-    # Volta até encontrar o encerramento da luta anterior (ou início do recorte)
     idx_inicio = 0
     for i in range(idx_cursor - 1, -1, -1):
-        if any(g.lower() in linhas_combate[i].lower() for g in GATILHOS_FIM_COMBATE):
+        if any(g.lower() in linhas_relevantes[i].lower() for g in GATILHOS_FIM_COMBATE):
             idx_inicio = i + 1
             break
 
-    bloco = linhas_combate[idx_inicio:idx_fim + 1]
-    return bloco if len(bloco) >= 3 else []
+    # Preserva linhas de estado de modulação ocorridas antes da luta (lobby / início do calabouço)
+    contexto_previo = [
+        l for l in linhas_relevantes[:idx_inicio]
+        if any(pref in l for pref in PREFIXOS_JOGO)
+    ][-100:]
+
+    bloco_luta = linhas_relevantes[idx_inicio:idx_fim + 1]
+    linhas_combate_puro = [l for l in bloco_luta if any(pref in l for pref in PREFIXOS_COMBATE)]
+    return (contexto_previo + bloco_luta) if len(linhas_combate_puro) >= 3 else []
 
 
 class WakfuLogWatcher:
@@ -158,6 +191,7 @@ class WakfuLogWatcher:
         self.caminho_log = caminho_log
         self.ao_finalizar_combate = ao_finalizar_combate
         self.buffer_combate: List[str] = []
+        self.historico_estado_jogo: List[str] = []
         self._rodando = False
 
     def iniciar(self):
@@ -184,6 +218,7 @@ class WakfuLogWatcher:
                     if tamanho_real < posicao_atual:
                         posicao_atual = 0
                         self.buffer_combate.clear()
+                        self.historico_estado_jogo.clear()
 
                     if tamanho_real > posicao_atual:
                         f.seek(posicao_atual)
@@ -206,15 +241,26 @@ class WakfuLogWatcher:
 
     def _processar_linhas(self, linhas: List[str]):
         for linha in linhas:
-            if not any(pref in linha for pref in PREFIXOS_COMBATE):
+            if not _eh_linha_relevante(linha):
                 continue
 
             linha_limpa = linha.strip()
+
+            if any(pref in linha_limpa for pref in PREFIXOS_JOGO):
+                self.historico_estado_jogo.append(linha_limpa)
+                if len(self.historico_estado_jogo) > 200:
+                    self.historico_estado_jogo = self.historico_estado_jogo[-200:]
+                self.buffer_combate.append(linha_limpa)
+                continue
+
             self.buffer_combate.append(linha_limpa)
 
             if any(gatilho.lower() in linha_limpa.lower() for gatilho in GATILHOS_FIM_COMBATE):
-                if len(self.buffer_combate) >= 3:
-                    bloco_finalizado = list(self.buffer_combate)
+                linhas_combate_puro = [
+                    l for l in self.buffer_combate if any(pref in l for pref in PREFIXOS_COMBATE)
+                ]
+                if len(linhas_combate_puro) >= 3:
+                    bloco_finalizado = list(self.historico_estado_jogo) + list(self.buffer_combate)
                     self.buffer_combate.clear()
                     self.ao_finalizar_combate(bloco_finalizado)
                 else:

@@ -12,7 +12,7 @@ from typing import Dict, List, Optional
 
 
 TELEMETRY_SCHEMA_VERSION = "1.0"
-PARSER_VERSION = "1.0"
+PARSER_VERSION = "1.1"
 
 
 @dataclass(frozen=True)
@@ -86,6 +86,9 @@ class TelemetryMatch:
     outcome: MatchOutcome
     events: List[TelemetryEvent]
     aggregate: MatchAggregate
+    is_ranked_pvm: bool = False
+    adjusted_level: Optional[int] = None
+    dungeon_name: Optional[str] = None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -111,6 +114,9 @@ def validate_telemetry_match(match: TelemetryMatch) -> None:
 
     if match.aggregate.total_turns < 1:
         raise ValueError("total_turns deve ser maior ou igual a 1")
+
+    if match.adjusted_level is not None and match.adjusted_level < 1:
+        raise ValueError("adjusted_level deve ser maior ou igual a 1")
 
     if match.started_at and match.ended_at:
         try:

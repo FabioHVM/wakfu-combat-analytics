@@ -16,7 +16,8 @@ def carregar_historico_usuario(
             sb.table("combate_participantes")
             .select(
                 "*, combates(id, match_id, hash_luta, titulo, modo, turnos, time_vencedor, criado_em, "
-                "created_at, eventos_json, classes_json, nocautes_json, "
+                "created_at, is_ranked_pvm, adjusted_level, dungeon_name, "
+                "eventos_json, classes_json, nocautes_json, "
                 "combate_participantes(*))"
             )
             .eq("user_id", user_id)
@@ -47,7 +48,11 @@ def carregar_combate_por_id(combate_id: str) -> Optional[dict]:
     try:
         res = (
             sb.table("combates")
-            .select("id, titulo, modo, turnos, time_vencedor, criado_em, eventos_json, classes_json, nocautes_json")
+            .select(
+                "id, titulo, modo, turnos, time_vencedor, criado_em, "
+                "is_ranked_pvm, adjusted_level, dungeon_name, "
+                "eventos_json, classes_json, nocautes_json"
+            )
             .eq("id", str(combate_id).strip())
             .execute()
         )

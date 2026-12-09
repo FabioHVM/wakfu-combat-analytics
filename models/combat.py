@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Set, Optional
 import pandas as pd
 
+
 @dataclass
 class Combat:
     titulo: str
@@ -14,7 +15,10 @@ class Combat:
     source: str = "wakfu_chat.log"
     started_at: Optional[str] = None
     ended_at: Optional[str] = None
-    parser_version: str = "1.0"
+    parser_version: str = "1.1"
+    is_ranked_pvm: bool = False
+    adjusted_level: Optional[int] = None
+    dungeon_name: Optional[str] = None
 
     @property
     def participantes(self) -> List[str]:
