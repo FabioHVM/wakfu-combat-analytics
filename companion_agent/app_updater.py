@@ -5,8 +5,8 @@ import re
 from typing import Optional, Tuple
 import requests
 
-APP_VERSION = "0.2.0"
-DEFAULT_GITHUB_REPO = os.environ.get("WAKFU_SYNC_GITHUB_REPO", "fabiohvm/wakfu-combat-report")
+APP_VERSION = "1.1.0"
+DEFAULT_GITHUB_REPO = os.environ.get("WAKFU_SYNC_GITHUB_REPO", "FabioHVM/wakfu-combat-analytics")
 
 
 def _parse_versao(tag: str) -> Tuple[int, ...]:
