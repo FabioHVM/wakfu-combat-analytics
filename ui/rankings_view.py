@@ -11,12 +11,13 @@ from analytics.competitive_meta import (
     MIN_PARTIDAS_RANKING,
     calcular_meta_classes,
     calcular_ranking_pvm,
-    calcular_ranking_pvp,
 )
-from config.constants import CLASSES_WAKFU, SERVIDORES_DISPONIVEIS
+from config.constants import CLASSES_WAKFU, SERVIDORES_DISPONIVEIS, SERVIDORES_EM_BREVE
 from config.seasons import DEFAULT_SEASON_ID, listar_temporadas
 from services.class_detector import FAIXAS_MODULADAS_WAKFU
 from services.icon_cache import carregar_icone_local
+
+SERVIDOR_PRINCIPAL = "Ogrest"
 
 
 def _medalha_rank(posicao: int) -> str:
@@ -74,7 +75,6 @@ def _renderizar_tabela_leaderboard(entradas: List[dict]):
         },
     )
 
-    # Links rápidos para abrir o perfil dos 5 primeiros colocados
     top_links = []
     for item in entradas[:5]:
         nome = item["character_name"]
@@ -157,7 +157,18 @@ def renderizar_painel_rankings_e_meta(partidas_publicas: List[dict]):
         0,
     )
 
-    col_temp, col_modo, col_srv, col_extra = st.columns([1.4, 1.2, 1.1, 1.3])
+    servidores_ativos = list(SERVIDORES_DISPONIVEIS) or [SERVIDOR_PRINCIPAL]
+    if SERVIDOR_PRINCIPAL in servidores_ativos:
+        servidores_ativos.remove(SERVIDOR_PRINCIPAL)
+        servidores_ativos.insert(0, SERVIDOR_PRINCIPAL)
+
+    servidores_futuros = [
+        s for s in SERVIDORES_EM_BREVE
+        if s not in servidores_ativos
+    ]
+    opcoes_servidor = servidores_ativos + [f"{s} (em breve)" for s in servidores_futuros]
+
+    col_temp, col_modo, col_srv, col_faixa, col_cls = st.columns([1.3, 1.35, 1.1, 1.05, 1.05])
     with col_temp:
         nome_temp_sel = st.selectbox(
             "Temporada:",
@@ -168,90 +179,71 @@ def renderizar_painel_rankings_e_meta(partidas_publicas: List[dict]):
         season_id = mapa_temporadas[nome_temp_sel]
 
     with col_modo:
-        modo_sel = st.selectbox(
+        st.selectbox(
             "Modo Competitivo:",
-            ["⚔️ PvP (Arena / Duelo)", "🐉 PvM (Estase Modulado)"],
+            ["🐉 PvM (Estase Modulado)"],
             index=0,
+            disabled=True,
             key="ranking_modo_sel",
+            help="Na Temporada 0 (Beta), apenas o modo competitivo PvM em Estase Modulado está ativo.",
         )
-        eh_pvm = "PvM" in modo_sel
 
     with col_srv:
-        opcoes_srv = ["Todos"] + list(SERVIDORES_DISPONIVEIS)
         srv_sel = st.selectbox(
             "Servidor:",
-            opcoes_srv,
+            opcoes_servidor,
             index=0,
             key="ranking_servidor_sel",
         )
-        servidor_filtro: Optional[str] = None if srv_sel == "Todos" else srv_sel
 
-    faixa_filtro: Optional[int] = None
-    classe_filtro: Optional[str] = None
-
-    with col_extra:
-        if eh_pvm:
-            opcoes_faixa = ["Todas as Faixas"] + [f"Nív. {f}" for f in FAIXAS_MODULADAS_WAKFU]
-            faixa_sel = st.selectbox(
-                "Faixa Modulada:",
-                opcoes_faixa,
-                index=0,
-                key="ranking_faixa_sel",
-            )
-            if faixa_sel != "Todas as Faixas":
-                faixa_filtro = int(faixa_sel.replace("Nív. ", ""))
-        else:
-            opcoes_cls = ["Todas"] + sorted(CLASSES_WAKFU.keys())
-            cls_sel = st.selectbox(
-                "Filtrar Classe:",
-                opcoes_cls,
-                index=0,
-                key="ranking_classe_sel",
-            )
-            classe_filtro = None if cls_sel == "Todas" else cls_sel
-
-    if eh_pvm:
-        opcoes_cls_pvm = ["Todas"] + sorted(CLASSES_WAKFU.keys())
-        cls_pvm_sel = st.selectbox(
-            "Filtrar Classe (PvM):",
-            opcoes_cls_pvm,
+    with col_faixa:
+        opcoes_faixa = ["Todas as Faixas"] + [f"Nív. {f}" for f in FAIXAS_MODULADAS_WAKFU]
+        faixa_sel = st.selectbox(
+            "Faixa Modulada:",
+            opcoes_faixa,
             index=0,
-            key="ranking_classe_pvm_sel",
+            key="ranking_faixa_sel",
         )
-        classe_filtro = None if cls_pvm_sel == "Todas" else cls_pvm_sel
-        dados_ranking = calcular_ranking_pvm(
-            partidas_publicas,
-            season_id=season_id,
-            faixa_modulada=faixa_filtro,
-            servidor=servidor_filtro,
-            classe=classe_filtro,
-            min_partidas=MIN_PARTIDAS_RANKING,
+        faixa_filtro: Optional[int] = (
+            None if faixa_sel == "Todas as Faixas" else int(faixa_sel.replace("Nív. ", ""))
         )
-        dados_meta = calcular_meta_classes(
-            partidas_publicas,
-            modo="PvM",
-            season_id=season_id,
-            faixa_modulada=faixa_filtro,
-            servidor=servidor_filtro,
+
+    with col_cls:
+        opcoes_cls = ["Todas"] + sorted(CLASSES_WAKFU.keys())
+        cls_sel = st.selectbox(
+            "Filtrar Classe:",
+            opcoes_cls,
+            index=0,
+            key="ranking_classe_sel",
         )
-    else:
-        dados_ranking = calcular_ranking_pvp(
-            partidas_publicas,
-            season_id=season_id,
-            servidor=servidor_filtro,
-            classe=classe_filtro,
-            min_partidas=MIN_PARTIDAS_RANKING,
+        classe_filtro: Optional[str] = None if cls_sel == "Todas" else cls_sel
+
+    if srv_sel.endswith("(em breve)"):
+        st.info(
+            f"O servidor **{srv_sel.replace(' (em breve)', '')}** estará disponível em breve. "
+            f"Durante a **{nome_temp_sel}**, o ranking competitivo está ativo exclusivamente para o servidor **{SERVIDOR_PRINCIPAL}**."
         )
-        dados_meta = calcular_meta_classes(
-            partidas_publicas,
-            modo="PvP",
-            season_id=season_id,
-            servidor=servidor_filtro,
-        )
+        return
 
     st.caption(
-        f"Critério de elegibilidade da **{nome_temp_sel}**: mínimo de **{MIN_PARTIDAS_RANKING} partidas válidas** "
-        f"(partidas privadas excluídas; tags Ankama ocultadas respeitadas)."
+        f"Critério de elegibilidade da **{nome_temp_sel}** (**{srv_sel}** · PvM Modulado): mínimo de **{MIN_PARTIDAS_RANKING} partidas válidas** "
+        f"(partidas privadas excluídas; tags Ankama ocultadas respeitadas · modo PvP competitivo previsto para temporadas futuras)."
+    )
+
+    dados_ranking = calcular_ranking_pvm(
+        partidas_publicas,
+        season_id=season_id,
+        faixa_modulada=faixa_filtro,
+        servidor=srv_sel,
+        classe=classe_filtro,
+        min_partidas=MIN_PARTIDAS_RANKING,
+    )
+    dados_meta = calcular_meta_classes(
+        partidas_publicas,
+        modo="PvM",
+        season_id=season_id,
+        faixa_modulada=faixa_filtro,
+        servidor=srv_sel,
     )
 
     sub_rank, sub_meta = st.tabs(["🏆 Classificação de Jogadores", "📊 Meta de Classes"])
@@ -265,7 +257,7 @@ def renderizar_painel_rankings_e_meta(partidas_publicas: List[dict]):
         else:
             st.info(
                 f"Nenhum jogador atingiu o mínimo de {MIN_PARTIDAS_RANKING} partidas válidas "
-                "neste filtro ainda."
+                f"no servidor {srv_sel} neste filtro ainda."
             )
 
         if em_calibracao:
