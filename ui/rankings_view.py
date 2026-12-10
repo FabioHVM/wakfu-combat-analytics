@@ -66,6 +66,15 @@ def _obter_opcoes_servidor() -> List[str]:
     return ativos + [f"{s} (em breve)" for s in futuros]
 
 
+def _renderizar_legenda_elegibilidade(filtros: FiltrosRanking):
+    st.caption(
+        f"Critério de elegibilidade da **{filtros.season_name}** (**{filtros.servidor}** · PvM Modulado): "
+        f"mínimo de **{MIN_PARTIDAS_RANKING} partidas válidas** em calabouços modulados "
+        f"(**Estase 5+** até o nível 185 / abaixo do 200 e **Estase 2+** a partir do nível 200; "
+        f"partidas privadas excluídas e tags Ankama ocultadas respeitadas)."
+    )
+
+
 def _renderizar_filtros_ranking(
     key_prefix: str = "ranking",
     *,
@@ -95,7 +104,10 @@ def _renderizar_filtros_ranking(
             index=0,
             disabled=True,
             key=f"{key_prefix}_modo_sel",
-            help="Na Temporada 0 (Beta), apenas calabouços PvM com nível modulado contam para o ranking.",
+            help=(
+                "Na Temporada 0 (Beta), apenas calabouços PvM com nível modulado contam para o ranking "
+                "(Estase 5+ abaixo do nível 200 e Estase 2+ a partir do nível 200)."
+            ),
         )
 
     if dungeons_disponiveis is not None:
@@ -431,11 +443,7 @@ def renderizar_painel_rankings_e_meta(partidas_publicas: List[dict]):
         )
         return
 
-    st.caption(
-        f"Critério de elegibilidade da **{filtros.season_name}** (**{filtros.servidor}** · PvM Modulado): "
-        f"mínimo de **{MIN_PARTIDAS_RANKING} partidas válidas** em calabouços modulados "
-        f"(partidas privadas excluídas; tags Ankama ocultadas respeitadas)."
-    )
+    _renderizar_legenda_elegibilidade(filtros)
 
     dados_ranking = calcular_ranking_pvm(
         partidas_publicas,
@@ -535,11 +543,7 @@ def renderizar_pagina_rankings_e_meta(
     leaderboard = dados_ranking["leaderboard"]
     em_calibracao = dados_ranking["em_calibracao"]
 
-    st.caption(
-        f"Critério de elegibilidade da **{filtros.season_name}** (**{filtros.servidor}** · PvM Modulado): "
-        f"mínimo de **{MIN_PARTIDAS_RANKING} partidas válidas** em calabouços modulados "
-        f"(partidas privadas excluídas; tags Ankama ocultadas respeitadas)."
-    )
+    _renderizar_legenda_elegibilidade(filtros)
 
     # KPIs do recorte
     runs_ranked = [

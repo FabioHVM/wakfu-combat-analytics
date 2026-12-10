@@ -536,7 +536,7 @@ def _conteudo_popup_ranking_meta():
 
         > *Partidas PvP continuam visíveis no feed recente e no seu perfil, mas o modo PvP rankeado ficará para temporadas futuras.*
 
-        * **🏰 O que entra na conta:** Apenas runs válidas em calabouços modulados sincronizadas pela comunidade. Para entrar na tabela oficial de jogadores da temporada, é necessário ter uma **conta vinculada** e completar no mínimo **{MIN_PARTIDAS_RANKING} partidas válidas** no servidor.
+        * **🏰 O que entra na conta:** Apenas runs válidas em calabouços modulados sincronizadas pela comunidade — exigindo **Estase 5+** nas faixas abaixo do nível 200 (até o nível 185) e **Estase 2+** a partir do nível 200. Para entrar na tabela oficial de jogadores da temporada, é necessário ter uma **conta vinculada** e completar no mínimo **{MIN_PARTIDAS_RANKING} partidas válidas** no servidor.
         * **⭐ Score TT (Desempenho na DG):** Mede o seu impacto real dentro do calabouço — dano causado aos monstros e chefes, cura em aliados, geração de armadura/escudo, controle de PA/PM, remoção de resistência e sobrevivência.
         * **👑 Índice de Ranking & MVPs:** Combina o seu Score TT médio com a taxa de vitória e conquistas de **MVP** nas DGs moduladas para definir sua posição.
         * **📊 Meta de Classes (PvM):** Coleta dados de **todas** as partidas moduladas válidas (incluindo personagens sem conta vinculada) para calcular taxa de vitória, popularidade e Score TT médio de cada classe.
@@ -604,8 +604,9 @@ def _renderizar_faq_publico():
         (
             "Como funciona o Ranking & Meta na Temporada 0 (Beta)?",
             f"Na Temporada 0, o ranking individual e o Meta de classes avaliam **exclusivamente partidas PvM em "
-            f"Calabouços (DGs) com nível modulado (Estase Modulado)**. Para entrar na tabela oficial do servidor, "
-            f"é necessário ter uma conta vinculada e completar pelo menos **{MIN_PARTIDAS_RANKING} partidas válidas**.",
+            f"Calabouços (DGs) com nível modulado** (**Estase 5+** nas faixas abaixo do nível 200 e **Estase 2+** a partir "
+            f"do nível 200). Para entrar na tabela oficial do servidor, é necessário ter uma conta vinculada e "
+            f"completar pelo menos **{MIN_PARTIDAS_RANKING} partidas válidas**.",
         ),
         (
             "O que é o Score TT e como são definidos o MVP e o SVP?",
