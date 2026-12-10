@@ -22,15 +22,15 @@ BADGES_PERMANENTES_CATALOGO = {
 }
 
 TIERS_ELO_PVM = [
-    {"nome": "Desafiante", "icone": "👑", "pontos_min": 250, "supremos_min": 30, "cor": "#0AC8B9", "borda": "#C8AA6E"},
-    {"nome": "Grão-Mestre", "icone": "🔥", "pontos_min": 180, "supremos_min": 20, "cor": "#EF4444", "borda": "rgba(239,68,68,0.5)"},
-    {"nome": "Mestre", "icone": "🔮", "pontos_min": 120, "supremos_min": 12, "cor": "#A855F7", "borda": "rgba(168,85,247,0.5)"},
-    {"nome": "Diamante", "icone": "💎", "pontos_min": 75, "supremos_min": 6, "cor": "#38BDF8", "borda": "rgba(56,189,248,0.5)"},
-    {"nome": "Esmeralda", "icone": "💚", "pontos_min": 45, "supremos_min": 3, "cor": "#10B981", "borda": "rgba(16,185,129,0.5)"},
-    {"nome": "Platina", "icone": "💠", "pontos_min": 25, "supremos_min": 1, "cor": "#14B8A6", "borda": "rgba(20,184,166,0.5)"},
-    {"nome": "Ouro", "icone": "🥇", "pontos_min": 12, "supremos_min": 0, "cor": "#EAB308", "borda": "rgba(234,179,8,0.5)"},
-    {"nome": "Prata", "icone": "🥈", "pontos_min": 5, "supremos_min": 0, "cor": "#CBD5E1", "borda": "rgba(148,163,184,0.45)"},
-    {"nome": "Bronze", "icone": "🥉", "pontos_min": 1, "supremos_min": 0, "cor": "#D97706", "borda": "rgba(205,127,50,0.45)"},
+    {"nome": "Semideus", "icone": "👑", "pontos_min": 250, "supremos_min": 30, "cor": "#C8AA6E", "borda": "#C8AA6E"},
+    {"nome": "Conquistador do Zinit", "icone": "🐉", "pontos_min": 180, "supremos_min": 20, "cor": "#0AC8B9", "borda": "rgba(10,200,185,0.55)"},
+    {"nome": "Lorde Shushu", "icone": "👿", "pontos_min": 120, "supremos_min": 12, "cor": "#A855F7", "borda": "rgba(168,85,247,0.5)"},
+    {"nome": "Diamante de Frigost", "icone": "❄️", "pontos_min": 75, "supremos_min": 6, "cor": "#38BDF8", "borda": "rgba(56,189,248,0.5)"},
+    {"nome": "Platina de Sufokia", "icone": "🔱", "pontos_min": 45, "supremos_min": 3, "cor": "#0EA5E9", "borda": "rgba(14,165,233,0.5)"},
+    {"nome": "Ouro de Brakmar", "icone": "🔥", "pontos_min": 25, "supremos_min": 1, "cor": "#EAB308", "borda": "rgba(234,179,8,0.5)"},
+    {"nome": "Prata de Bonta", "icone": "🕊️", "pontos_min": 12, "supremos_min": 0, "cor": "#CBD5E1", "borda": "rgba(148,163,184,0.45)"},
+    {"nome": "Bronze de Amakna", "icone": "🌾", "pontos_min": 5, "supremos_min": 0, "cor": "#D97706", "borda": "rgba(217,119,6,0.45)"},
+    {"nome": "Ferro de Astrub", "icone": "⛏️", "pontos_min": 1, "supremos_min": 0, "cor": "#94A3B8", "borda": "rgba(148,163,184,0.35)"},
 ]
 
 ORDEM_ELOS = {tier["nome"]: idx for idx, tier in enumerate(reversed(TIERS_ELO_PVM), start=1)}
@@ -106,6 +106,33 @@ def calcular_elo_temporada_historico(historico: list, temporada: dict = TEMPORAD
     return resultado
 
 
+def _garantir_badge_fundador_era_zero(client, user_id: str, badges_atuais: list[str]) -> list[str]:
+    """Concede automaticamente a badge Fundador da Era Zero para contas ativas durante a Temporada 0."""
+    if "fundador_era_zero" in badges_atuais:
+        return badges_atuais
+
+    hoje = datetime.now().date()
+    dt_ini = datetime.fromisoformat(TEMPORADA_ATUAL["inicio"]).date()
+    dt_fim = datetime.fromisoformat(TEMPORADA_ATUAL["fim"]).date()
+    if not (dt_ini <= hoje <= dt_fim):
+        return badges_atuais
+
+    if client and user_id:
+        try:
+            client.table("user_badges").upsert(
+                {
+                    "user_id": str(user_id),
+                    "badge_slug": "fundador_era_zero",
+                    "destaque": True,
+                },
+                on_conflict="user_id,badge_slug",
+            ).execute()
+        except Exception:
+            pass
+
+    return ["fundador_era_zero", *badges_atuais]
+
+
 def _sincronizar_rank_temporada(client, user_id: str, elo_info: dict, registro_existente: dict | None):
     """Atualiza o progresso da temporada atual preservando o pico máximo atingido."""
     elo_novo = elo_info.get("elo", "Sem Elo")
@@ -169,6 +196,9 @@ def carregar_badges_e_elos_perfil(
             ranks_salvos = list(resp_r.data or [])
         except Exception:
             ranks_salvos = []
+
+    if sincronizar and user_id:
+        badges_permanentes = _garantir_badge_fundador_era_zero(sb, str(user_id), badges_permanentes)
 
     rank_atual_salvo = next(
         (r for r in ranks_salvos if str(r.get("season_id")) == TEMPORADA_ATUAL["id"]),
@@ -270,7 +300,6 @@ def renderizar_progresso_elo_html(elo_info: dict) -> str:
     elo = elo_info.get("elo", "Sem Elo")
     icone = elo_info.get("icone", "⚔️")
     cor = elo_info.get("cor", "#9BA8B5")
-    borda = elo_info.get("borda", "#3C3C41")
     pontos = int(elo_info.get("pontos", 0))
     v_dg = int(elo_info.get("vitorias_calabouco", 0))
     v_ub = int(elo_info.get("vitorias_supremo", 0))
