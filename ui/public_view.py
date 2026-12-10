@@ -1,10 +1,14 @@
+"""Views públicas do Wakfu Combat Analytics: Home, Busca, Perfil Público e Relatório."""
+
 from html import escape
+from typing import Dict, List
 from urllib.parse import quote
 
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
+from analytics.competitive_meta import MIN_PARTIDAS_RANKING
 from analytics.event_normalizer import normalizar_eventos
 from analytics.match_insights import generate_match_insights
 from config.constants import MAX_PLAYERS_PER_TEAM, SERVIDORES_DISPONIVEIS, SERVIDORES_EM_BREVE
@@ -42,6 +46,10 @@ from ui.team_analysis import renderizar_analise_equipes
 from ui.timeline_view import renderizar_linha_do_tempo
 
 
+# ---------------------------------------------------------------------------
+# Helpers de HTML, avatares e navegação
+# ---------------------------------------------------------------------------
+
 def _html_publico(conteudo: str):
     limpo = "\n".join(linha.strip() for linha in conteudo.strip().splitlines() if linha.strip())
     if hasattr(st, "html"):
@@ -65,14 +73,13 @@ def _avatar_classe_html(
     fallback_emoji: str = "",
 ) -> str:
     icone = carregar_icone_local(classe or "Desconhecida")
+    borda_css = f"border:{borda};" if borda else ""
     if icone or not fallback_emoji:
         src = icone or obter_icone_neutro_b64()
-        borda_css = f"border:{borda};" if borda else ""
         return (
             f'<img src="{src}" width="{tamanho}" height="{tamanho}" alt="Ícone de classe" '
             f'style="border-radius:{raio};{borda_css}object-fit:cover;flex-shrink:0;{estilo_extra}">'
         )
-    borda_css = f"border:{borda};" if borda else ""
     return (
         f'<div style="width:{tamanho}px;height:{tamanho}px;border-radius:{raio};{borda_css}'
         f'background:#010A13;display:flex;align-items:center;justify-content:center;'
@@ -120,6 +127,26 @@ def _link_perfil_participante(nome: str, servidor: str) -> str:
     return f"?player={quote(nome, safe='')}&amp;server={quote(servidor, safe='')}"
 
 
+def _renderizar_cta_companion(rotulo: str = "⬇️ Baixar WakfuCombatSync.exe (Windows)"):
+    url = obter_url_download_companion()
+    if url:
+        st.link_button(rotulo, url, type="primary", use_container_width=True)
+        return
+
+    agente = carregar_companion_agent()
+    if agente:
+        st.download_button(
+            rotulo,
+            data=agente,
+            file_name="WakfuCombatSync.exe",
+            mime="application/vnd.microsoft.portable-executable",
+            type="primary",
+            use_container_width=True,
+        )
+    else:
+        st.button("⬇️ Instalador indisponível neste servidor", disabled=True, use_container_width=True)
+
+
 def _renderizar_botao_copiar_link(rotulo: str):
     label = escape(rotulo, quote=True)
     components.html(
@@ -150,56 +177,9 @@ def _renderizar_botao_copiar_link(rotulo: str):
     )
 
 
-def _renderizar_card_perfil_busca(perfil: dict, indice: int, key_prefix: str, servidor_padrao: str):
-    chars = perfil.get("personagens") or []
-    nomes = ", ".join(str(c.get("nome", "")) for c in chars if c.get("nome")) or "Sem personagens listados"
-    nome_exibir = str(perfil.get("nickname_wakfu") or nomes.split(",")[0] or "Jogador")
-    servidor_exibir = str(perfil.get("servidor") or servidor_padrao or "Ogrest")
-    elo = perfil.get("elo_pvp", 1000)
-    classe_principal = chars[0].get("classe", "Desconhecida") if chars else "Desconhecida"
-
-    avatar_html = _avatar_classe_html(
-        classe_principal, 48, borda="2px solid #C8AA6E", raio="10px", fallback_emoji="⚔️"
-    )
-    chips_chars = [
-        f'<span style="display:inline-flex;align-items:center;gap:4px;background:#010A13;border:1px solid #1E2328;'
-        f'border-radius:5px;padding:2px 7px;font-size:11px;color:#F0E6D2;">'
-        f'{_avatar_classe_html(c.get("classe", "Desconhecida"), 14, estilo_extra="vertical-align:middle;")} '
-        f'{escape(str(c.get("nome", "")))}</span>'
-        for c in chars[:6]
-    ]
-    if len(chars) > 6:
-        chips_chars.append(f'<span style="font-size:11px;color:#A09B8C;">+{len(chars) - 6}</span>')
-    chips_html = "".join(chips_chars) or f'<span style="font-size:11.5px;color:#A09B8C;">{escape(nomes)}</span>'
-
-    badge_conta = (
-        '<span style="background:rgba(59,130,246,0.16);color:#60A5FA;border:1px solid rgba(59,130,246,0.4);'
-        'font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;">Conta Registrada</span>'
-        if perfil.get("is_registrado", True) else
-        '<span style="background:rgba(200,170,110,0.12);color:#C8AA6E;border:1px solid rgba(200,170,110,0.35);'
-        'font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;">Histórico Global</span>'
-    )
-
-    c_card, c_btn = st.columns([5.2, 1], vertical_alignment="center")
-    with c_card:
-        _html_publico(f"""
-        <div style="display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#0A1428 0%,#091428 100%);
-        border:1px solid #1E2328;border-left:4px solid #C8AA6E;border-radius:8px;padding:11px 14px;">
-            {avatar_html}
-            <div style="min-width:0;flex:1;">
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <span style="font-size:16px;font-weight:800;color:#F0E6D2;">{escape(nome_exibir)}</span>
-                    {badge_conta}
-                    <span style="font-size:12px;color:#A09B8C;">{escape(servidor_exibir)} • ELO PvP <b style="color:#C8AA6E;">{elo}</b></span>
-                </div>
-                <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;">{chips_html}</div>
-            </div>
-        </div>
-        """)
-    with c_btn:
-        if st.button("Ver Perfil", key=f"{key_prefix}_search_profile_{indice}_{perfil.get('id')}", use_container_width=True):
-            _abrir_perfil(nome_exibir, servidor_exibir)
-
+# ---------------------------------------------------------------------------
+# Normalização de partidas públicas
+# ---------------------------------------------------------------------------
 
 def _normalizar_partida_para_exibicao(partida: dict) -> dict:
     jogadores = [dict(p) for p in (partida.get("participants") or [])]
@@ -251,6 +231,61 @@ def _filtrar_partidas_publicas_visiveis(partidas: list) -> list:
         if not normalizada.get("_is_mob_comum_ignorado") and not normalizada.get("_is_unranked_pvm_ignorado"):
             visiveis.append(normalizada)
     return visiveis
+
+
+# ---------------------------------------------------------------------------
+# Cards de busca e feed público
+# ---------------------------------------------------------------------------
+
+def _renderizar_card_perfil_busca(perfil: dict, indice: int, key_prefix: str, servidor_padrao: str):
+    chars = perfil.get("personagens") or []
+    nomes = ", ".join(str(c.get("nome", "")) for c in chars if c.get("nome")) or "Sem personagens listados"
+    nome_exibir = str(perfil.get("nickname_wakfu") or nomes.split(",")[0] or "Jogador")
+    servidor_exibir = str(perfil.get("servidor") or servidor_padrao or "Ogrest")
+    elo = perfil.get("elo_pvp", 1000)
+    classe_principal = chars[0].get("classe", "Desconhecida") if chars else "Desconhecida"
+
+    avatar_html = _avatar_classe_html(
+        classe_principal, 48, borda="2px solid #C8AA6E", raio="10px", fallback_emoji="⚔️"
+    )
+    chips_chars = [
+        f'<span style="display:inline-flex;align-items:center;gap:4px;background:#010A13;border:1px solid #1E2328;'
+        f'border-radius:5px;padding:2px 7px;font-size:11px;color:#F0E6D2;">'
+        f'{_avatar_classe_html(c.get("classe", "Desconhecida"), 14, estilo_extra="vertical-align:middle;")} '
+        f'{escape(str(c.get("nome", "")))}</span>'
+        for c in chars[:6]
+    ]
+    if len(chars) > 6:
+        chips_chars.append(f'<span style="font-size:11px;color:#A09B8C;">+{len(chars) - 6}</span>')
+    chips_html = "".join(chips_chars) or f'<span style="font-size:11.5px;color:#A09B8C;">{escape(nomes)}</span>'
+
+    badge_conta = (
+        '<span style="background:rgba(59,130,246,0.16);color:#60A5FA;border:1px solid rgba(59,130,246,0.4);'
+        'font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;">Conta Registrada</span>'
+        if perfil.get("is_registrado", True) else
+        '<span style="background:rgba(200,170,110,0.12);color:#C8AA6E;border:1px solid rgba(200,170,110,0.35);'
+        'font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;">Histórico Global</span>'
+    )
+
+    c_card, c_btn = st.columns([5.2, 1], vertical_alignment="center")
+    with c_card:
+        _html_publico(f"""
+        <div style="display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#0A1428 0%,#091428 100%);
+        border:1px solid #1E2328;border-left:4px solid #C8AA6E;border-radius:8px;padding:11px 14px;">
+            {avatar_html}
+            <div style="min-width:0;flex:1;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span style="font-size:16px;font-weight:800;color:#F0E6D2;">{escape(nome_exibir)}</span>
+                    {badge_conta}
+                    <span style="font-size:12px;color:#A09B8C;">{escape(servidor_exibir)} • ELO PvP <b style="color:#C8AA6E;">{elo}</b></span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;">{chips_html}</div>
+            </div>
+        </div>
+        """)
+    with c_btn:
+        if st.button("Ver Perfil", key=f"{key_prefix}_search_profile_{indice}_{perfil.get('id')}", use_container_width=True):
+            _abrir_perfil(nome_exibir, servidor_exibir)
 
 
 def _renderizar_cartao_partida(partida: dict, indice: int, key_prefix: str = "public"):
@@ -305,7 +340,7 @@ def _renderizar_cartao_partida(partida: dict, indice: int, key_prefix: str = "pu
 
     def _mini_time(lista: list) -> str:
         itens = [
-            f'<div style="display:flex;align-items:center;font-size:11px;color:#C8C5BD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:125px;">'
+            f'<div style="display:flex;align-items:center;font-size:11px;color:#C8C5BD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px;">'
             f'{_avatar_classe_html(p.get("class_name") or "Desconhecida", 13, estilo_extra="vertical-align:middle;margin-right:3px;")}'
             f'<span style="overflow:hidden;text-overflow:ellipsis;">{escape(str(p.get("character_name") or "?"))}</span></div>'
             for p in lista[:MAX_PLAYERS_PER_TEAM]
@@ -316,15 +351,15 @@ def _renderizar_cartao_partida(partida: dict, indice: int, key_prefix: str = "pu
     modo = escape(str(partida.get("match_type") or "Partida"))
     turnos = partida.get("turn_count") or "?"
 
-    c_card, c_btn = st.columns([5.3, 0.9], vertical_alignment="center")
+    c_card, c_btn = st.columns([5.3, 1.0], vertical_alignment="center")
     with c_card:
         _html_publico(f"""
-        <div style="display:grid;grid-template-columns:138px 180px 1fr 1fr;align-items:center;gap:12px;
-        background:{bg_card};border:1px solid #1E2328;border-left:4px solid {cor_status};border-radius:6px;padding:9px 14px;min-height:70px;">
+        <div style="display:grid;grid-template-columns:126px 158px 1fr 1fr;align-items:center;gap:10px;
+        background:{bg_card};border:1px solid #1E2328;border-left:4px solid {cor_status};border-radius:6px;padding:9px 12px;min-height:70px;">
             <div style="min-width:0;">
-                <div style="font-size:11px;font-weight:700;color:#A09B8C;">{modo} • {escape(timestamp)}</div>
-                <div style="font-size:13px;font-weight:900;color:{cor_status};margin:2px 0;">{txt_vencedor}</div>
-                <div style="font-size:10.5px;color:#78716C;">{turnos} Turnos</div>
+                <div style="font-size:10.5px;font-weight:700;color:#A09B8C;">{modo} • {escape(timestamp)}</div>
+                <div style="font-size:12.5px;font-weight:900;color:{cor_status};margin:2px 0;">{txt_vencedor}</div>
+                <div style="font-size:10px;color:#78716C;">{turnos} Turnos</div>
                 {ranked_info_html}
             </div>
             {bloco_destaque}
@@ -408,43 +443,88 @@ def renderizar_busca_publica(key_prefix: str = "home", servidor_padrao: str = ""
             st.info("Nenhum resultado público encontrado para essa busca e servidor.")
 
 
+# ---------------------------------------------------------------------------
+# Modal explicativo do Ranking & Meta (Temporada 0 - PvM Modulado)
+# ---------------------------------------------------------------------------
+
+def _conteudo_popup_ranking_meta():
+    st.markdown(
+        f"""
+        ### Como funciona o Ranking & Meta na Temporada 0 (Beta)?
+        Nesta temporada, o **Ranking de Jogadores** e o **Meta de Classes** avaliam **exclusivamente partidas PvM em Calabouços (DGs) com nível modulado (Estase Modulado)**.
+
+        > *Partidas PvP continuam visíveis no feed recente e no seu perfil, mas o modo PvP rankeado ficará para temporadas futuras.*
+
+        * **🏰 O que entra na conta:** Apenas runs válidas em calabouços modulados sincronizadas pela comunidade. Para entrar na tabela oficial da temporada, é necessário completar no mínimo **{MIN_PARTIDAS_RANKING} partidas válidas** no servidor.
+        * **⭐ Score TT (Desempenho na DG):** Mede o seu impacto real dentro do calabouço — dano causado aos monstros e chefes, cura em aliados, geração de armadura/escudo, controle de PA/PM, remoção de resistência e sobrevivência.
+        * **👑 Índice de Ranking & MVPs:** Combina o seu Score TT médio com a taxa de vitória e conquistas de **MVP** nas DGs moduladas para definir sua posição.
+        * **📊 Meta de Classes (PvM):** Cruza a taxa de vitória, popularidade (Pickrate) e Score TT médio de cada classe nas DGs moduladas, mostrando quais classes se destacam em cada faixa de nível.
+
+        ---
+
+        ### 🚀 Participe e ajude a construir o Meta do servidor!
+        O Wakfu salva o histórico de lutas apenas localmente no seu computador (`wakfu_chat.log`).
+        Por isso, **baixar o nosso app de sincronização (Companion Agent) é fundamental**:
+
+        1. **Sincronização automática:** Lê suas DGs em segundo plano com total segurança, sem interferir no jogo.
+        2. **Seu perfil sempre atualizado:** Cada run modulada sobe direto para o seu histórico público e atualiza sua posição no ranking.
+        3. **Dados reais para toda a comunidade:** Quanto mais jogadores sincronizando, mais preciso fica o Meta de classes e calabouços.
+        """
+    )
+    _renderizar_cta_companion("⬇️ Baixar Companion Agent (Windows)")
+    st.caption(
+        "Passo a passo: 1. Baixe e abra o WakfuCombatSync.exe • "
+        "2. Crie sua conta ou entre • 3. Faça suas DGs moduladas normalmente!"
+    )
+
+
+_dialog_decorator = getattr(st, "dialog", None) or getattr(st, "experimental_dialog", None)
+if _dialog_decorator:
+    @_dialog_decorator("🏆 Ranking & Meta · Como funciona?")
+    def _abrir_popup_ranking_meta():
+        _conteudo_popup_ranking_meta()
+else:
+    def _abrir_popup_ranking_meta():
+        with st.expander("🏆 Ranking & Meta · Como funciona?", expanded=True):
+            _conteudo_popup_ranking_meta()
+
+
+# ---------------------------------------------------------------------------
+# Home Pública (2 colunas: Feed Recente + Rankings & Meta)
+# ---------------------------------------------------------------------------
+
 def renderizar_home_publica():
-    renderizar_busca_publica(key_prefix="home")
     feed = _filtrar_partidas_publicas_visiveis(buscar_partidas_publicas(250))
 
-    aba_feed, aba_ranking = st.tabs([
-        "📡 Partidas Públicas Recentes",
-        "🏆 Rankings & Meta · Temporada 0 (Beta)",
-    ])
-    with aba_feed:
+    col_feed, col_ranking = st.columns([1.4, 1.1], gap="large")
+
+    with col_feed:
+        st.markdown("#### 📡 Partidas Públicas Recentes")
         if not feed:
             st.info("Ainda não há partidas públicas disponíveis. As partidas privadas não aparecem nesta lista.")
         else:
             _renderizar_lista_partidas_paginada(feed, key_prefix="home_feed")
-    with aba_ranking:
+
+    with col_ranking:
+        col_tit_rk, col_btn_rk = st.columns([2.2, 1.15], vertical_alignment="center")
+        with col_tit_rk:
+            st.markdown("#### 🏆 Rankings & Meta · T0 (Beta)")
+        with col_btn_rk:
+            if st.button("ℹ️ Como funciona?", key="btn_como_funciona_ranking", use_container_width=True):
+                _abrir_popup_ranking_meta()
+
         renderizar_painel_rankings_e_meta(feed)
 
+
+# ---------------------------------------------------------------------------
+# Perfil Público
+# ---------------------------------------------------------------------------
 
 def _renderizar_empty_state_perfil():
     with st.container(border=True):
         st.markdown("#### Suas partidas ainda não chegaram ao perfil")
         st.caption("Sincronize suas lutas para montar seu histórico competitivo público.")
-        url = obter_url_download_companion()
-        if url:
-            st.link_button("Baixar WakfuCombatSync.exe", url, type="primary", use_container_width=True)
-        else:
-            agente = carregar_companion_agent()
-            if agente:
-                st.download_button(
-                    "Baixar WakfuCombatSync.exe",
-                    data=agente,
-                    file_name="WakfuCombatSync.exe",
-                    mime="application/vnd.microsoft.portable-executable",
-                    type="primary",
-                    use_container_width=True,
-                )
-            else:
-                st.button("Download indisponível neste servidor", disabled=True, use_container_width=True)
+        _renderizar_cta_companion("⬇️ Baixar WakfuCombatSync.exe")
         primeiro, segundo, terceiro = st.columns(3)
         primeiro.markdown("**1. Baixe e execute**\n\nInstale o WakfuCombatSync no Windows.")
         segundo.markdown("**2. Conecte sua conta**\n\nEntre com a conta do Wakfu Combat Analytics.")
@@ -729,6 +809,10 @@ def _renderizar_perfil_publico(nome: str, servidor: str):
                 _renderizar_card_partida_perfil(item, indice, str(servidor_perfil), f"perfil_pub_{perfil.get('id')}")
 
 
+# ---------------------------------------------------------------------------
+# Relatório Público de Partida
+# ---------------------------------------------------------------------------
+
 def _renderizar_relatorio_publico(match_id: str):
     partida = carregar_partida_publica(match_id)
     if not partida:
@@ -826,6 +910,10 @@ def _renderizar_relatorio_publico(match_id: str):
                         st.markdown(f"{tipo} **{item['title']}**")
                         st.caption(item["detail"])
 
+
+# ---------------------------------------------------------------------------
+# Roteador público
+# ---------------------------------------------------------------------------
 
 def renderizar_rota_publica(route: dict):
     if route["type"] == "match":
