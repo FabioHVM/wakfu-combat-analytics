@@ -1,66 +1,61 @@
-import base64
-import os
-import pandas as pd
-import streamlit as st
-from analytics.share_card import gerar_card_compartilhavel
-from analytics.public_routes import resolve_public_route
-from config.constants import CLASSES_WAKFU, DEFAULT_LOG_PATH, SERVIDORES_DISPONIVEIS
-from models.combat import Combat
-from parser.log_reader import ler_ultimas_linhas_log
-from parser.combat_parser import extrair_combates_do_log
-from services.icon_cache import ler_css, carregar_icone_local, obter_icone_magia_b64
-from services.companion_download import carregar_companion_agent, obter_url_download_companion
-from services.mvp import detectar_time_vencedor, calcular_pontuacao_mvp, identificar_mvp_e_svp
-from services.class_detector import classificar_tipo_combate, times_padrao_pvm
-from services.badges import calcular_badges_partida
-from services.score_tt import DEFAULT_SCORE_TT_WEIGHTS
-from services.statistics import soma_jogador
-from services.database import (
-    get_supabase_client, login_usuario,
-    salvar_combate_nuvem, gerar_hash_luta, carregar_combate_por_id,
-    restaurar_sessao_por_user_id, buscar_logs_pendentes_usuario,
-    marcar_log_pendente_processado,
-    atualizar_privacidade_usuario,
-    excluir_dados_usuario
-)
-from ui.placar import renderizar_placar_interativo
-from ui.team_analysis import renderizar_analise_equipes
-from ui.timeline_view import renderizar_linha_do_tempo
-from ui.export_card import renderizar_card_exportacao
-from ui.profile_view import renderizar_perfil_pessoal_opgg
-from ui.public_view import renderizar_home_publica, renderizar_rota_publica
+"""Orquestrador principal da interface e sincronização do Wakfu Combat Analytics (TikTatics)."""
 
+import streamlit as st
+
+from analytics.public_routes import resolve_public_route
+from config.constants import DEFAULT_LOG_PATH, DISCORD_CONTATO_URL, SERVIDORES_DISPONIVEIS
+from parser.combat_parser import extrair_combates_do_log
+from parser.log_reader import ler_ultimas_linhas_log
+from services.class_detector import classificar_tipo_combate, times_padrao_pvm
+from services.database import (
+    atualizar_privacidade_usuario,
+    buscar_logs_pendentes_usuario,
+    excluir_dados_usuario,
+    gerar_hash_luta,
+    get_supabase_client,
+    login_usuario,
+    marcar_log_pendente_processado,
+    restaurar_sessao_por_user_id,
+    salvar_combate_nuvem,
+)
+from services.icon_cache import ler_css
+from services.mvp import calcular_pontuacao_mvp, detectar_time_vencedor, identificar_mvp_e_svp
+from services.score_tt import DEFAULT_SCORE_TT_WEIGHTS
+from ui.profile_view import renderizar_perfil_pessoal_opgg
+from ui.public_view import (
+    renderizar_conteudo_popover_conta,
+    renderizar_home_publica,
+    renderizar_pagina_dedicada_rankings,
+    renderizar_rodape_publico,
+    renderizar_rota_publica,
+)
 
 PREFIXOS_REJEICAO_DEFINITIVA = (
     "Partida PvM ignorada:",
     "Partida rejeitada pela validação de integridade:",
 )
 
-_PESOS_PADRAO_DASHBOARD = {
-    "dano": 0.8,
-    "cura": 0.8,
-    "armadura_aliado": 0.6,
-    "armadura_sobrevivencia": 0.4,
-    "cura_sobrevivencia": 0.4,
-    "tanque": 0.5,
-    "papm": 15,
-    "res": 0.5,
+CSS_LAYOUT_BASE = """
+section[data-testid="stSidebar"] { display: none !important; }
+[data-testid="stHeader"] { background: transparent; }
+.block-container { padding-top: 1.25rem; }
+div[data-baseweb="input"]:has(input[aria-label="Tag:"]) { position: relative !important; }
+div[data-baseweb="input"]:has(input[aria-label="Tag:"])::before {
+    content: "#"; position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: #C8AA6E; font-weight: 800; font-size: 15px; pointer-events: none; z-index: 5;
 }
+input[aria-label="Tag:"] { padding-left: 26px !important; }
+"""
 
 
-def _navegar_para_inicio():
+# ---------------------------------------------------------------------------
+# Navegação e autenticação
+# ---------------------------------------------------------------------------
+
+def _ir_para_pagina(pagina: str):
     st.query_params.clear()
     st.session_state["combate_historico_aberto"] = None
-    st.session_state["pagina_atual"] = "inicio"
-    st.session_state["aba_principal_selecionada"] = "📊 Placar Interativo & Análise"
-    st.rerun(scope="app")
-
-
-def _navegar_para_perfil():
-    st.query_params.clear()
-    st.session_state["combate_historico_aberto"] = None
-    st.session_state["pagina_atual"] = "perfil"
-    st.session_state["aba_principal_selecionada"] = "👤 Meu Perfil & Histórico (tiktatics.gg)"
+    st.session_state["pagina_atual"] = pagina
     st.rerun(scope="app")
 
 
@@ -78,47 +73,19 @@ def _executar_busca_rapida_navbar(termo_raw: str, servidor_sel: str):
     st.rerun(scope="app")
 
 
-def renderizar_botao_companion():
-    url = obter_url_download_companion()
-    if url:
-        st.link_button(
-            "⬇️ Baixar Companion Agent",
-            url,
-            use_container_width=True,
-            help="Instale o Companion Agent no Windows para monitorar o wakfu_chat.log.",
-        )
-        return
-
-    agente = carregar_companion_agent()
-    if agente:
-        st.download_button(
-            "⬇️ Baixar Companion Agent para Windows",
-            data=agente,
-            file_name="WakfuCombatSync.exe",
-            mime="application/vnd.microsoft.portable-executable",
-            use_container_width=True,
-            help="Instale o Companion Agent para monitorar e sincronizar lutas.",
-        )
-    else:
-        st.button("⬇️ Instalador indisponível neste servidor", use_container_width=True, disabled=True)
-        st.caption("O instalador não está disponível nesta versão publicada.")
+def _autenticar_para_popover(email: str, senha: str) -> dict | None:
+    ok, _msg, dados_usuario = login_usuario(email, senha)
+    if not ok or not dados_usuario:
+        return None
+    st.query_params.clear()
+    st.session_state["combate_historico_aberto"] = None
+    st.session_state["pagina_atual"] = "perfil"
+    return dados_usuario
 
 
-def renderizar_card_destaque(titulo, valor_str, subtitulo, nome_magia=None, icone_custom_b64=None):
-    img_b64 = icone_custom_b64 or (obter_icone_magia_b64(nome_magia) if nome_magia else None)
-    if img_b64:
-        elemento_icone = f'<img src="{img_b64}" width="52" height="52" style="border-radius: 50%; border: 2px solid #C8AA6E; object-fit: cover;">'
-    else:
-        elemento_icone = '<div style="width:52px; height:52px; border-radius:50%; border:2px solid #C8AA6E; background:#010A13; display:flex; align-items:center; justify-content:center; font-size:24px;">👑</div>'
-
-    html = (
-        f'<div class="destaque-card">{elemento_icone}'
-        f'<div><div class="destaque-titulo">{titulo}</div>'
-        f'<div class="destaque-valor">{valor_str}</div>'
-        f'<div class="destaque-sub">{subtitulo}</div></div></div>'
-    )
-    st.markdown(html, unsafe_allow_html=True)
-
+# ---------------------------------------------------------------------------
+# Cabeçalho: Navegação, Conta, Discord e Busca Rápida
+# ---------------------------------------------------------------------------
 
 def _renderizar_menu_usuario_logado(user: dict):
     nick_plat = user.get("nickname_wakfu") or "Jogador"
@@ -126,23 +93,23 @@ def _renderizar_menu_usuario_logado(user: dict):
     st.success(f"Conectado: **{nick_plat}** ({user['servidor']})")
     if tag_ankama:
         st.caption(f"Conta Ankama: **{tag_ankama}**")
-    chars = user.get("personagens") or []
-    if chars:
-        nomes_str = ", ".join(c["nome"] for c in chars)
-        st.caption(f"Personagens ({user['servidor']}): **{nomes_str}**")
 
-    if st.button("Ver perfil", use_container_width=True):
-        _navegar_para_perfil()
+    nomes_chars = [c["nome"] for c in (user.get("personagens") or []) if c.get("nome")]
+    if nomes_chars:
+        st.caption(f"Personagens ({user['servidor']}): **{', '.join(nomes_chars)}**")
 
-    with st.expander("Privacidade da Conta Ankama", expanded=False):
+    if st.button("👤 Ver meu perfil", use_container_width=True):
+        _ir_para_pagina("perfil")
+
+    with st.expander("Privacidade e Dados da Conta", expanded=False):
         ankama_publica = st.toggle(
             "Mostrar minha Conta Ankama no Perfil",
             value=bool(user.get("ankama_tag_publica", True)),
             key="privacidade_ankama_publica",
         )
         st.caption(
-            "Essa opção controla apenas se a sua Conta Ankama aparece no perfil. "
-            "Perfis, personagens e partidas são públicos e pesquisáveis por padrão."
+            "Controla se a sua Conta Ankama aparece no seu perfil privado. "
+            "Na visualização pública, apenas o personagem pesquisado é exibido."
         )
         if st.button("Salvar privacidade", use_container_width=True):
             ok, msg = atualizar_privacidade_usuario(user, ankama_publica, False)
@@ -163,51 +130,26 @@ def _renderizar_menu_usuario_logado(user: dict):
             else:
                 st.error(msg)
 
-    if st.button("Sair", use_container_width=True):
+    if st.button("🚪 Sair", use_container_width=True):
         st.session_state["user_session"] = None
         st.session_state["combates_sincronizados_sessao"] = set()
-        _navegar_para_inicio()
+        _ir_para_pagina("inicio")
 
 
-def _renderizar_formulario_login():
-    st.subheader("Entrar")
-    email_in = st.text_input("E-mail:", key="login_email")
-    senha_in = st.text_input("Senha:", type="password", key="login_senha")
-    if st.button("🔐 Entrar", use_container_width=True):
-        ok, msg, dados_u = login_usuario(email_in, senha_in)
-        if ok:
-            st.session_state["user_session"] = dados_u
-            _navegar_para_perfil()
-        else:
-            st.error(msg)
-
-    st.divider()
-    st.markdown("**Criar uma conta nova**")
-    st.caption(
-        "Baixe e abra o Companion Agent para cadastrar seu e-mail, senha e Conta Ankama. "
-        "A busca de personagens será feita no seu computador."
-    )
-    renderizar_botao_companion()
-    st.caption(
-        "1. Instale e abra o Companion Agent. 2. Selecione **Criar conta**. "
-        "3. Informe seus dados e busque os personagens. 4. Use o mesmo e-mail e senha para entrar aqui."
-    )
-
-
-def renderizar_bloco_conta_sidebar():
-    st.session_state.setdefault("user_session", None)
-    st.session_state.setdefault("chars_encontrados_reg", [])
-
+def _renderizar_popover_conta():
     if not get_supabase_client():
         return
 
-    user = st.session_state["user_session"]
-    rotulo_conta = "👤 Entrar / Criar Conta" if not user else f"👤 {user.get('nickname_wakfu') or 'Minha Conta'}"
-    with st.popover(rotulo_conta, use_container_width=True):
+    user = st.session_state.get("user_session")
+    rotulo = "👤 Entrar / Criar Conta" if not user else f"👤 {user.get('nickname_wakfu') or 'Minha Conta'}"
+    with st.popover(rotulo, use_container_width=True):
         if user:
             _renderizar_menu_usuario_logado(user)
         else:
-            _renderizar_formulario_login()
+            renderizar_conteudo_popover_conta(
+                autenticar_fn=_autenticar_para_popover,
+                session_user_key="user_session",
+            )
 
 
 def _renderizar_barra_navegacao():
@@ -216,14 +158,22 @@ def _renderizar_barra_navegacao():
     servidor_padrao = (user or {}).get("servidor") or "Ogrest"
     idx_srv = SERVIDORES_DISPONIVEIS.index(servidor_padrao) if servidor_padrao in SERVIDORES_DISPONIVEIS else 0
 
-    col_inicio, col_conta, col_busca = st.columns([0.8, 1.35, 2.55], vertical_alignment="top")
+    col_inicio, col_conta, col_discord, col_busca = st.columns([0.75, 1.3, 1.05, 2.45], vertical_alignment="top")
     with col_inicio:
         st.markdown('<div style="height:24px;"></div>', unsafe_allow_html=True)
         if st.button("Início", use_container_width=True):
-            _navegar_para_inicio()
+            _ir_para_pagina("inicio")
     with col_conta:
         st.markdown('<div style="height:24px;"></div>', unsafe_allow_html=True)
-        renderizar_bloco_conta_sidebar()
+        _renderizar_popover_conta()
+    with col_discord:
+        st.markdown('<div style="height:24px;"></div>', unsafe_allow_html=True)
+        st.link_button(
+            "💬 Discord Dev",
+            DISCORD_CONTATO_URL,
+            use_container_width=True,
+            help="Fale diretamente com o desenvolvedor no Discord.",
+        )
     with col_busca:
         st.markdown(
             '<div style="font-size:12px; font-weight:700; color:#C8AA6E; margin-bottom:4px;">'
@@ -237,7 +187,7 @@ def _renderizar_barra_navegacao():
             with c_in:
                 termo_busca = st.text_input(
                     "Buscar",
-                    placeholder="Ex.: Aria, Tag#0000 ou ID da partida...",
+                    placeholder="Ex.: Caius Vinius, Tag#0000 ou ID da partida...",
                     label_visibility="collapsed",
                     key="navbar_search_input",
                 )
@@ -262,15 +212,12 @@ def _renderizar_barra_navegacao():
     st.divider()
 
 
-def renderizar_sidebar():
-    _renderizar_barra_navegacao()
-    return (
-        "🌐 Todos",
-        DEFAULT_LOG_PATH,
-        False,
-        False,
-        dict(_PESOS_PADRAO_DASHBOARD or DEFAULT_SCORE_TT_WEIGHTS),
-    )
+# ---------------------------------------------------------------------------
+# Sincronização automática (Log local + Fila do Companion Agent)
+# ---------------------------------------------------------------------------
+
+def _hash_combate(comb) -> str:
+    return comb.match_id or gerar_hash_luta(comb.df, comb.participantes)
 
 
 def _sincronizar_combates_automaticamente(combates_brutos: list, pesos_mvp: dict, user_session: dict) -> set:
@@ -282,24 +229,24 @@ def _sincronizar_combates_automaticamente(combates_brutos: list, pesos_mvp: dict
     novos_salvos = 0
 
     for comb in combates_brutos:
-        df = comb.df
-        parts = comb.participantes
-        if df.empty or len(parts) < 2:
+        if comb.df.empty or len(comb.participantes) < 2:
             continue
 
-        h_luta = comb.match_id or gerar_hash_luta(df, parts)
+        h_luta = _hash_combate(comb)
         if h_luta in sincronizados:
             resolvidos_chamada.add(h_luta)
             continue
 
+        parts = comb.participantes
         classes_c = {p: comb.classes.get(p, "Desconhecida") for p in parts}
         tipo_c = classificar_tipo_combate(comb.classes, comb.mode)
-        if tipo_c == "PvM":
-            times_c = times_padrao_pvm(parts)
-        else:
-            times_c = {p: ("Azul" if i % 2 == 0 else "Vermelho") for i, p in enumerate(parts)}
+        times_c = (
+            times_padrao_pvm(parts)
+            if tipo_c == "PvM"
+            else {p: ("Azul" if i % 2 == 0 else "Vermelho") for i, p in enumerate(parts)}
+        )
 
-        sc_mvp, det_papel = calcular_pontuacao_mvp(df, parts, comb.nocauteados, pesos_mvp, times_c)
+        sc_mvp, det_papel = calcular_pontuacao_mvp(comb.df, parts, comb.nocauteados, pesos_mvp, times_c)
         vencedor_c = detectar_time_vencedor(parts, times_c, comb.nocauteados, "Auto (Detectar por K.O.)")
         mvp_j, svp_j = identificar_mvp_e_svp(parts, times_c, sc_mvp, vencedor_c, comb.nocauteados)
 
@@ -322,31 +269,18 @@ def _sincronizar_combates_automaticamente(combates_brutos: list, pesos_mvp: dict
 
 
 def _processar_fila_agente_local(pesos_mvp: dict, user_session: dict) -> list:
-    if not user_session:
-        return []
-    pendentes_nuvem = buscar_logs_pendentes_usuario(user_session)
+    pendentes_nuvem = buscar_logs_pendentes_usuario(user_session) if user_session else []
     if not pendentes_nuvem:
         return []
 
-    combates_fila = []
-    itens_com_hashes = []
-
+    combates_fila, itens_com_hashes = [], []
     for item in pendentes_nuvem:
         extraidos = extrair_combates_do_log(item.get("linhas_combate") or [])
-        hashes_item = []
-        for comb in extraidos:
-            if not comb.df.empty and len(comb.participantes) >= 2:
-                h_luta = comb.match_id or gerar_hash_luta(comb.df, comb.participantes)
-                hashes_item.append(h_luta)
+        hashes_item = [_hash_combate(c) for c in extraidos if not c.df.empty and len(c.participantes) >= 2]
         combates_fila.extend(extraidos)
         itens_com_hashes.append((item["id"], hashes_item))
 
-    resolvidos = (
-        _sincronizar_combates_automaticamente(combates_fila, pesos_mvp, user_session)
-        if combates_fila
-        else set()
-    )
-
+    resolvidos = _sincronizar_combates_automaticamente(combates_fila, pesos_mvp, user_session) if combates_fila else set()
     for item_id, hashes_item in itens_com_hashes:
         if all(h in resolvidos for h in hashes_item):
             marcar_log_pendente_processado(item_id, user_session)
@@ -355,91 +289,56 @@ def _processar_fila_agente_local(pesos_mvp: dict, user_session: dict) -> list:
 
 
 def _sincronizar_combates_usuario(user_session: dict, caminho_log: str, pesos_mvp: dict):
-    linhas = ler_ultimas_linhas_log(caminho_log)
-    combates_todos = extrair_combates_do_log(linhas)
+    combates_todos = extrair_combates_do_log(ler_ultimas_linhas_log(caminho_log))
+    ids_existentes = {_hash_combate(c) for c in combates_todos}
 
-    combates_agente = _processar_fila_agente_local(pesos_mvp, user_session)
-    if combates_agente:
-        ids_existentes = {
-            c.match_id or gerar_hash_luta(c.df, c.participantes)
-            for c in combates_todos
-        }
-        for c_ag in combates_agente:
-            match_id = c_ag.match_id or gerar_hash_luta(c_ag.df, c_ag.participantes)
-            if match_id not in ids_existentes:
-                combates_todos.append(c_ag)
-                ids_existentes.add(match_id)
+    for c_ag in _processar_fila_agente_local(pesos_mvp, user_session):
+        h = _hash_combate(c_ag)
+        if h not in ids_existentes:
+            combates_todos.append(c_ag)
+            ids_existentes.add(h)
 
     if combates_todos:
         _sincronizar_combates_automaticamente(combates_todos, pesos_mvp, user_session)
 
 
-def _renderizar_conteudo_dashboard(modo_jogo: str, caminho_log: str, modo_transmissao: bool, pesos_mvp: dict):
-    user_session = st.session_state.get("user_session")
+# ---------------------------------------------------------------------------
+# Roteador de conteúdo e ponto de entrada
+# ---------------------------------------------------------------------------
+
+def _renderizar_conteudo_principal():
+    if (
+        str(st.query_params.get("page") or "").strip().lower() == "rankings"
+        or st.session_state.get("pagina_atual") == "rankings"
+    ):
+        renderizar_pagina_dedicada_rankings()
+        return
+
     rota_publica = resolve_public_route(st.query_params)
     if rota_publica:
         renderizar_rota_publica(rota_publica)
         return
 
+    user_session = st.session_state.get("user_session")
     if not user_session or st.session_state.get("pagina_atual") == "inicio":
         renderizar_home_publica()
         return
 
-    _sincronizar_combates_usuario(user_session, caminho_log, pesos_mvp)
+    _sincronizar_combates_usuario(user_session, DEFAULT_LOG_PATH, DEFAULT_SCORE_TT_WEIGHTS)
     renderizar_perfil_pessoal_opgg(user_session)
+    renderizar_rodape_publico()
 
 
 def iniciar_aplicacao():
     st.set_page_config(page_title="Wakfu Combat Analytics · Versão Alfa", page_icon="⚔️", layout="wide")
     st.markdown(f"<style>{ler_css('estilo_app.css')}</style>", unsafe_allow_html=True)
-    st.markdown(
-        """
-        <style>
-        section[data-testid="stSidebar"] { display: none !important; }
-        [data-testid="stHeader"] { background: transparent; }
-        .block-container { padding-top: 1.25rem; }
-        div[data-baseweb="input"]:has(input[aria-label="Tag:"]) {
-            position: relative !important;
-        }
-        div[data-baseweb="input"]:has(input[aria-label="Tag:"])::before {
-            content: "#";
-            position: absolute;
-            left: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #C8AA6E;
-            font-weight: 800;
-            font-size: 15px;
-            pointer-events: none;
-            z-index: 5;
-        }
-        input[aria-label="Tag:"] {
-            padding-left: 26px !important;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.markdown(f"<style>{CSS_LAYOUT_BASE}</style>", unsafe_allow_html=True)
 
-    if not st.session_state.get("user_session") and st.query_params.get("uid"):
+    st.session_state.setdefault("user_session", None)
+    if not st.session_state["user_session"] and st.query_params.get("uid"):
         sessao_restaurada = restaurar_sessao_por_user_id(st.query_params.get("uid"))
         if sessao_restaurada:
             st.session_state["user_session"] = sessao_restaurada
 
-    modo_jogo, caminho_log, auto_refresh, modo_transmissao, pesos_mvp = renderizar_sidebar()
-
-    aba_ativa = st.session_state.get("aba_principal_selecionada", "")
-    pagina_atual = st.session_state.get("pagina_atual", "perfil" if st.session_state.get("user_session") else "inicio")
-    usar_refresh_vivo = (
-        bool(st.session_state.get("user_session"))
-        and auto_refresh
-        and not resolve_public_route(st.query_params)
-        and pagina_atual not in ("inicio", "perfil")
-        and aba_ativa != "👤 Meu Perfil & Histórico (tiktatics.gg)"
-    )
-
-    @st.fragment(run_every=3 if usar_refresh_vivo else None)
-    def fragmento_dashboard():
-        _renderizar_conteudo_dashboard(modo_jogo, caminho_log, modo_transmissao, pesos_mvp)
-
-    fragmento_dashboard()
+    _renderizar_barra_navegacao()
+    _renderizar_conteudo_principal()

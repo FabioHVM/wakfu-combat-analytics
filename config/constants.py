@@ -1,17 +1,22 @@
 import os
+from pathlib import Path
 
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ASSETS_DIR = os.path.join(ROOT_DIR, "assets")
-ICONS_DIR = os.path.join(ASSETS_DIR, "icones")
-SPELL_ICONS_DIR = os.path.join(ICONS_DIR, "magias")
-CSS_DIR = os.path.join(ASSETS_DIR, "css")
-DATA_DIR = os.path.join(ROOT_DIR, "data")
+_ROOT = Path(__file__).resolve().parent.parent
+ROOT_DIR = str(_ROOT)
+ASSETS_DIR = str(_ROOT / "assets")
+ICONS_DIR = str(_ROOT / "assets" / "icones")
+SPELL_ICONS_DIR = str(_ROOT / "assets" / "icones" / "magias")
+CSS_DIR = str(_ROOT / "assets" / "css")
+DATA_DIR = str(_ROOT / "data")
+
 SERVIDORES_DISPONIVEIS = ("Ogrest",)
 SERVIDORES_EM_BREVE = ("Rubilax", "Pandora")
 MAX_PLAYERS_PER_TEAM = 6
 
-CATALOG_JSON_PATH = os.path.join(DATA_DIR, "dados_wakfu.json")
-BOSSES_JSON_PATH = os.path.join(DATA_DIR, "wakfu_bosses_pt.json")
+DISCORD_CONTATO_URL = "https://discord.com/users/232955099763179524"
+
+CATALOG_JSON_PATH = str(_ROOT / "data" / "dados_wakfu.json")
+BOSSES_JSON_PATH = str(_ROOT / "data" / "wakfu_bosses_pt.json")
 DEFAULT_LOG_PATH = os.path.expandvars(r"%APPDATA%\zaap\gamesLogs\wakfu\logs\wakfu_chat.log")
 
 CLASSES_WAKFU = {
@@ -19,29 +24,57 @@ CLASSES_WAKFU = {
     "Sacrier": "🩸", "Pandawa": "🍺", "Xelor": "⏳", "Ecaflip": "🎲", "Osamodas": "🐉",
     "Sadida": "🌿", "Enutrof": "💰", "Huppermago": "✨", "Eliotrope": "🌀",
     "Zobal": "🎭", "Ladino": "💣", "Steamer": "⚙️", "Ouginak": "🐺",
-    "Belefone": "🔮", "Desconhecida": "❓"
+    "Belefone": "🔮", "Desconhecida": "❓",
 }
 
 FEITICOS_BASE = {
-    "Cleptosram": "Sram", "Sangria Mortal": "Sram", "Apunhalador": "Sram", "Execução": "Sram", "Perfídia": "Sram", "Eliminação Sangrenta": "Sram", "Ataque Letal": "Sram",
-    "Antinatural": "Eniripsa", "Vivificação": "Eniripsa", "Fogo Guardião": "Eniripsa", "Reconstituição": "Eniripsa",
-    "Revitalização": "Eniripsa", "Frasco Infectado": "Eniripsa", "Coli-mador": "Eniripsa", "Torpor": "Eniripsa", "Psicose": "Eniripsa", "Coney": "Eniripsa",
-    "Ira de Iop": "Iop", "Super Soco": "Iop", "Salto": "Iop", "Espada Celeste": "Iop", "Fúria": "Iop",
-    "Uppercut": "Iop", "Rajada": "Iop", "Espada de Iop": "Iop", "Ventania": "Iop", "Pancada": "Iop", "Sentença": "Iop", "Supersoco de Iop": "Iop", "Rachador": "Iop", "Carga": "Iop",
-    "Feixe de Luz": "Huppermago", "Flecha de Luz": "Huppermago", "Ressonância": "Huppermago", "Fogo-fátuo": "Huppermago", "Coração de Luz": "Huppermago", "Luz da Alvorada": "Huppermago", "Orbes Brilhantes": "Huppermago", "Disco Luminescente": "Huppermago", "Aguaceiro": "Huppermago",
-    "Punição": "Sacrier", "Fúria Sanguinária": "Sacrier", "Atração": "Sacrier", "Entalhe": "Sacrier", "Coração Sanguíneo": "Sacrier", "Fulgurância": "Sacrier", "Estilhaçar": "Sacrier",
-    "Chicote": "Osamodas", "Invocação": "Osamodas", "Fúria Animal": "Osamodas", "Gobgob": "Osamodas", "Corvo Incendiário": "Osamodas",
-    "Flecha Explosiva": "Cra", "Flecha Voraz": "Cra", "Baliza": "Cra", "Flecha Destrutiva": "Cra", "Tiro Preciso": "Cra", "Flecha Crivante": "Cra",
-    "Armadura da Paz": "Feca", "Glifo": "Feca", "Bastion": "Feca", "Escudo Feca": "Feca",
+    # Sram
+    "Cleptosram": "Sram", "Sangria Mortal": "Sram", "Apunhalador": "Sram", "Execução": "Sram",
+    "Perfídia": "Sram", "Eliminação Sangrenta": "Sram", "Ataque Letal": "Sram",
+    # Eniripsa
+    "Antinatural": "Eniripsa", "Vivificação": "Eniripsa", "Fogo Guardião": "Eniripsa",
+    "Reconstituição": "Eniripsa", "Revitalização": "Eniripsa", "Frasco Infectado": "Eniripsa",
+    "Coli-mador": "Eniripsa", "Torpor": "Eniripsa", "Psicose": "Eniripsa", "Coney": "Eniripsa",
+    # Iop
+    "Ira de Iop": "Iop", "Super Soco": "Iop", "Salto": "Iop", "Espada Celeste": "Iop",
+    "Fúria": "Iop", "Uppercut": "Iop", "Rajada": "Iop", "Espada de Iop": "Iop",
+    "Ventania": "Iop", "Pancada": "Iop", "Sentença": "Iop", "Supersoco de Iop": "Iop",
+    "Rachador": "Iop", "Carga": "Iop",
+    # Huppermago
+    "Feixe de Luz": "Huppermago", "Flecha de Luz": "Huppermago", "Ressonância": "Huppermago",
+    "Fogo-fátuo": "Huppermago", "Coração de Luz": "Huppermago", "Luz da Alvorada": "Huppermago",
+    "Orbes Brilhantes": "Huppermago", "Disco Luminescente": "Huppermago", "Aguaceiro": "Huppermago",
+    # Sacrier
     "Punição": "Sacrier", "Fúria Sanguinária": "Sacrier", "Atração": "Sacrier",
+    "Entalhe": "Sacrier", "Coração Sanguíneo": "Sacrier", "Fulgurância": "Sacrier", "Estilhaçar": "Sacrier",
+    # Osamodas
+    "Chicote": "Osamodas", "Invocação": "Osamodas", "Fúria Animal": "Osamodas",
+    "Gobgob": "Osamodas", "Corvo Incendiário": "Osamodas",
+    # Cra
+    "Flecha Explosiva": "Cra", "Flecha Voraz": "Cra", "Baliza": "Cra",
+    "Flecha Destrutiva": "Cra", "Tiro Preciso": "Cra", "Flecha Crivante": "Cra",
+    # Feca
+    "Armadura da Paz": "Feca", "Glifo": "Feca", "Bastion": "Feca", "Escudo Feca": "Feca",
+    # Pandawa
     "Tonel": "Pandawa", "Karcham": "Pandawa", "Chamrak": "Pandawa", "Explosão Leiteira": "Pandawa",
-    "Ampulheta": "Xelor", "Ponteiro": "Xelor", "Sincro": "Xelor", "Devoção": "Xelor", "Sinistro": "Xelor", "Hidruilha": "Xelor", "Quadrante": "Xelor", "Regulador": "Xelor", "Roubo de Tempo": "Xelor",
-    "Dado Rebatido": "Ecaflip", "Roleta": "Ecaflip", "Cara ou Coroa": "Ecaflip", "Miaw": "Ecaflip", "Dado Seis": "Ecaflip", "Jogar de Novo": "Ecaflip", "Craps": "Ecaflip", "All In": "Ecaflip", "Topkaj": "Ecaflip", "Dados Adulterados": "Ecaflip", "Tudo ou Nada": "Ecaflip", "Deus Ecaflip": "Ecaflip",
-    "Portal": "Eliotrope", "Wakmeha": "Eliotrope", "Tempestade": "Eliotrope", "Cataclismo": "Eliotrope", "Pulsação": "Eliotrope", "Exaltação": "Eliotrope", "Turbilhão": "Eliotrope", "Incandescência": "Eliotrope", "Égide Ardente": "Eliotrope",
+    # Xelor
+    "Ampulheta": "Xelor", "Ponteiro": "Xelor", "Sincro": "Xelor", "Devoção": "Xelor",
+    "Sinistro": "Xelor", "Hidruilha": "Xelor", "Quadrante": "Xelor", "Regulador": "Xelor", "Roubo de Tempo": "Xelor",
+    # Ecaflip
+    "Dado Rebatido": "Ecaflip", "Roleta": "Ecaflip", "Cara ou Coroa": "Ecaflip", "Miaw": "Ecaflip",
+    "Dado Seis": "Ecaflip", "Jogar de Novo": "Ecaflip", "Craps": "Ecaflip", "All In": "Ecaflip",
+    "Topkaj": "Ecaflip", "Dados Adulterados": "Ecaflip", "Tudo ou Nada": "Ecaflip", "Deus Ecaflip": "Ecaflip",
+    # Eliotrope
+    "Portal": "Eliotrope", "Wakmeha": "Eliotrope", "Tempestade": "Eliotrope", "Cataclismo": "Eliotrope",
+    "Pulsação": "Eliotrope", "Exaltação": "Eliotrope", "Turbilhão": "Eliotrope",
+    "Incandescência": "Eliotrope", "Égide Ardente": "Eliotrope",
+    # Ouginak
     "Presa": "Ouginak", "Mordida": "Ouginak", "Latido": "Ouginak",
+    # Sadida
     "Hidratada": "Sadida", "Arrepio Súbito": "Sadida", "Inchaço": "Sadida",
     "Ervas Daninhas": "Sadida", "Glutonaria": "Sadida", "Estripador Agitado": "Sadida",
     "Escudo e Entrega": "Sadida", "Proteção de Axe-Nôss": "Sadida", "Adubo": "Sadida",
+    # Belefone
     "Candela": "Belefone", "Furola": "Belefone", "Pirólise": "Belefone",
     "Aquilão": "Belefone", "Anima": "Belefone", "Zéfiro": "Belefone",
     "Chuvarada": "Belefone", "Laguna": "Belefone", "Hidrólise": "Belefone",
@@ -59,18 +92,16 @@ INVOCACOES_CONHECIDAS = {
     "torreta", "microbot", "cybot", "motherfogger",
     "baliza", "baliza de fogo", "baliza de terra", "baliza de ar",
     "tonel", "bambu", "perfuratroz", "gelo", "monte de moedas",
-    "coney", "frasco", "fogo-fátuo", "sombra", "armadilha", "estandarte"
+    "coney", "frasco", "fogo-fátuo", "sombra", "armadilha", "estandarte",
 }
 
 INVOCACOES_SUBSTRINGS = [
     "quadrante", "regulador", "engrenagem", "sinistro", "sincro", "hidruilha",
     "miaw", "baliza", "bomba", "torreta", "boneca", "bloqueadora", "sacrificada",
-    "inflável", "gobgob", "coney", "perfuratroz", "tonel", "mostrador", "fogo-fátuo", "duplo"
+    "inflável", "gobgob", "coney", "perfuratroz", "tonel", "mostrador", "fogo-fátuo", "duplo",
 ]
 
-ENTIDADES_PVM_IGNORADAS = {
-    "rolha de poço",
-}
+ENTIDADES_PVM_IGNORADAS = {"rolha de poço"}
 
 CHEFES_PVM_CONHECIDOS = {
     "spectrex, o atormentador",
