@@ -1,133 +1,193 @@
-# Relatório Completo — Wakfu Combat Analytics
+# Relatório Técnico e Executivo — TikTatics (Wakfu Combat Analytics)
 
-Data: 10 de dezembro de 2026
+**Versão do Documento:** 2.0 (Atualizado em 10/12/2026)  
+**Status da Plataforma:** Versão Alfa / Temporada 0 (Beta)
 
-## O que mudou nesta revisão (10/12/2026)
+---
 
-- **Badges competitivas nos relatórios públicos (`ui/public_view.py`, `services/badges.py`)**: o relatório público de partidas (`?match=<id>`) passou a calcular e exibir no placar interativo as mesmas badges táticas disponíveis no perfil do usuário (*First Blood*, *Executor*, *Carrasco*, *Anjo da Guarda*, *Clutch*, entre outras), garantindo paridade visual e analítica entre o feed público e o histórico autenticado.
-- **Abertura direta da página dedicada do combate a partir dos perfis (`ui/profile_view.py`, `ui/public_view.py`)**: adicionados os botões **🔗 Abrir página do combate** (no cabeçalho do painel expandido do perfil autenticado) e **🔗 Abrir combate** (nos cards expansíveis do perfil público), permitindo navegar diretamente para a visualização completa (`?match=<id>`) sem perder a visualização rápida inline.
-- **Refatoração estrutural das views (`ui/public_view.py` e `ui/profile_view.py`)**: eliminação de duplicação de marcação HTML e agregações estatísticas por meio de helpers reutilizáveis (`_avatar_classe_html`, `_formatar_timestamp`, `_fmt_num` e `_mapa_dano_recebido`), reduzindo ~200 linhas redundantes e mantendo 100% de compatibilidade com os testes existentes.
-- **Notificações automáticas de novos cadastros via Supabase + Resend (`auth.users` + `pg_net`)**: estruturado gatilho (`trg_notificar_novo_cadastro` / `public.notificar_novo_cadastro_email()`) utilizando a extensão nativa `pg_net` para disparar alertas em tempo real via API do Resend a cada inserção em `auth.users`, informando e-mail, nickname Wakfu e data/hora (BRT) sem depender de servidores externos.
-- **Suíte automatizada expandida para 116 testes (`tests/`)**: evolução de 102 para **116 testes unitários e de integração**, todos executados e aprovados localmente (`OK`) antes da publicação do commit `3d3ba12` na branch `main`.
+## 1. Visão Geral e Proposta de Valor
 
-### Entregas acumuladas na revisão anterior (09/12/2026)
+O **TikTatics (Wakfu Combat Analytics)** transforma o log local do cliente do MMORPG WAKFU em uma plataforma pública de inteligência competitiva, análise tática e classificação comunitária para jogadores, equipes e organizadores.
 
-- **Companion Agent `v1.1.0` — Notificador de Atualizações, Startup no Windows e Modo Standby (`companion_agent/app_updater.py`, `companion_agent/windows_startup.py`, `companion_agent/log_watcher.py`, `companion_agent/agent_main.py`)**:
-  - **Verificação silenciosa via GitHub Releases**: consulta `releases/latest` de `FabioHVM/wakfu-combat-analytics` em segundo plano e exibe banner no topo da janela + balão na bandeja do sistema com botão de download direto sempre que houver versão superior à embarcada (`APP_VERSION = "1.1.0"`).
-  - **Inicialização minimizada com o Windows**: registro opcional em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` com a flag `--minimized` (sem exigir permissão de Administrador), subindo discretamente na bandeja do sistema ao ligar o PC.
-  - **Modo Standby Inteligente**: detecção nativa via API Win32 (`CreateToolhelp32Snapshot` para `wakfu.exe` e fallback por título de janela `"WAKFU"`), mantendo o agente em standby (~0% CPU) enquanto o jogo está fechado e ativando a leitura do `wakfu_chat.log` automaticamente assim que o cliente abre.
-  - **Endpoint dinâmico de download (`services/companion_download.py`)**: apontando para `https://github.com/FabioHVM/wakfu-combat-analytics/releases/latest/download/WakfuCombatSync.exe`.
-- **Gatekeeper de Estase e Filtro de Ingestão PvM (`services/stasis_detector.py`, `services/repositories/combat_write_repo.py`)**: detecção automática do nível de Estase a partir do PV máximo real perdido pelo chefe derrotado ($\sum \text{Dano em PV} - \sum \text{Cura em PV}$) comparado ao catálogo de referência. Combates PvM de salas comuns, derrotas ou dificuldades abaixo do piso mínimo são descartados antes da gravação no Supabase:
-  - **Calabouços nível modulado $\ge 200$**: aceitos a partir do **Estase 2** (dificuldade normal/competitiva).
-  - **Calabouços nível modulado $< 200$**: aceitos a partir do **Estase 5**.
-- **Catálogo de Escalabilidade de Estase e Classificação pelas 5 Pedras (`config/dungeon_stasis_catalog.json`, `scripts/generate_dungeon_stasis_catalog.py`, `scripts/classify_by_stones.py`)**: mapeamento das curvas oficiais de escalabilidade de PV do Wakfu (Estase 2 = base `100%` do Bestiário) para os 5 tipos de conteúdo (`2_room`, `3_room`, `4_room`, `3_player` e `ultimate_boss`), classificando os chefes pelos drops das respectivas pedras (*Pedra da Velocidade*, *Pedra do Equilíbrio*, *Pedra da Aventura*, *Pedra da Amizade* e *Pedra Suprema*).
-- **Schema e Constraints de Estase no Supabase (`combates` e `matches`)**: colunas `stasis_level`, `boss_max_hp` e `content_type` protegidas por constraints `NOT VALID` e índices parciais em `(dungeon_name, stasis_level)` para o ranking de classes.
-- **Score TT 1.1 (`services/score_tt.py`)**: recalibração do peso de controle (`papm` reduzido de `15.0` para `4.5`) com curva de retorno decrescente ($\sqrt{\text{excedente}}$ acima de 8 PA/PM drenados), inclusão de `PA_PM_Concedido` (peso `4.0`) no pilar Suporte, bônus de sobrevivência (`+8%`) e participação proporcional em abates (até `+10%` KP).
-- **Dedução de vitória PvM e proteção de SVP (`services/class_detector.py`, `services/mvp.py`, `services/repositories/public_query_repo.py`)**: confirmação automática de vitória `Azul` quando 100% da equipe Vermelha é composta por monstros/chefes conhecidos e pelo menos `total_mobs - 1` são nocauteados, liberando `MVP` e impedindo que entidades PvM recebam `SVP`.
-- **Ícones de magias no Perfil GPI e exportação PNG (`services/icon_cache.py`, `ui/placar.py`, `assets/js/placar_interativo.js`, `assets/css/perfil_gpi.css`)**: resolução em cache/Base64 de ícones locais de `assets/spells/` no modal interativo e no card PNG exportado (800x420).
-- **Catálogo de chefes e classes**: reconhecimento de 136 chefes oficiais da Enciclopédia (114 de calabouço e 22 Supremos), 18 feitiços ativos de Beléfone e feitiços Sadida, proteção contra atribuição de classe jogável a mobs/chefes conhecidos e padronização de até `MAX_PLAYERS_PER_TEAM = 6` participantes visíveis nos cards.
+### Problema
 
-## 1. Resumo executivo
+A Ankama não oferece uma API pública adequada para aquisição contínua de telemetria detalhada de combate. Sem essa API:
 
-O Wakfu Combat Analytics alcançou um ciclo funcional completo de ponta a ponta:
+- Estatísticas individuais não ficam disponíveis em uma plataforma central.
+- Jogadores não conseguem comparar partidas e builds de forma padronizada.
+- Organizadores precisam coletar evidências manualmente.
+- Insights táticos ficam limitados à memória ou à gravação de vídeo.
+- Não existe um histórico comunitário confiável de partidas e meta de classes.
 
-**Wakfu → log local → parser → telemetria normalizada → validação → Companion Agent → filtro de Estase → Supabase → dashboard**
+### Solução
 
-A plataforma possui contrato de dados versionado, deduplicação por SHA-256, Score TT 1.1, detecção automática de dificuldade (Estase) por PV de chefe, badges competitivas unificadas entre perfis e relatórios públicos, RLS, modelo canônico de entidades, observabilidade local, empacotamento Windows (`v1.1.0` com notificador de atualizações, startup minimizado e modo Standby), notificações operacionais de novos cadastros via `pg_net` + Resend e uma suíte automatizada de **116 testes**.
+A plataforma combina:
 
-O modelo de privacidade prevê perfis públicos por padrão; somente a exibição da tag Ankama pode ser ocultada pelo usuário no painel de privacidade. O Companion Agent consulta o perfil público da Ankama pela rede local do usuário, vincula os personagens encontrados ao perfil Supabase (incluindo atualização diária de níveis na entidade canônica `characters` e RPC `upsert_own_profile`), inicia minimizado com o Windows em modo Standby até o Wakfu abrir e verifica silenciosamente novas releases no GitHub.
+1. **Telemetria local passiva:** o Companion Agent (`WakfuCombatSync.exe`) lê `wakfu_chat.log` em segundo plano, sem interferir na memória ou no cliente do jogo.
+2. **Processamento padronizado:** o motor transforma textos não estruturados em eventos normalizados e métricas de combate.
+3. **Crowdsourcing e Temporada 0 (Beta):** usuários sincronizam partidas validadas para construir o histórico público, o ranking oficial e o meta de classes do servidor (com destaque para **PvM em Estase Modulado**).
+4. **Identificação assistida e privacidade granular:** partidas observadas são vinculadas aos personagens envolvidos, ocultando outros personagens da mesma conta nas buscas e perfis públicos.
+5. **Análise pública estilo OP.GG:** o dashboard oferece perfis públicos e privados unificados, relatórios de partida, timeline turno a turno, página dedicada de Rankings & Meta e FAQ integrado.
+6. **Deduplicação e integridade:** o hash SHA-256 e regras de validação impedem duplicidades, combates contra mobs comuns irrelevantes e partidas inválidas.
 
-A versão atual está pronta para um **piloto fechado** após a homologação final das migrações pendentes. Os principais passos antes da abertura pública ampla são:
+### Proposta de valor
 
-1. Aplicar e validar as migrações restantes em produção (`20261207_characters_level.sql`, `20261209_ankama_public_by_default.sql` e as colunas/constraints de `stasis_level` em `combates` e `matches`), com backup prévio.
-2. Executar o dry-run pós-reconciliação (`scripts/reconcile_legacy_match_ids.py`) e o audit RLS no ambiente de produção.
-3. Assinar o `WakfuCombatSync.exe` via **SignPath Foundation** (programa gratuito para projetos Open Source via GitHub Actions) para eliminar o alerta preventivo do Microsoft Defender SmartScreen na primeira execução dos usuários.
-4. Consolidar os benchmarks e o ranking de classes por calabouço e Estase a partir dos dados validados durante o piloto.
+| Público | Valor entregue |
+|---|---|
+| Jogadores casuais | Entendimento simples de desempenho, Score TT e evolução por personagem |
+| Jogadores competitivos | Ranking da Temporada 0, Tier List de classes, diagnóstico tático e matchups |
+| Líderes de equipes | Análise comparativa por equipe, composição e eficiência em calabouços modulados |
+| Organizadores | Base de dados padronizada para torneios, scouting e histórico verificável |
+| Comunidade | Histórico público em tempo real, meta de calabouços (DGs) e perfis pesquisáveis |
 
-## 2. Estado atual da plataforma
+---
 
-### 2.1 Companion Agent (`v1.1.0`)
+## 2. Arquitetura Técnica
 
-O agente desktop oferece:
+### 2.1. Fluxo e componentes principais
 
-- Monitoramento do `wakfu_chat.log` em modo Standby inteligente (aguarda `wakfu.exe` ou a janela `"WAKFU"` abrir para ativar o parser, consumindo ~0% de CPU enquanto o jogo está fechado).
-- Opção nativa para iniciar minimizado na bandeja junto com o Windows (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` com `--minimized`, sem exigir privilégios de Administrador).
-- Verificação silenciosa de atualizações via GitHub Releases (`FabioHVM/wakfu-combat-analytics`), exibindo banner no topo do painel e notificação na bandeja com link direto de download.
-- Detecção de fim de combate e sincronização automática com Supabase, com fila local offline, retentativas e marcador local de partidas sincronizadas por conta.
-- Cadastro de conta com e-mail, senha, nickname, servidor e tag Ankama, com busca opcional de personagens na Ankama feita pela rede local do usuário.
-- Botão "Sincronizar Personagens Ankama" na tela conectada e atualização automática diária ao abrir o Companion, persistindo nomes, classes e níveis em `characters`.
-- Exportação sanitizada de diagnóstico em ZIP (excluindo tokens e sessões).
-- Empacotamento one-file em `WakfuCombatSync.exe` com verificação pré-build bloqueando secrets, logs e filas locais.
-- Binário publicado na Release `v1.1.0` (`SHA-256`: `5734E075878814C7C856C90EE6DA0AA4DDF53C8A52950BD2CE02BF121B80F41D`).
+```mermaid
+flowchart LR
+    A[Cliente Wakfu] --> B[Arquivo wakfu_chat.log]
+    B --> C[Companion Agent Desktop]
+    C --> D[Parser & Normalizador de Eventos]
+    D --> E[Motor Analítico / Score TT]
+    E --> F[REST API Supabase + RLS]
+    F --> G[PostgreSQL]
+    G --> H[Dashboard Streamlit - TikTatics]
+    H --> I[Home, Perfis, Relatórios & Rankings]
+```
 
-### 2.2 Parser, telemetria e detecção de Estase
+### 2.2. Arquitetura do Frontend e Roteamento (`app.py` & `ui/`)
 
-- Motor versão `1.0` identificando dano causado/recebido, cura, armadura/escudos, dano tanqueado, controle de PA/PM (removido, gerado e concedido), remoção de resistência, invocações, efeitos periódicos, nocautes por turno, equipes e resultado.
-- `match_id` SHA-256 determinístico calculado sobre os participantes e todos os eventos normalizados.
-- Detecção de nível de Estase em calabouços PvM (`services/stasis_detector.py`) pelo cálculo do PV máximo real perdido pelo chefe derrotado ($\sum \text{Dano em PV} - \sum \text{Cura em PV}$) cruzado com `config/dungeon_stasis_catalog.json` (136 chefes oficiais: 114 de calabouço e 22 Supremos).
-- Script `scripts/reconcile_legacy_match_ids.py` disponível com `--dry-run` padrão e `--apply` explícito para consolidação de IDs históricos.
+A camada de apresentação foi modularizada e enxugada para separar responsabilidades:
 
-### 2.3 Classes e identificação
+- **`app.py` (Bootstrap):** Configura `sys.path`, garante o runtime ativo do Streamlit (suportando execução direta via `python app.py` ou `streamlit run app.py`) com *lazy loading* para evitar inicialização duplicada.
+- **`ui/dashboard.py` (Orquestrador & Navegação):**
+  - Barra superior unificada com navegação rápida (`Início`), busca instantânea por personagem, `Tag#0000` ou `match_id`, e popover de conta em duas colunas (**"Já Possui Conta?"** na esquerda + **Download do Companion Agent & Badge Fundador** na direita).
+  - Sincronização automática transparente em segundo plano (log local + fila de logs pendentes do Companion Agent).
+  - Roteamento limpo via `st.query_params` (`?page=rankings`, `?player=...&server=...`, `?match=...`).
+- **`ui/public_view.py` (Experiência Pública):**
+  - Feed público paginado com normalização de classes, times PvM/PvP, badges de **PvM Rankeado**, nível modulado e calabouço.
+  - Busca pública com distinção visual entre **Contas Vinculadas (elegíveis ao ranking)** e **Perfis sem Conta (elegíveis à badge Fundador)**, exibindo exclusivamente o personagem pesquisado por privacidade.
+  - Modal explicativo (**"ℹ️ Como funciona?"**) detalhando as regras da Temporada 0.
+  - Seção de **Perguntas Frequentes (FAQ)** em duas colunas e **rodapé institucional** traduzido e adaptado para o TikTatics.
+- **`ui/rankings_view.py` (Painel Compacto + Página Dedicada):**
+  - Painel resumido na Home com título clicável e botão **`Acesse ↗`**.
+  - Página dedicada completa (`?page=rankings`) com KPIs do recorte, **Pódio Top 3**, **Tabela Oficial de Classificação**, **Jogadores em Calibração**, **Tier List automática (S / A / B / C)**, gráfico interativo **Winrate × Pickrate** (Plotly) e **Meta por Calabouço (DG)**.
+- **`ui/profile_view.py`, `ui/placar.py`, `ui/team_analysis.py`, `ui/timeline_view.py`:** Layout unificado estilo OP.GG para perfis públicos/privados, placar interativo, análise comparativa de equipes, timeline por turno e diagnóstico tático por jogador.
 
-- Catálogo de feitiços (incluindo Beléfone e Sadida), normalização de aliases, perfil Ankama e diferenciação estrita entre jogadores, chefes, mobs e invocações.
-- Bloqueio de inferência de classe jogável para mobs e chefes conhecidos mesmo quando utilizam magias catalogadas.
-- Inferência comunitária auxiliar (`services/repositories/`) com janela de 90 dias, confiança mínima de 80 e comportamento conservador (`Desconhecida` em conflitos), executada em Python puro sem acoplamento com Streamlit.
+### 2.3. Companion Agent Desktop (`WakfuCombatSync.exe`)
 
-### 2.4 Score TT 1.1 e Badges Táticas
+Stack: Python, Tkinter e Pystray.
 
-- Score TT (`services/score_tt.py`) normalizado em `100,00 pts` por combate, com controle PA/PM sublinear ($\sqrt{\text{excedente}}$ acima de 8 PA/PM), suporte ofensivo (`PA_PM_Concedido`), bônus de sobrevivência (`+8%`) e participação em abates (`+10%` KP).
-- Proteção competitiva: exige vencedor confirmado, impede MVP nocauteado e impede que entidades PvM recebam SVP.
-- Badges táticas (`services/badges.py`) calculadas e exibidas tanto no placar interativo do perfil autenticado quanto nos relatórios públicos (`?match=<id>`).
+Responsabilidades:
 
-### 2.5 Dashboard
+- Monitoramento incremental e passivo de `wakfu_chat.log` em segundo plano.
+- Fluxo integrado de **Criação de Conta** e vinculação de personagens diretamente no desktop.
+- Detecção de início e encerramento de partidas, classificação de modo (PvP, PvM Modulado, Espectador) e identificação de calabouços.
+- Geração de identificador único SHA-256, persistência local offline e retentativas resilientes.
+- Incentivo de adoção antecipada com atribuição automática da **badge exclusiva de Fundador** durante a Temporada 0.
 
-- Perfil autenticado estilo OP.GG (`ui/profile_view.py`) com cards compactos expansíveis, radar hexagonal de atributos, rosca de desempenho recente, maestria por classe, aliados frequentes, modal **Perfil GPI** (com ícones de magias e exportação PNG 800x420) e botão **🔗 Abrir página do combate** para acesso direto ao relatório completo.
-- Área pública (`ui/public_view.py`) com busca por jogador/tag Ankama/ID de partida, feed de partidas públicas recentes, rankings e meta da Temporada 0, perfis públicos com botão **🔗 Abrir combate** e relatório completo (`?match=<id>`) com badges competitivas, análise por equipe, timeline por turno e diagnóstico tático.
-- Código de apresentação refatorado com helpers compartilhados para avatares de classe, formatação numérica/temporal e agregação de dano recebido.
+### 2.4. Motor de Parsing, Normalização e Score TT
 
-## 3. Distribuição e código-fonte
+O motor converte o log em eventos estruturados e aplica regras de integridade:
 
-- Repositório Git: `https://github.com/FabioHVM/wakfu-combat-analytics`.
-- Releases publicadas: `v1.0.0` e `v1.1.0` (`https://github.com/FabioHVM/wakfu-combat-analytics/releases/latest`).
-- Branch principal: `main`.
-- Commit inicial registrado: `75089d0`.
-- Último commit publicado e validado: `3d3ba12` (`main` e `origin/main`).
-- Secrets locais protegidos pelo `.gitignore` (chaves de API e tokens de notificação mantidos exclusivamente no painel do Supabase/Streamlit Secrets).
+- **Normalização e inferência:** Dedução de classes por magias/eventos, padronização de times em PvM, detecção de vencedor por eliminação e descarte automático de combates contra mobs comuns ou PvM não rankeado.
+- **Score TT (evolução do Score OP):** Métrica versionada (`SCORE_TT_VERSION`) que avalia impacto tático real — dano causado, cura em aliados, geração de armadura/escudo, controle de PA/PM, remoção de resistência e sobrevivência — definindo **MVP** (destaque vencedor) e **SVP** (destaque perdedor).
 
-## 4. Modelo de dados e automações de banco
-
-### Entidades legadas e canônicas
-
-- **Legado**: `profiles`, `combates`, `combate_participantes`, `logs_pendentes`, `telemetry_events`.
-- **Canônico**: `profiles`, `characters`, `matches`, `match_participants` (com dual-write ativo durante a transição).
-
-### Migrações e triggers principais
-
-- Contrato canônico de telemetria, deduplicação por SHA-256, RLS, privacidade e exclusão segura por RPC (`delete_own_user_data`).
-- `20261126` a `20261206`: visibilidade pública de perfis, máscara da coluna `ankama_tag` via view `public_profiles` com `security_barrier` e RPC `upsert_own_profile` (aplicados e homologados em staging).
-- `20261207_characters_level.sql`: coluna `characters.level` com validação não negativa (aguarda aplicação/homologação final).
-- `20261208_match_deduplication_by_user.sql`: deduplicação composta por `(match_id, user_id)` aplicada no projeto remoto.
-- `20261209_ankama_public_by_default.sql`: padronização de `ankama_tag_publica = true` por padrão (aguarda aplicação no banco remoto).
-- Colunas de Estase (`stasis_level`, `boss_max_hp`, `content_type`) com constraints `NOT VALID` (`stasis_level >= 5` para nível $< 200$ e `stasis_level >= 2` para nível $\ge 200$) e índices parciais em `(dungeon_name, stasis_level)`.
-- **Trigger de alerta operacional (`trg_notificar_novo_cadastro`)**: função `public.notificar_novo_cadastro_email()` acionada `AFTER INSERT ON auth.users` utilizando `pg_net` (`net.http_post`) para envio de notificação por e-mail via API do Resend.
-
-## 5. Segurança e privacidade
-
-- RLS ativo em perfis, partidas, participantes e fila privada.
-- Leitura direta de `ankama_tag` bloqueada por grants de coluna; exposição controlada pela view `public_profiles` respeitando `ankama_tag_publica`.
-- Exclusão de conta via RPC `delete_own_user_data` remove fila, eventos pessoais e vínculos, preservando estatísticas comunitárias anonimizadas.
-- Auditoria RLS e teste E2E concluídos com `PASS` no ambiente de staging (`45` grupos reconciliados, `0` pendências pós-aplicação).
-
-## 6. Integridade, observabilidade e qualidade automatizada
-
-- Validador de ingestão rejeita `match_id` inválido, eventos vazios, turnos $< 1$, valores negativos, equipes/vencedores inconsistentes e combates PvM sem chefe catalogado ou abaixo do Estase mínimo exigido.
-- Observabilidade local no Companion Agent em JSONL sanitizado (taxa de eventos ignorados, falhas de sincronização, latência média, fila offline).
-- Suíte automatizada cobrindo contrato de telemetria, parser, hash determinístico, Score TT 1.1, detecção de Estase, inferência comunitária, deduplicação por conta, repositórios de banco, rotas públicas, badges e cards de perfil.
-
-Último resultado verificado na branch `main` (commit `3d3ba12` em 10 de dezembro de 2026):
+### 2.5. Modelo de dados e Banco Comunitário (Supabase / PostgreSQL)
 
 ```text
-Ran 116 tests in 2.788s
+profiles
+├── id
+├── nickname_wakfu
+├── ankama_tag / ankama_tag_publica
+├── servidor
+└── badges (ex.: Fundador)
 
-OK
+characters
+├── id
+├── profile_id
+├── nome
+├── classe
+└── nivel
+
+matches
+├── match_id (SHA-256)
+├── match_type (PvP / PvM)
+├── is_ranked_pvm
+├── adjusted_level
+├── dungeon_name
+├── winner_team
+├── turn_count
+├── match_timestamp
+└── telemetry_json / classes_json / knockouts_json (JSONB)
+
+match_participants
+├── match_id
+├── character_name
+├── class_name
+├── team
+├── score_mvp (Score TT)
+├── is_mvp
+└── estatísticas agregadas
 ```
+
+---
+
+## 3. Funcionalidades Entregues (MVP + Evoluções da Versão Alfa)
+
+### Companion Agent & Onboarding
+- Monitoramento em tempo real e fila offline resiliente.
+- Download direto no cabeçalho (`WakfuCombatSync.exe`) com guia passo a passo de cadastro e conquista da **badge Fundador**.
+- Sincronização automática de logs pendentes ao abrir o dashboard autenticado.
+
+### Telemetria & Regras Competitivas (Temporada 0 - Beta)
+- Cálculo padronizado do **Score TT**, **MVP**, **SVP** e badges de partida.
+- Filtro inteligente para exibição pública: oculta automaticamente lutas contra mobs comuns e PvM não modulado, destacando runs de **PvM Rankeado (Estase Modulado)** com nível ajustado e nome do calabouço.
+- Critério de elegibilidade oficial no servidor (**Ogrest** ativo; Rubilax e Pandora preparados para expansão) com mínimo de partidas válidas e bloco de **jogadores em calibração**.
+
+### Interface Pública, Rankings & Privacidade
+- **Home Pública:** Feed recente paginado + painel de Rankings & Meta + FAQ em 2 colunas + rodapé legal oficial.
+- **Página Dedicada de Rankings & Meta (`?page=rankings`):** Filtros por temporada, modo, servidor, faixa modulada, classe e calabouço; Pódio Top 3; Tier List (S/A/B/C); gráfico Winrate × Pickrate; e ranking de calabouços.
+- **Privacidade Reforçada:** Nas buscas e perfis públicos, apenas o personagem consultado é exibido (ocultando os demais personagens da conta), com opção de ocultar a Conta Ankama e exclusão definitiva de dados conforme LGPD.
+
+---
+
+## 4. Diferenciais Competitivos
+
+1. **Análise padronizada e versionada:** Converte logs brutos em métricas comparáveis (Score TT) entre jogadores, classes e faixas moduladas.
+2. **Foco estratégico na Temporada 0 (PvM Modulado):** Resolve uma dor real da comunidade de Wakfu ao criar um ecossistema competitivo para calabouços modulados antes da abertura das temporadas PvP.
+3. **Privacidade by Design:** Protege a identidade de personagens secundários (*alts*) nas buscas públicas, incentivando jogadores competitivos a sincronizarem suas partidas sem receio de exposição indesejada.
+4. **Crowdsourcing defensável:** Deduplicação por SHA-256, validação de integridade e fila offline garantem qualidade e consistência crescente da base de dados.
+
+---
+
+## 5. Análise de Riscos Técnicos e Mitigações
+
+| Risco | Impacto | Mitigação Implementada / Planejada |
+|---|---|---|
+| **Dependência do formato do log** | Atualizações do cliente podem alterar strings de combate | Parser modular versionado, normalizador de eventos dedicado e rejeição segura de linhas desconhecidas |
+| **Deduplicação e integridade** | Envio duplicado ou partidas incompletas | Hash SHA-256 determinístico, validação de participantes/vencedor e descarte de combates triviais |
+| **Privacidade de contas e *alts*** | Exposição de personagens secundários de um jogador | Exibição isolada apenas do personagem pesquisado, toggle para Conta Ankama e exclusão definitiva de conta |
+| **Crescimento de JSONB e consultas** | Degradação de performance em rankings com alto volume | Separação entre JSONB bruto e métricas agregadas, paginação no feed e filtros direcionados por temporada/servidor |
+| **Escalabilidade do Streamlit** | Limitações de concorrência em picos de acesso | Arquitetura desacoplada (`analytics/`, `services/`, `ui/`), preparando futura exposição via API REST para frontend React/Next.js |
+
+---
+
+## 6. Roadmap e Status de Execução
+
+### Concluído (Marcos 1 a 12A)
+- [x] **Contrato único de telemetria e versionamento do parser** (`parser_version` e normalizador de eventos).
+- [x] **Deduplicação SHA-256 e validação de integridade** (rejeição de mobs comuns, PvM não rankeado e partidas inconsistentes).
+- [x] **Formalização do Score TT, MVP e SVP** com explicação transparente na interface.
+- [x] **Modelo Supabase, RLS e privacidade granular** (ocultação de *alts* na busca pública, toggle de Tag Ankama e exclusão de conta).
+- [x] **Companion Agent instrumentado** com fila offline, retentativas e sincronização automática no dashboard.
+- [x] **Lançamento da Temporada 0 (Beta) — PvM Modulado** com painel compacto, página dedicada de Rankings & Meta, Tier List de classes, Meta por Calabouço, FAQ e rodapé institucional.
+
+### Próximos Passos Recomendados
+1. **Monitoramento da Temporada 0 com jogadores reais:** Acompanhar a taxa de conversão de downloads do Companion Agent, calibração dos jogadores no servidor Ogrest e distribuição das classes nos Tiers S/A/B/C.
+2. **Materialização e cache de rankings:** Criar views materializadas no PostgreSQL/Supabase conforme o volume de runs moduladas crescer.
+3. **Abertura de novos servidores e modos:** Ativar Rubilax e Pandora e introduzir as temporadas ranqueadas de PvP (1v1 / 3v3) utilizando a mesma fundação analítica.
+4. **Desacoplamento de API para escala:** Expor os serviços de `analytics/` e `services/` via FastAPI caso a audiência exija migração da camada visual para Next.js/React.

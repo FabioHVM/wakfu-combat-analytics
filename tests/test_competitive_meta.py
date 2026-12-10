@@ -13,6 +13,7 @@ def _criar_partida_pvp(
     is_public: bool = True,
     timestamp: str = "2026-12-05T18:00:00+00:00",
     ankama_tag_publica: bool = True,
+    vincular_contas: bool = True,
 ) -> dict:
     return {
         "match_id": f"pvp-{idx}",
@@ -28,6 +29,7 @@ def _criar_partida_pvp(
                 "team": "Azul",
                 "score_mvp": 62.0,
                 "is_mvp": vencedor == "Azul",
+                "user_id": "user-caius" if vincular_contas else None,
                 "ankama_tag": "Daarc#7516",
                 "ankama_tag_publica": ankama_tag_publica,
             },
@@ -37,6 +39,7 @@ def _criar_partida_pvp(
                 "team": "Vermelho",
                 "score_mvp": 38.0,
                 "is_mvp": vencedor == "Vermelho",
+                "user_id": "user-novato" if vincular_contas else None,
                 "ankama_tag": "Rival#1111",
                 "ankama_tag_publica": False,
             },
@@ -50,6 +53,7 @@ def _criar_partida_pvm(
     adjusted_level: int,
     stasis_level: int,
     chefe: str = "Piu Real",
+    vincular_contas: bool = True,
 ) -> dict:
     return {
         "match_id": f"pvm-{idx}",
@@ -69,6 +73,7 @@ def _criar_partida_pvm(
                 "team": "Azul",
                 "score_mvp": 58.0,
                 "is_mvp": True,
+                "user_id": "user-caius" if vincular_contas else None,
             },
             {
                 "character_name": "Cephora",
@@ -76,6 +81,7 @@ def _criar_partida_pvm(
                 "team": "Azul",
                 "score_mvp": 42.0,
                 "is_mvp": False,
+                "user_id": "user-cephora" if vincular_contas else None,
             },
             {
                 "character_name": chefe,
@@ -83,6 +89,7 @@ def _criar_partida_pvm(
                 "team": "Vermelho",
                 "score_mvp": 0.0,
                 "is_mvp": False,
+                "user_id": None,
             },
         ],
     }
@@ -149,6 +156,21 @@ class CompetitiveMetaTests(unittest.TestCase):
         res_200 = calcular_ranking_pvm(partidas, season_id="season_0", faixa_modulada=200)
         self.assertEqual(res_200["total_partidas"], 3)
         self.assertEqual(len(res_200["leaderboard"]), 2)
+
+    def test_jogador_sem_conta_vinculada_fica_fora_do_ranking_mas_entra_no_meta(self):
+        partidas = [
+            _criar_partida_pvm(1, "Calabouço A", adjusted_level=80, stasis_level=5, vincular_contas=False),
+            _criar_partida_pvm(2, "Calabouço B", adjusted_level=80, stasis_level=5, vincular_contas=False),
+            _criar_partida_pvm(3, "Calabouço C", adjusted_level=80, stasis_level=5, vincular_contas=False),
+        ]
+
+        res = calcular_ranking_pvm(partidas, season_id="season_0", faixa_modulada=80)
+        self.assertEqual(len(res["leaderboard"]), 0)
+        self.assertEqual(len(res["em_calibracao"]), 0)
+
+        meta = calcular_meta_classes(partidas, modo="PvM", season_id="season_0", faixa_modulada=80)
+        sram = next(c for c in meta if c["classe"] == "Sram")
+        self.assertEqual(sram["participacoes"], 3)
 
     def test_filtro_temporada_0_e_meta_classes(self):
         partidas = [
