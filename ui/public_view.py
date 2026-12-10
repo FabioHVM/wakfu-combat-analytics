@@ -25,6 +25,11 @@ from services.database import (
 )
 from services.icon_cache import carregar_icone_local, obter_icone_neutro_b64
 from services.mvp import calcular_pontuacao_mvp, identificar_mvp_e_svp
+from services.profile_badges import (
+    carregar_badges_e_elos_perfil,
+    renderizar_badges_cabecalho_html,
+    renderizar_progresso_elo_html,
+)
 from services.profile_history import (
     calcular_aliados_frequentes,
     calcular_maestria_classes,
@@ -619,6 +624,19 @@ def _renderizar_perfil_publico(nome: str, servidor: str):
         if not (item_norm := _normalizar_item_historico_perfil(item)).get("match", {}).get("_is_mob_comum_ignorado")
         and not item_norm.get("match", {}).get("_is_unranked_pvm_ignorado")
     ]
+    dados_badges = carregar_badges_e_elos_perfil(
+        str(perfil["id"]) if perfil.get("is_registrado", True) else "",
+        historico=historico,
+        sincronizar=False,
+    )
+    badges_cabecalho_html = renderizar_badges_cabecalho_html(
+        dados_badges["badges_permanentes"],
+        dados_badges["elo_atual"],
+        dados_badges["historico_temporadas"],
+    )
+    if badges_cabecalho_html:
+        _html_publico(badges_cabecalho_html)
+
     if not historico:
         _renderizar_empty_state_perfil()
         return
@@ -638,6 +656,7 @@ def _renderizar_perfil_publico(nome: str, servidor: str):
     coluna_resumo, coluna_historico = st.columns([1, 2.4], gap="large")
 
     with coluna_resumo:
+        _html_publico(renderizar_progresso_elo_html(dados_badges["elo_atual"]))
         st.subheader("Resumo competitivo")
         st.metric("Score TT médio", f"{media_score:.1f}")
         st.caption(f"{total} partidas · {vitorias} vitórias · {derrotas} derrotas · {sem_resultado} sem resultado")

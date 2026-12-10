@@ -11,6 +11,11 @@ from config.constants import MAX_PLAYERS_PER_TEAM
 from services.badges import calcular_badges_partida
 from services.database import carregar_historico_usuario
 from services.icon_cache import carregar_icone_local, obter_icone_neutro_b64
+from services.profile_badges import (
+    carregar_badges_e_elos_perfil,
+    renderizar_badges_cabecalho_html,
+    renderizar_progresso_elo_html,
+)
 from services.profile_history import (
     calcular_aliados_frequentes,
     calcular_maestria_classes,
@@ -715,6 +720,26 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
     classe_principal = personagens_conta[0]["classe"] if personagens_conta else "Desconhecida"
     nivel_principal = personagens_conta[0].get("nivel", "") if personagens_conta else ""
 
+    uid = user_session.get("id") or user_session.get("user_id")
+    filtro_modo_atual = st.session_state.get("opgg_filtro_modo", "🌐 Todas")
+    chave_paginacao = f"historico_visivel_{uid}_{filtro_modo_atual}"
+    limite_visivel = int(st.session_state.setdefault(chave_paginacao, 10))
+    nomes_proprios = {
+        str(p.get("nome", "")).strip() for p in personagens_conta if p.get("nome")
+    }
+    if user_session.get("nickname_wakfu"):
+        nomes_proprios.add(str(user_session["nickname_wakfu"]).strip())
+
+    limite_historico = max(15, limite_visivel + 5)
+    historico_bruto = carregar_historico_usuario(uid, limite=limite_historico, nomes_personagens=sorted(nomes_proprios))
+    historico_todas = filtrar_historico_perfil(historico_bruto, nomes_proprios, "🌐 Todas", somente_ranked_pvm=True)
+    dados_badges = carregar_badges_e_elos_perfil(uid, historico=historico_todas, sincronizar=True)
+    badges_cabecalho_html = renderizar_badges_cabecalho_html(
+        dados_badges["badges_permanentes"],
+        dados_badges["elo_atual"],
+        dados_badges["historico_temporadas"],
+    )
+
     col_head_info, col_head_btn = st.columns([4.1, 1.2])
     with col_head_info:
         avatar_html = _avatar_classe_html(
@@ -736,6 +761,7 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
             f'<div style="margin-top:4px; color:#A09B8C; font-size:13px;">{tag_sub_html}'
             f'Servidor <b style="color:#F0E6D2;">{servidor}</b> • '
             f'ELO PvP <b style="color:#C8AA6E;">{user_session.get("elo_pvp", 1000)}</b></div>'
+            f'{badges_cabecalho_html}'
             f'</div></div>'
         )
 
@@ -759,17 +785,8 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
         key="opgg_filtro_modo",
     )
 
-    uid = user_session.get("id") or user_session.get("user_id")
     chave_paginacao = f"historico_visivel_{uid}_{filtro_modo}"
     limite_visivel = int(st.session_state.setdefault(chave_paginacao, 10))
-    nomes_proprios = {
-        str(p.get("nome", "")).strip() for p in personagens_conta if p.get("nome")
-    }
-    if user_session.get("nickname_wakfu"):
-        nomes_proprios.add(str(user_session["nickname_wakfu"]).strip())
-
-    limite_historico = max(15, limite_visivel + 5)
-    historico_bruto = carregar_historico_usuario(uid, limite=limite_historico, nomes_personagens=sorted(nomes_proprios))
     historico = filtrar_historico_perfil(historico_bruto, nomes_proprios, filtro_modo, somente_ranked_pvm=True)
 
     classes_disponiveis = sorted({str(reg.get("classe") or "Desconhecida") for reg in historico}, key=str.casefold)
@@ -781,6 +798,7 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
     col_esq, col_dir = st.columns([1.15, 2.55])
 
     with col_esq:
+        _html(renderizar_progresso_elo_html(dados_badges["elo_atual"]))
         st.markdown("#### 🏆 Ranking da Conta (MVP / SVP)")
         stats_por_char = {}
         for reg in historico:
