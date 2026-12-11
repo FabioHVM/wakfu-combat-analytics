@@ -3,6 +3,7 @@ import os
 import socket
 import sys
 import threading
+from typing import Any
 import webbrowser
 
 if not getattr(sys, "frozen", False):
@@ -11,13 +12,13 @@ if not getattr(sys, "frozen", False):
         sys.path.insert(0, raiz_projeto)
 
 import tkinter as tk
-from tkinter import messagebox, filedialog
+from tkinter import filedialog, messagebox
 from PIL import Image, ImageDraw, ImageTk
 import pystray
 
-from config.constants import SERVIDORES_DISPONIVEIS
-from api_client import SupabaseAgentClient
+from api_client import MIN_NICKNAME_LEN, SupabaseAgentClient
 from app_updater import APP_VERSION, verificar_atualizacao_github
+from config.constants import SERVIDORES_DISPONIVEIS
 from log_watcher import (
     WakfuLogWatcher,
     localizar_log_wakfu,
@@ -74,23 +75,23 @@ def _personagem_ativo(sessao: dict) -> dict | None:
     if not isinstance(personagens, list):
         return None
     validos = [
-        personagem for personagem in personagens
-        if isinstance(personagem, dict) and personagem.get("nome") and personagem.get("classe")
+        p for p in personagens
+        if isinstance(p, dict) and p.get("nome") and p.get("classe")
     ]
     if not validos:
         return None
 
     marcado_ativo = next((
-        personagem for personagem in validos
-        if any(personagem.get(chave) is True for chave in ("ativo", "active", "is_active"))
+        p for p in validos
+        if any(p.get(chave) is True for chave in ("ativo", "active", "is_active"))
     ), None)
     if marcado_ativo:
         return marcado_ativo
 
     nickname = str(sessao.get("nickname_wakfu") or "").strip().casefold()
     correspondente = next((
-        personagem for personagem in validos
-        if str(personagem.get("nome", "")).strip().casefold() == nickname
+        p for p in validos
+        if str(p.get("nome", "")).strip().casefold() == nickname
     ), None)
     return correspondente or validos[0]
 
@@ -100,8 +101,7 @@ def _caminho_icone_personagem(sessao: dict) -> str | None:
     if not personagem:
         return None
 
-    classe = str(personagem.get("classe", "")).casefold()
-    classe = "".join(caractere for caractere in classe if caractere.isalnum())
+    classe = "".join(c for c in str(personagem.get("classe", "")).casefold() if c.isalnum())
     arquivos_por_classe = {
         "cra": "cra", "ecaflip": "ecaflip", "eliotrope": "eliotrop", "eliotrop": "eliotrop",
         "eniripsa": "eniripsa", "enutrof": "enutrof", "feca": "feca",
@@ -141,7 +141,7 @@ class WakfuCompanionApp:
         self.personagens_cadastro = []
         self.watcher: WakfuLogWatcher | None = None
         self.watcher_thread: threading.Thread | None = None
-        self.tray_icon: pystray.Icon | None = None
+        self.tray_icon: Any = None
         self.caminho_log = localizar_log_wakfu() or ""
         if self.caminho_log:
             salvar_caminho_log(self.caminho_log)
@@ -299,19 +299,27 @@ class WakfuCompanionApp:
             webbrowser.open(self._info_atualizacao["url"])
 
     def _limpar_container(self):
-        for w in self.container.winfo_children():
-            w.destroy()
+        for widget in self.container.winfo_children():
+            widget.destroy()
+
+    def _criar_campo_texto(self, rotulo: str, *, show: str = "", pad_bottom: int = 8) -> tk.Entry:
+        tk.Label(self.container, text=rotulo, fg="#F0E6D2", bg="#010A13", anchor="w").pack(fill="x")
+        entry = tk.Entry(
+            self.container,
+            show=show,
+            font=("Segoe UI", 10),
+            bg="#091428",
+            fg="#F0E6D2",
+            insertbackground="#F0E6D2",
+        )
+        entry.pack(fill="x", pady=(3, pad_bottom), ipady=4)
+        return entry
 
     def _mostrar_tela_login(self):
         self._limpar_container()
         self.root.geometry("420x500")
-        tk.Label(self.container, text="E-mail da conta:", fg="#F0E6D2", bg="#010A13", anchor="w").pack(fill="x")
-        self.entry_email = tk.Entry(self.container, font=("Segoe UI", 10), bg="#091428", fg="#F0E6D2", insertbackground="#F0E6D2")
-        self.entry_email.pack(fill="x", pady=(4, 12), ipady=5)
-
-        tk.Label(self.container, text="Senha:", fg="#F0E6D2", bg="#010A13", anchor="w").pack(fill="x")
-        self.entry_senha = tk.Entry(self.container, show="*", font=("Segoe UI", 10), bg="#091428", fg="#F0E6D2", insertbackground="#F0E6D2")
-        self.entry_senha.pack(fill="x", pady=(4, 18), ipady=5)
+        self.entry_email = self._criar_campo_texto("E-mail da conta:", pad_bottom=12)
+        self.entry_senha = self._criar_campo_texto("Senha:", show="*", pad_bottom=18)
 
         tk.Button(
             self.container, text="🔐 Conectar e Iniciar Sync", font=("Segoe UI", 10, "bold"),
@@ -328,32 +336,32 @@ class WakfuCompanionApp:
         tk.Label(
             self.container,
             text="Use a mesma conta no painel web para consultar seu histórico de combates. "
-            "As lutas enviadas pelo agente são processadas quando você entrar no painel.",
+                 "As lutas enviadas pelo agente são processadas automaticamente.",
             font=("Segoe UI", 9), fg="#A09B8C", bg="#010A13", wraplength=360
         ).pack(pady=(14, 0))
 
     def _mostrar_tela_cadastro(self):
         self._limpar_container()
-        self.root.geometry("420x590")
+        self.root.geometry("420x610")
+        self.personagens_cadastro = []
+
         tk.Label(
-            self.container, text="Criar conta Wakfu Combat Report",
+            self.container, text="Criar conta TikTatics (Wakfu Combat Sync)",
             font=("Segoe UI", 11, "bold"), fg="#C8AA6E", bg="#010A13", anchor="w"
         ).pack(fill="x", pady=(0, 10))
 
-        tk.Label(self.container, text="Nickname no jogo:", fg="#F0E6D2", bg="#010A13", anchor="w").pack(fill="x")
-        self.entry_cadastro_nickname = tk.Entry(self.container, font=("Segoe UI", 10), bg="#091428", fg="#F0E6D2", insertbackground="#F0E6D2")
-        self.entry_cadastro_nickname.pack(fill="x", pady=(3, 8), ipady=4)
+        self.entry_cadastro_nickname = self._criar_campo_texto("Nickname da conta TikTatics (único):")
+        self.entry_cadastro_ankama = self._criar_campo_texto("Conta Ankama (obrigatório, ex. Nome#1234):", pad_bottom=6)
 
-        tk.Label(self.container, text="Tag Ankama (opcional, ex. Nome#1234):", fg="#F0E6D2", bg="#010A13", anchor="w").pack(fill="x")
-        self.entry_cadastro_ankama = tk.Entry(self.container, font=("Segoe UI", 10), bg="#091428", fg="#F0E6D2", insertbackground="#F0E6D2")
-        self.entry_cadastro_ankama.pack(fill="x", pady=(3, 8), ipady=4)
         tk.Button(
-            self.container, text="Buscar personagens na Ankama",
+            self.container, text="Buscar personagens na Ankama (opcional)",
             font=("Segoe UI", 9), bg="#1E2328", fg="#F0E6D2", relief="flat",
             command=self._acao_buscar_personagens_cadastro
         ).pack(fill="x", pady=(0, 4), ipady=4)
+
         self.label_cadastro_busca = tk.Label(
-            self.container, text="A busca é feita pelo seu computador e é opcional.",
+            self.container,
+            text="Você pode buscar seus personagens agora ou sincronizá-los após entrar.",
             font=("Segoe UI", 8), fg="#A09B8C", bg="#010A13", wraplength=360, justify="left"
         )
         self.label_cadastro_busca.pack(fill="x", pady=(0, 8))
@@ -363,27 +371,27 @@ class WakfuCompanionApp:
             fg="#F0E6D2", bg="#010A13", anchor="w"
         ).pack(fill="x", pady=(0, 8))
 
-        tk.Label(self.container, text="E-mail:", fg="#F0E6D2", bg="#010A13", anchor="w").pack(fill="x")
-        self.entry_cadastro_email = tk.Entry(self.container, font=("Segoe UI", 10), bg="#091428", fg="#F0E6D2", insertbackground="#F0E6D2")
-        self.entry_cadastro_email.pack(fill="x", pady=(3, 8), ipady=4)
+        self.entry_cadastro_email = self._criar_campo_texto("E-mail:")
+        self.entry_cadastro_senha = self._criar_campo_texto("Senha (mínimo 6 caracteres):", show="*", pad_bottom=12)
 
-        tk.Label(self.container, text="Senha (mínimo 6 caracteres):", fg="#F0E6D2", bg="#010A13", anchor="w").pack(fill="x")
-        self.entry_cadastro_senha = tk.Entry(self.container, show="*", font=("Segoe UI", 10), bg="#091428", fg="#F0E6D2", insertbackground="#F0E6D2")
-        self.entry_cadastro_senha.pack(fill="x", pady=(3, 12), ipady=4)
-
-        tk.Button(
+        self.btn_criar_conta = tk.Button(
             self.container, text="Criar conta e conectar",
             font=("Segoe UI", 10, "bold"), bg="#0AC8B9", fg="#010A13", relief="flat",
             command=self._acao_cadastro
-        ).pack(fill="x", ipady=6)
+        )
+        self.btn_criar_conta.pack(fill="x", ipady=6)
+
         tk.Button(
             self.container, text="Voltar para entrar",
             font=("Segoe UI", 9), bg="#1E2328", fg="#F0E6D2", relief="flat",
             command=self._mostrar_tela_login
         ).pack(fill="x", pady=(8, 0), ipady=4)
+
         tk.Label(
-            self.container, text="Seu perfil começa privado. Você poderá vincular personagens depois.",
-            font=("Segoe UI", 9), fg="#A09B8C", bg="#010A13", wraplength=360
+            self.container,
+            text="Partidas rankeadas sincronizadas participam do ranking público. "
+                 "Você pode ocultar sua Tag Ankama a qualquer momento no painel web.",
+            font=("Segoe UI", 8), fg="#A09B8C", bg="#010A13", wraplength=360
         ).pack(pady=(10, 0))
 
     def _acao_cadastro(self):
@@ -392,19 +400,30 @@ class WakfuCompanionApp:
         senha = self.entry_cadastro_senha.get()
         ankama_tag = self.entry_cadastro_ankama.get().strip()
         servidor = SERVIDORES_DISPONIVEIS[0]
-        if not nickname or not email or not senha:
-            messagebox.showwarning("Cadastro", "Preencha nickname, e-mail, senha e Conta Ankama.")
+
+        if not nickname or not email or not senha or not ankama_tag:
+            messagebox.showwarning("Cadastro", "Preencha nickname, Conta Ankama, e-mail e senha.")
             return
-        if not ankama_tag or "#" not in ankama_tag:
+        if len(nickname) < MIN_NICKNAME_LEN:
+            messagebox.showwarning("Cadastro", f"O nickname deve ter pelo menos {MIN_NICKNAME_LEN} caracteres.")
+            return
+        if "#" not in ankama_tag:
             messagebox.showwarning("Cadastro", "Informe uma Conta Ankama válida no formato Conta#1234.")
             return
         if len(senha) < 6:
             messagebox.showwarning("Cadastro", "A senha deve ter pelo menos 6 caracteres.")
             return
 
-        ok, mensagem = self.client.registrar_conta(
-            email, senha, nickname, servidor, ankama_tag, self.personagens_cadastro
-        )
+        self.btn_criar_conta.config(state="disabled", text="Verificando e criando conta...")
+        self.root.update_idletasks()
+        try:
+            ok, mensagem = self.client.registrar_conta(
+                email, senha, nickname, servidor, ankama_tag, self.personagens_cadastro
+            )
+        finally:
+            if hasattr(self, "btn_criar_conta") and self.btn_criar_conta.winfo_exists():
+                self.btn_criar_conta.config(state="normal", text="Criar conta e conectar")
+
         if not ok:
             messagebox.showerror("Não foi possível criar a conta", mensagem)
             return
@@ -431,7 +450,7 @@ class WakfuCompanionApp:
         )
         self.personagens_cadastro = personagens if ok else []
         if ok:
-            nomes = ", ".join(personagem["nome"] for personagem in personagens)
+            nomes = ", ".join(p["nome"] for p in personagens)
             texto = f"{mensagem}\n{nomes}"
             cor = "#0AC8B9"
         else:
@@ -470,7 +489,7 @@ class WakfuCompanionApp:
             try:
                 resultado = self.client.sincronizar_personagens_ankama(forcar=not automatica)
             except Exception as exc:
-                resultado = False, f"Falha inesperada na sincronizacao: {exc}", 0
+                resultado = False, f"Falha inesperada na sincronização: {exc}", 0
             try:
                 self.root.after(0, lambda: self._finalizar_sync_personagens(*resultado))
             except RuntimeError:
@@ -658,8 +677,8 @@ class WakfuCompanionApp:
             if status == "ok":
                 self.partidas_enviadas += 1
             self.root.after(0, lambda: self._atualizar_labels_status(msg))
-        except Exception as e:
-            self.root.after(0, lambda: self._atualizar_labels_status(f"Erro no envio: {e}"))
+        except Exception as exc:
+            self.root.after(0, lambda: self._atualizar_labels_status(f"Erro no envio: {exc}"))
 
     def _atualizar_labels_status(self, msg: str):
         if hasattr(self, "lbl_status"):
@@ -716,7 +735,7 @@ class WakfuCompanionApp:
     def _iniciar_bandeja(self):
         menu = pystray.Menu(
             pystray.MenuItem("Abrir Painel", self._restaurar_janela, default=True),
-            pystray.MenuItem("Encerrar Sync", self._encerrar_tudo)
+            pystray.MenuItem("Encerrar Sync", self._encerrar_tudo),
         )
         self.tray_icon = pystray.Icon("WakfuSync", criar_icone_bandeja(), f"Wakfu Combat Sync v{APP_VERSION}", menu)
         threading.Thread(target=self.tray_icon.run, daemon=True).start()

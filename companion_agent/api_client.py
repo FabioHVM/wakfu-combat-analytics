@@ -6,15 +6,16 @@ import time
 from typing import Dict, List, Optional, Tuple
 from urllib.parse import urlsplit
 import requests
-from parser.combat_parser import extrair_combates_do_log
-from services.telemetry import gerar_match_id
-from models.telemetry_contract import PARSER_VERSION, TELEMETRY_SCHEMA_VERSION
-from services.ankama_profile import buscar_personagens_ankama
-from config.constants import SERVIDORES_DISPONIVEIS
 
+from config.constants import SERVIDORES_DISPONIVEIS
+from models.telemetry_contract import PARSER_VERSION, TELEMETRY_SCHEMA_VERSION
+from parser.combat_parser import extrair_combates_do_log
+from services.ankama_profile import buscar_personagens_ankama
+from services.telemetry import gerar_match_id
 
 _TIPOS_EVENTO_DIAGNOSTICO = {"sync_match", "offline_queue", "parse_ignored", "parser_ignored"}
 _RESULTADOS_DIAGNOSTICO = {"ok", "duplicado", "erro", "ignorado"}
+MIN_NICKNAME_LEN = 3
 
 
 def _filtrar_personagens(personagens) -> List[dict]:
@@ -38,11 +39,7 @@ def _timestamp_diagnostico(valor) -> Optional[str]:
 
 
 def _carregar_config_supabase() -> Tuple[str, str]:
-    """
-    Carrega SUPABASE_URL e SUPABASE_ANON_KEY de variáveis de ambiente,
-    do arquivo .streamlit/secrets.toml ou utiliza os padrões conhecidos.
-    Normaliza a URL para extrair apenas scheme://netloc (eliminando subcaminhos).
-    """
+    """Carrega SUPABASE_URL e SUPABASE_ANON_KEY de env, secrets.toml ou fallback."""
     url = os.environ.get("SUPABASE_URL")
     key = os.environ.get("SUPABASE_ANON_KEY") or os.environ.get("SUPABASE_KEY")
 
@@ -52,22 +49,21 @@ def _carregar_config_supabase() -> Tuple[str, str]:
             os.path.join(os.getcwd(), ".streamlit", "secrets.toml"),
             os.path.join(os.getcwd(), "wakfu_report", ".streamlit", "secrets.toml"),
         ]
-        for c in caminhos_secrets:
-            if os.path.exists(c):
-                try:
-                    with open(c, "r", encoding="utf-8") as f:
-                        for linha in f:
-                            linha_limpa = linha.strip()
-                            if linha_limpa.startswith("SUPABASE_URL") and not url:
-                                val = linha_limpa.split("=", 1)[1].strip().strip('"').strip("'")
-                                url = val
-                            elif (linha_limpa.startswith("SUPABASE_KEY") or linha_limpa.startswith("SUPABASE_ANON_KEY")) and not key:
-                                val = linha_limpa.split("=", 1)[1].strip().strip('"').strip("'")
-                                key = val
-                except Exception:
-                    pass
-                if url and key:
-                    break
+        for caminho in caminhos_secrets:
+            if not os.path.exists(caminho):
+                continue
+            try:
+                with open(caminho, "r", encoding="utf-8") as arquivo:
+                    for linha in arquivo:
+                        limpa = linha.strip()
+                        if limpa.startswith("SUPABASE_URL") and not url:
+                            url = limpa.split("=", 1)[1].strip().strip('"').strip("'")
+                        elif (limpa.startswith("SUPABASE_KEY") or limpa.startswith("SUPABASE_ANON_KEY")) and not key:
+                            key = limpa.split("=", 1)[1].strip().strip('"').strip("'")
+            except OSError:
+                pass
+            if url and key:
+                break
 
     url = url or "https://pogdlzbgjiweimwsosxy.supabase.co"
     key = key or "sb_publishable_qdgsBomDjcY6-_iejkmnkQ_grRuGaJl"
@@ -93,48 +89,173 @@ class SupabaseAgentClient:
     def __init__(self):
         self.session_data: Optional[dict] = self._carregar_sessao_local()
 
-    def _headers_base(self, access_token: Optional[str] = None) -> Dict[str, str]:
+    def _headers_base(self, access_token: Optional[str] = None, prefer: str = "resolution=ignore-duplicates,return=minimal") -> Dict[str, str]:
         token = access_token or (self.session_data or {}).get("access_token") or SUPABASE_ANON_KEY
-        return {
+        headers = {
             "apikey": SUPABASE_ANON_KEY,
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
-            "Prefer": "resolution=ignore-duplicates,return=minimal"
         }
+        if prefer:
+            headers["Prefer"] = prefer
+        return headers
 
     def _carregar_sessao_local(self) -> Optional[dict]:
         if not os.path.exists(ARQUIVO_SESSAO):
             return None
         try:
-            with open(ARQUIVO_SESSAO, "r", encoding="utf-8") as f:
-                dados = json.load(f)
+            with open(ARQUIVO_SESSAO, "r", encoding="utf-8") as arquivo:
+                dados = json.load(arquivo)
             if dados.get("refresh_token") or dados.get("user_id") or dados.get("id"):
                 return dados
         except Exception:
             pass
         return None
 
-    def _salvar_sessao_local(self, dados: dict):
+    def _salvar_sessao_local(self, dados: dict) -> None:
         self.session_data = dados
-        with open(ARQUIVO_SESSAO, "w", encoding="utf-8") as f:
-            json.dump(dados, f, ensure_ascii=False, indent=2)
+        with open(ARQUIVO_SESSAO, "w", encoding="utf-8") as arquivo:
+            json.dump(dados, arquivo, ensure_ascii=False, indent=2)
 
-    def sair(self):
+    def sair(self) -> None:
         self.session_data = None
         if os.path.exists(ARQUIVO_SESSAO):
             try:
                 os.remove(ARQUIVO_SESSAO)
-            except Exception:
+            except OSError:
                 pass
 
+    @staticmethod
+    def _eh_conflito_duplicidade(resp: requests.Response) -> bool:
+        texto = resp.text.lower()
+        return resp.status_code == 409 or "23505" in texto or "duplicate key" in texto or "unique constraint" in texto
+
+    def _extrair_mensagem_erro(self, resp: requests.Response) -> str:
+        try:
+            data = resp.json()
+            if isinstance(data, dict):
+                msg = data.get("message") or data.get("error_description") or data.get("msg") or data.get("hint")
+                if msg:
+                    hint = f" ({data.get('hint')})" if data.get("hint") and data.get("hint") != msg else ""
+                    return f"{msg}{hint}"
+        except Exception:
+            pass
+        return resp.text[:200].strip() or f"Código HTTP {resp.status_code}"
+
+    # ------------------------------------------------------------------
+    # Validação de Nickname, Cadastro e Autenticação
+    # ------------------------------------------------------------------
+
+    def verificar_nickname_disponivel(self, nickname: str, exclude_user_id: str = "") -> Tuple[bool, str]:
+        nick_limpo = str(nickname or "").strip()
+        if len(nick_limpo) < MIN_NICKNAME_LEN:
+            return False, f"O nickname da conta deve ter pelo menos {MIN_NICKNAME_LEN} caracteres."
+
+        headers = self._headers_base(SUPABASE_ANON_KEY, prefer="")
+        try:
+            payload = {"p_nickname": nick_limpo, "p_exclude_user_id": exclude_user_id or None}
+            resp = requests.post(
+                f"{SUPABASE_URL}/rest/v1/rpc/check_nickname_available",
+                headers=headers,
+                json=payload,
+                timeout=8,
+            )
+            if resp.status_code == 200:
+                disponivel = resp.json()
+                if disponivel is False:
+                    return False, f"O nickname '{nick_limpo}' já está em uso por outra conta."
+                if disponivel is True:
+                    return True, "Nickname disponível."
+        except requests.RequestException:
+            pass
+
+        for tabela in ("public_profiles", "profiles"):
+            try:
+                resp = requests.get(
+                    f"{SUPABASE_URL}/rest/v1/{tabela}",
+                    headers=headers,
+                    params={"select": "id,nickname_wakfu", "nickname_wakfu": f"ilike.{nick_limpo}", "limit": 5},
+                    timeout=8,
+                )
+                if resp.status_code == 200 and isinstance(resp.json(), list):
+                    for row in resp.json():
+                        if str(row.get("id") or "").strip() != exclude_user_id:
+                            return False, f"O nickname '{nick_limpo}' já está em uso por outra conta."
+            except requests.RequestException:
+                continue
+
+        return True, "Nickname disponível."
+
+    def _sincronizar_personagens_db(self, user_id: str, access_token: str, personagens: List[dict], servidor: str) -> Tuple[bool, str]:
+        personagens_db = []
+        for personagem in personagens:
+            nome = personagem["nome"].strip()
+            if not nome:
+                continue
+            try:
+                nivel = int(personagem.get("nivel") or 0)
+            except (TypeError, ValueError):
+                return False, f"Nível inválido para o personagem {nome}."
+            personagens_db.append({
+                "profile_id": user_id,
+                "name": nome,
+                "class_name": personagem["classe"].strip() or "Desconhecida",
+                "server": str(personagem.get("servidor") or servidor),
+                "level": nivel,
+            })
+
+        if not personagens_db:
+            return True, ""
+
+        resp = requests.post(
+            f"{SUPABASE_URL}/rest/v1/characters",
+            params={"on_conflict": "profile_id,name,server"},
+            headers=self._headers_base(access_token, prefer="resolution=merge-duplicates,return=minimal"),
+            json=personagens_db,
+            timeout=12,
+        )
+        if resp.status_code not in (200, 201, 204):
+            return False, f"Falha ao salvar personagens: {self._extrair_mensagem_erro(resp)}"
+        return True, ""
+
+    def _upsert_perfil_rpc(
+        self,
+        user_id: str,
+        access_token: str,
+        nickname: str,
+        ankama_tag: str,
+        personagens: List[dict],
+        servidor: str,
+        ankama_tag_publica: bool = True,
+    ) -> Tuple[bool, str]:
+        resp = requests.post(
+            f"{SUPABASE_URL}/rest/v1/rpc/upsert_own_profile",
+            headers=self._headers_base(access_token, prefer="return=minimal"),
+            json={
+                "p_expected_user_id": user_id,
+                "p_nickname": nickname,
+                "p_ankama_tag": ankama_tag,
+                "p_personagens": personagens,
+                "p_servidor": servidor,
+                "p_is_publico": True,
+                "p_ankama_tag_publica": bool(ankama_tag_publica),
+                "p_consentimento": True,
+            },
+            timeout=12,
+        )
+        if resp.status_code in (200, 204):
+            return True, ""
+        if self._eh_conflito_duplicidade(resp) and "nickname" in resp.text.lower():
+            return False, f"O nickname '{nickname}' já está em uso por outra conta."
+        return False, self._extrair_mensagem_erro(resp)
+
     def login(self, email: str, password: str) -> Tuple[bool, str]:
-        url = f"{SUPABASE_URL}/auth/v1/token?grant_type=password"
         try:
             resp = requests.post(
-                url,
+                f"{SUPABASE_URL}/auth/v1/token?grant_type=password",
                 headers={"apikey": SUPABASE_ANON_KEY, "Content-Type": "application/json"},
                 json={"email": email.strip(), "password": password},
-                timeout=12
+                timeout=12,
             )
             data = resp.json()
             if resp.status_code == 200 and data.get("access_token"):
@@ -157,8 +278,8 @@ class SupabaseAgentClient:
                 self._salvar_sessao_local(sessao)
                 return True, f"Conectado como {sessao['nickname_wakfu']}!"
             return False, data.get("error_description") or data.get("msg") or "Credenciais inválidas."
-        except Exception as e:
-            return False, f"Erro de conexão: {e}"
+        except Exception as exc:
+            return False, f"Erro de conexão: {exc}"
 
     def registrar_conta(
         self,
@@ -169,12 +290,19 @@ class SupabaseAgentClient:
         ankama_tag: str = "",
         personagens: Optional[List[dict]] = None,
     ) -> Tuple[bool, str]:
-        ankama_tag = ankama_tag.strip()
+        nick_limpo = str(nickname_wakfu or "").strip()
+        tag_limpa = str(ankama_tag or "").strip()
         personagens = _filtrar_personagens(personagens or [])
-        if not ankama_tag or "#" not in ankama_tag:
+
+        if not tag_limpa or "#" not in tag_limpa:
             return False, "Informe uma Conta Ankama válida no formato Conta#1234."
         if servidor not in SERVIDORES_DISPONIVEIS:
             return False, f"Servidor indisponível. Atualmente, somente {SERVIDORES_DISPONIVEIS[0]} está liberado."
+
+        disponivel, msg_nick = self.verificar_nickname_disponivel(nick_limpo)
+        if not disponivel:
+            return False, msg_nick
+
         try:
             response = requests.post(
                 f"{SUPABASE_URL}/auth/v1/signup",
@@ -183,8 +311,8 @@ class SupabaseAgentClient:
                     "email": email.strip(),
                     "password": password,
                     "data": {
-                        "nickname_wakfu": nickname_wakfu.strip(),
-                        "ankama_tag": ankama_tag.strip(),
+                        "nickname_wakfu": nick_limpo,
+                        "ankama_tag": tag_limpa,
                         "personagens": personagens,
                         "servidor": servidor,
                         "is_publico": True,
@@ -211,49 +339,41 @@ class SupabaseAgentClient:
                 self.session_data = None
                 return True, "Conta criada. Confira seu e-mail para confirmar o cadastro e depois entre no agente."
 
+            ok_perfil, erro_perfil = self._upsert_perfil_rpc(
+                user_id=user_id,
+                access_token=access_token,
+                nickname=nick_limpo,
+                ankama_tag=tag_limpa,
+                personagens=personagens,
+                servidor=servidor,
+                ankama_tag_publica=True,
+            )
+            if not ok_perfil:
+                return False, f"Não foi possível finalizar o perfil da conta: {erro_perfil}"
+
+            if personagens:
+                self._sincronizar_personagens_db(user_id, access_token, personagens, servidor)
+
             sessao = {
                 "id": user_id,
                 "user_id": user_id,
                 "email": user.get("email") or email.strip(),
-                "nickname_wakfu": nickname_wakfu.strip(),
-                "ankama_tag": ankama_tag.strip(),
+                "nickname_wakfu": nick_limpo,
+                "ankama_tag": tag_limpa,
                 "personagens": personagens,
                 "servidor": servidor,
                 "ankama_tag_publica": True,
                 "access_token": access_token,
                 "refresh_token": data.get("refresh_token", ""),
             }
-            perfil_salvo = False
-            try:
-                perfil_response = requests.post(
-                    f"{SUPABASE_URL}/rest/v1/profiles",
-                    params={"on_conflict": "id"},
-                    headers={
-                        **self._headers_base(access_token),
-                        "Prefer": "resolution=merge-duplicates,return=minimal",
-                    },
-                    json={
-                        "id": user_id,
-                        "nickname_wakfu": sessao["nickname_wakfu"],
-                        "ankama_tag": sessao["ankama_tag"],
-                        "personagens": personagens,
-                        "servidor": servidor,
-                        "is_publico": True,
-                        "ankama_tag_publica": True,
-                        "consentimento_compartilhamento": True,
-                    },
-                    timeout=12,
-                )
-                perfil_salvo = perfil_response.status_code in (200, 201, 204)
-            except requests.RequestException:
-                pass
-
             self._salvar_sessao_local(sessao)
-            if perfil_salvo:
-                return True, "Conta criada e conectada."
-            return True, "Conta criada e conectada. O perfil será sincronizado ao entrar no painel web."
+            return True, f"Conta '{nick_limpo}' criada e conectada com sucesso!"
         except (requests.RequestException, ValueError, TypeError) as exc:
             return False, f"Falha ao criar conta: {exc}"
+
+    # ------------------------------------------------------------------
+    # Personagens Ankama e Renovação de Sessão
+    # ------------------------------------------------------------------
 
     def buscar_personagens_ankama(self, ankama_tag: str, servidor: str = "Ogrest"):
         return buscar_personagens_ankama(ankama_tag, servidor)
@@ -268,13 +388,13 @@ class SupabaseAgentClient:
         if not sessao:
             return False, "Entre na sua conta antes de sincronizar personagens.", 0
         if not forcar and not self.precisa_sincronizar_personagens_hoje():
-            return True, "Os personagens ja foram sincronizados hoje.", len(sessao.get("personagens") or [])
+            return True, "Os personagens já foram sincronizados hoje.", len(sessao.get("personagens") or [])
 
         ankama_tag = str(sessao.get("ankama_tag") or "").strip()
         user_id = sessao.get("user_id") or sessao.get("id")
         access_token = sessao.get("access_token")
         if not ankama_tag or not user_id or not access_token:
-            return False, "A sessao nao possui Conta Ankama ou credenciais validas.", 0
+            return False, "A sessão não possui Conta Ankama ou credenciais válidas.", 0
 
         servidor = str(sessao.get("servidor") or "Ogrest")
         ok, mensagem, personagens = self.buscar_personagens_ankama(ankama_tag, servidor)
@@ -283,60 +403,26 @@ class SupabaseAgentClient:
 
         personagens = _filtrar_personagens(personagens)
         if not personagens:
-            return False, "A consulta nao retornou personagens validos.", 0
+            return False, "A consulta não retornou personagens válidos.", 0
 
-        personagens_db = []
-        for personagem in personagens:
-            nome = personagem["nome"].strip()
-            if not nome:
-                continue
-            try:
-                nivel = int(personagem.get("nivel") or 0)
-            except (TypeError, ValueError):
-                return False, f"Nivel invalido para o personagem {nome}.", 0
-            personagens_db.append({
-                "profile_id": user_id,
-                "name": nome,
-                "class_name": personagem["classe"].strip() or "Desconhecida",
-                "server": str(personagem.get("servidor") or servidor),
-                "level": nivel,
-            })
-        if not personagens_db:
-            return False, "A consulta nao retornou personagens com nome valido.", 0
-        headers = {
-            **self._headers_base(access_token),
-            "Prefer": "resolution=merge-duplicates,return=minimal",
-        }
         try:
-            resposta_personagens = requests.post(
-                f"{SUPABASE_URL}/rest/v1/characters",
-                params={"on_conflict": "profile_id,name,server"},
-                headers=headers,
-                json=personagens_db,
-                timeout=12,
-            )
-            if resposta_personagens.status_code not in (200, 201, 204):
-                return False, f"Falha ao atualizar personagens: {self._extrair_mensagem_erro(resposta_personagens)}", 0
+            ok_chars, erro_chars = self._sincronizar_personagens_db(user_id, access_token, personagens, servidor)
+            if not ok_chars:
+                return False, erro_chars, 0
 
-            resposta_perfil = requests.post(
-                f"{SUPABASE_URL}/rest/v1/rpc/upsert_own_profile",
-                headers={**headers, "Prefer": "return=minimal"},
-                json={
-                    "p_expected_user_id": user_id,
-                    "p_nickname": str(sessao.get("nickname_wakfu") or "Jogador"),
-                    "p_ankama_tag": ankama_tag,
-                    "p_personagens": personagens,
-                    "p_servidor": servidor,
-                    "p_is_publico": True,
-                    "p_ankama_tag_publica": bool(sessao.get("ankama_tag_publica", True)),
-                    "p_consentimento": True,
-                },
-                timeout=12,
+            ok_perfil, erro_perfil = self._upsert_perfil_rpc(
+                user_id=user_id,
+                access_token=access_token,
+                nickname=str(sessao.get("nickname_wakfu") or "Jogador"),
+                ankama_tag=ankama_tag,
+                personagens=personagens,
+                servidor=servidor,
+                ankama_tag_publica=bool(sessao.get("ankama_tag_publica", True)),
             )
-            if resposta_perfil.status_code not in (200, 204):
-                return False, f"Personagens atualizados, mas falhou a atualizacao do perfil: {self._extrair_mensagem_erro(resposta_perfil)}", 0
+            if not ok_perfil:
+                return False, f"Personagens atualizados, mas falhou a atualização do perfil: {erro_perfil}", 0
         except requests.RequestException as exc:
-            return False, f"Falha de conexao ao salvar personagens: {exc}", 0
+            return False, f"Falha de conexão ao salvar personagens: {exc}", 0
 
         sessao["personagens"] = personagens
         sessao["ankama_last_sync_date"] = time.strftime("%Y-%m-%d")
@@ -349,7 +435,7 @@ class SupabaseAgentClient:
         try:
             response = requests.get(
                 f"{SUPABASE_URL}/rest/v1/profiles",
-                headers=self._headers_base(access_token),
+                headers=self._headers_base(access_token, prefer=""),
                 params={"select": "personagens", "id": f"eq.{user_id}"},
                 timeout=8,
             )
@@ -365,13 +451,12 @@ class SupabaseAgentClient:
     def renovar_token(self) -> bool:
         if not self.session_data or not self.session_data.get("refresh_token"):
             return False
-        url = f"{SUPABASE_URL}/auth/v1/token?grant_type=refresh_token"
         try:
             resp = requests.post(
-                url,
+                f"{SUPABASE_URL}/auth/v1/token?grant_type=refresh_token",
                 headers={"apikey": SUPABASE_ANON_KEY, "Content-Type": "application/json"},
                 json={"refresh_token": self.session_data["refresh_token"]},
-                timeout=12
+                timeout=12,
             )
             data = resp.json()
             if resp.status_code == 200 and data.get("access_token"):
@@ -384,12 +469,10 @@ class SupabaseAgentClient:
                 if not self.session_data.get("servidor"):
                     self.session_data["servidor"] = meta.get("servidor", "Ogrest")
                 if not _filtrar_personagens(self.session_data.get("personagens")):
-                    personagens = _filtrar_personagens(meta.get("personagens"))
-                    if not personagens:
-                        personagens = self._carregar_personagens_perfil(
-                            self.session_data.get("user_id") or self.session_data.get("id"),
-                            data["access_token"],
-                        )
+                    personagens = _filtrar_personagens(meta.get("personagens")) or self._carregar_personagens_perfil(
+                        self.session_data.get("user_id") or self.session_data.get("id"),
+                        data["access_token"],
+                    )
                     self.session_data["personagens"] = personagens
                 self._salvar_sessao_local(self.session_data)
                 return True
@@ -397,17 +480,9 @@ class SupabaseAgentClient:
             pass
         return False
 
-    def _extrair_mensagem_erro(self, resp: requests.Response) -> str:
-        try:
-            data = resp.json()
-            if isinstance(data, dict):
-                msg = data.get("message") or data.get("error_description") or data.get("msg") or data.get("hint")
-                if msg:
-                    hint = f" ({data.get('hint')})" if data.get("hint") and data.get("hint") != msg else ""
-                    return f"{msg}{hint}"
-        except Exception:
-            pass
-        return resp.text[:200].strip() or f"Código HTTP {resp.status_code}"
+    # ------------------------------------------------------------------
+    # Envio de Combates, Fila Offline e Telemetria Local
+    # ------------------------------------------------------------------
 
     def _arquivo_marcas_sincronizadas(self) -> str:
         return os.path.join(PASTA_DADOS, "synced_match_ids.json")
@@ -434,12 +509,6 @@ class SupabaseAgentClient:
             pass
 
     def enviar_combate_bruto(self, linhas_combate: List[str]) -> Tuple[str, str]:
-        """
-        Retorna (status, mensagem), onde status pode ser:
-        - "ok": enviado com sucesso
-        - "duplicado": luta já enviada anteriormente (HTTP 409 / 23505)
-        - "erro": falha de rede/permissão (salvo na fila offline)
-        """
         if not self.session_data:
             return "erro", "Usuário não autenticado."
 
@@ -472,7 +541,7 @@ class SupabaseAgentClient:
             "parser_version": parser_version,
             "schema_version": "1.0",
             "linhas_combate": linhas_combate,
-            "processado": False
+            "processado": False,
         }
 
         inicio = time.perf_counter()
@@ -491,40 +560,31 @@ class SupabaseAgentClient:
 
         if status == "ok":
             self._marcar_match_sincronizado(str(uid), match_id)
+            self.processar_fila_offline()
+            return "ok", "Partida enviada com sucesso para a nuvem!"
 
-        if status != "ok":
-            arq_offline = os.path.join(PASTA_FILA_OFFLINE, f"{int(time.time())}_{match_id}.json")
-            try:
-                with open(arq_offline, "w", encoding="utf-8") as f:
-                    json.dump(payload, f, ensure_ascii=False)
-            except Exception:
-                pass
-            return "erro", f"Falha ao enviar ({msg}) — salvo na fila offline."
-
-        self.processar_fila_offline()
-        return "ok", "Partida enviada com sucesso para a nuvem!"
+        arq_offline = os.path.join(PASTA_FILA_OFFLINE, f"{int(time.time())}_{match_id}.json")
+        try:
+            with open(arq_offline, "w", encoding="utf-8") as arquivo:
+                json.dump(payload, arquivo, ensure_ascii=False)
+        except OSError:
+            pass
+        return "erro", f"Falha ao enviar ({msg}) — salvo na fila offline."
 
     def _post_payload(self, payload: dict) -> Tuple[str, str]:
         url = f"{SUPABASE_URL}/rest/v1/logs_pendentes"
-        headers = self._headers_base()
         try:
-            resp = requests.post(url, headers=headers, json=payload, timeout=15)
+            resp = requests.post(url, headers=self._headers_base(), json=payload, timeout=15)
+            if resp.status_code == 401 and self.renovar_token():
+                resp = requests.post(url, headers=self._headers_base(), json=payload, timeout=15)
+
             if resp.status_code in (200, 201, 204):
                 return "ok", "OK"
-            if resp.status_code == 409 or "23505" in resp.text or "duplicate key" in resp.text.lower():
+            if self._eh_conflito_duplicidade(resp):
                 return "duplicado", "Partida já sincronizada."
-            if resp.status_code == 401 and self.renovar_token():
-                headers = self._headers_base()
-                resp = requests.post(url, headers=headers, json=payload, timeout=15)
-                if resp.status_code in (200, 201, 204):
-                    return "ok", "OK"
-                if resp.status_code == 409 or "23505" in resp.text or "duplicate key" in resp.text.lower():
-                    return "duplicado", "Partida já sincronizada."
-
-            erro_detalhado = self._extrair_mensagem_erro(resp)
-            return "erro", f"HTTP {resp.status_code}: {erro_detalhado}"
-        except Exception as e:
-            return "erro", f"Falha de conexão: {e}"
+            return "erro", f"HTTP {resp.status_code}: {self._extrair_mensagem_erro(resp)}"
+        except Exception as exc:
+            return "erro", f"Falha de conexão: {exc}"
 
     def registrar_evento_local(
         self,
@@ -546,50 +606,37 @@ class SupabaseAgentClient:
             "duration_ms": duration_ms,
         }
         try:
-            with open(arquivo_eventos, "a", encoding="utf-8") as f:
-                f.write(json.dumps(registro, ensure_ascii=False) + "\n")
+            with open(arquivo_eventos, "a", encoding="utf-8") as arquivo:
+                arquivo.write(json.dumps(registro, ensure_ascii=False) + "\n")
         except OSError:
             pass
 
     def obter_status_operacional(self) -> Dict:
         pendentes = 0
         try:
-            pendentes = len([
-                nome for nome in os.listdir(PASTA_FILA_OFFLINE)
-                if nome.lower().endswith(".json")
-            ])
+            pendentes = len([nome for nome in os.listdir(PASTA_FILA_OFFLINE) if nome.lower().endswith(".json")])
         except OSError:
             pass
 
-        ultimo_evento = None
         eventos = []
         arquivo_eventos = os.path.join(PASTA_DADOS, "telemetry_events.jsonl")
         try:
             with open(arquivo_eventos, "r", encoding="utf-8") as arquivo:
-                linhas = arquivo.readlines()
-            for linha in linhas:
-                try:
-                    eventos.append(json.loads(linha))
-                except json.JSONDecodeError:
-                    continue
-            if eventos:
-                ultimo_evento = eventos[-1]
+                for linha in arquivo:
+                    try:
+                        eventos.append(json.loads(linha))
+                    except json.JSONDecodeError:
+                        continue
         except OSError:
             pass
 
+        ultimo_evento = eventos[-1] if eventos else None
         hoje = time.strftime("%Y-%m-%d", time.gmtime())
-        eventos_hoje = [
-            evento for evento in eventos
-            if str(evento.get("timestamp", "")).startswith(hoje)
-        ]
-        sync_events = [evento for evento in eventos_hoje if evento.get("event_type") == "sync_match"]
-        ignored_events = [evento for evento in eventos_hoje if evento.get("event_type") in ("parse_ignored", "parser_ignored")]
-        failures = [evento for evento in sync_events if evento.get("outcome") not in ("ok", "duplicado")]
-        latencias = [
-            int(evento["duration_ms"])
-            for evento in sync_events
-            if isinstance(evento.get("duration_ms"), (int, float))
-        ]
+        eventos_hoje = [e for e in eventos if str(e.get("timestamp", "")).startswith(hoje)]
+        sync_events = [e for e in eventos_hoje if e.get("event_type") == "sync_match"]
+        ignored_events = [e for e in eventos_hoje if e.get("event_type") in ("parse_ignored", "parser_ignored")]
+        failures = [e for e in sync_events if e.get("outcome") not in ("ok", "duplicado")]
+        latencias = [int(e["duration_ms"]) for e in sync_events if isinstance(e.get("duration_ms"), (int, float))]
 
         ultima_sincronizacao = None
         if ultimo_evento and ultimo_evento.get("event_type") == "sync_match":
@@ -601,7 +648,7 @@ class SupabaseAgentClient:
 
         total_parseados = len(sync_events) + len(ignored_events)
         taxa_ignorados = round(len(ignored_events) * 100.0 / total_parseados, 2) if total_parseados else 0.0
-        volume_diario = len([evento for evento in sync_events if evento.get("outcome") in ("ok", "duplicado")])
+        volume_diario = len([e for e in sync_events if e.get("outcome") in ("ok", "duplicado")])
 
         return {
             "pendentes": pendentes,
@@ -687,8 +734,8 @@ class SupabaseAgentClient:
             caminho = os.path.join(PASTA_FILA_OFFLINE, nome)
             resultado["processados"] += 1
             try:
-                with open(caminho, "r", encoding="utf-8") as f:
-                    payload = json.load(f)
+                with open(caminho, "r", encoding="utf-8") as arquivo:
+                    payload = json.load(arquivo)
 
                 tentativas = int(payload.get("tentativas_offline", 0))
                 status_fila = "erro"
@@ -714,28 +761,19 @@ class SupabaseAgentClient:
 
                 if status_fila not in ("ok", "duplicado"):
                     resultado["falhas"] += 1
-                    with open(caminho, "w", encoding="utf-8") as f:
-                        json.dump(payload, f, ensure_ascii=False)
+                    with open(caminho, "w", encoding="utf-8") as arquivo:
+                        json.dump(payload, arquivo, ensure_ascii=False)
                     self.registrar_evento_local(
                         event_type="offline_queue",
                         outcome="erro",
                         match_id=payload.get("match_id"),
                         detail=mensagem,
                     )
-
             except json.JSONDecodeError:
                 resultado["falhas"] += 1
-                self.registrar_evento_local(
-                    event_type="offline_queue",
-                    outcome="erro",
-                    detail="Arquivo JSON da fila invalido.",
-                )
+                self.registrar_evento_local(event_type="offline_queue", outcome="erro", detail="Arquivo JSON da fila inválido.")
             except (KeyError, OSError) as exc:
                 resultado["falhas"] += 1
-                self.registrar_evento_local(
-                    event_type="offline_queue",
-                    outcome="erro",
-                    detail=str(exc),
-                )
+                self.registrar_evento_local(event_type="offline_queue", outcome="erro", detail=str(exc))
 
         return resultado
