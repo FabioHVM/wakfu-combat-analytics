@@ -1,12 +1,19 @@
 import json
 import os
 import tempfile
+import time
 import unittest
 import zipfile
-import time
 from unittest.mock import Mock, patch
 
 from companion_agent import api_client
+
+
+def _mock_resp(status_code: int = 200, payload=None, text: str = "") -> Mock:
+    resp = Mock(status_code=status_code, text=text)
+    if payload is not None:
+        resp.json.return_value = payload
+    return resp
 
 
 class AgentInstrumentationTest(unittest.TestCase):
@@ -64,8 +71,7 @@ class AgentInstrumentationTest(unittest.TestCase):
         self.assertEqual(status["taxa_eventos_ignorados_pct"], 25.0)
 
     def test_carrega_personagens_do_perfil_autenticado(self):
-        resposta = Mock(status_code=200)
-        resposta.json.return_value = [{"personagens": [{"nome": "Personagem", "classe": "Cra"}]}]
+        resposta = _mock_resp(200, [{"personagens": [{"nome": "Personagem", "classe": "Cra"}]}])
         with patch.object(api_client.requests, "get", return_value=resposta) as get:
             personagens = self.client._carregar_personagens_perfil("user-123", "access-token")
 
@@ -75,30 +81,42 @@ class AgentInstrumentationTest(unittest.TestCase):
 
     def test_cadastro_cria_perfil_publico_e_inicia_sessao(self):
         personagens = [{"nome": "Personagem", "classe": "Cra", "nivel": 200, "servidor": "Ogrest"}]
-        auth = Mock(status_code=200)
-        auth.json.return_value = {
-            "access_token": "access-token",
-            "refresh_token": "refresh-token",
-            "user": {"id": "user-123", "email": "player@example.com"},
-        }
-        profile = Mock(status_code=201)
-        with patch.object(api_client.requests, "post", side_effect=[auth, profile]) as post:
+        respostas_post = [
+            _mock_resp(200, True),  # RPC check_nickname_available
+            _mock_resp(200, {
+                "access_token": "access-token",
+                "refresh_token": "refresh-token",
+                "user": {"id": "user-123", "email": "player@example.com"},
+            }),  # Auth signup
+            _mock_resp(200),  # RPC upsert_own_profile
+            _mock_resp(201),  # upsert characters
+        ]
+        with patch.object(api_client.requests, "post", side_effect=respostas_post) as post:
             ok, mensagem = self.client.registrar_conta(
                 "player@example.com", "senha-segura", "Jogador Wakfu", "Ogrest", "Conta#1234", personagens
             )
 
-        self.assertTrue(ok)
+        self.assertTrue(ok, mensagem)
         self.assertIn("conectada", mensagem)
         self.assertEqual(self.client.session_data["id"], "user-123")
-        perfil_enviado = post.call_args_list[1].kwargs["json"]
-        self.assertTrue(perfil_enviado["is_publico"])
-        self.assertTrue(perfil_enviado["ankama_tag_publica"])
-        self.assertTrue(perfil_enviado["consentimento_compartilhamento"])
-        self.assertEqual(perfil_enviado["ankama_tag"], "Conta#1234")
-        self.assertEqual(perfil_enviado["personagens"], personagens)
+        perfil_enviado = post.call_args_list[2].kwargs["json"]
+        self.assertTrue(perfil_enviado["p_is_publico"])
+        self.assertTrue(perfil_enviado["p_ankama_tag_publica"])
+        self.assertEqual(perfil_enviado["p_ankama_tag"], "Conta#1234")
+        self.assertEqual(perfil_enviado["p_personagens"], personagens)
+
+    def test_cadastro_rejeita_nickname_duplicado_antes_do_signup(self):
+        with patch.object(api_client.requests, "post", return_value=_mock_resp(200, False)) as post:
+            ok, mensagem = self.client.registrar_conta(
+                "player@example.com", "senha-segura", "Jogador Wakfu", "Ogrest", "Conta#1234"
+            )
+
+        self.assertFalse(ok)
+        self.assertIn("uso", mensagem.lower())
+        self.assertEqual(post.call_count, 1)
 
     def test_busca_personagens_ankama_no_cliente_local(self):
-        resposta = Mock(status_code=200, text=(
+        resposta = _mock_resp(200, text=(
             "<table><tr><td>Avatar</td><td>Personagem</td><td>cra</td>"
             "<td>Lvl 200</td><td>Ogrest</td></tr></table>"
         ))
@@ -118,11 +136,11 @@ class AgentInstrumentationTest(unittest.TestCase):
             "personagens": [],
         }
         personagem = {"nome": "Personagem", "classe": "Cra", "nivel": 200, "servidor": "Ogrest"}
-        characters_response = Mock(status_code=204, text="")
-        profile_response = Mock(status_code=204)
         with patch.object(
             self.client, "buscar_personagens_ankama", return_value=(True, "1 personagem encontrado", [personagem])
-        ), patch.object(api_client.requests, "post", side_effect=[characters_response, profile_response]) as post:
+        ), patch.object(
+            api_client.requests, "post", side_effect=[_mock_resp(204), _mock_resp(204)]
+        ) as post:
             ok, mensagem, quantidade = self.client.sincronizar_personagens_ankama()
 
         self.assertTrue(ok, mensagem)
@@ -142,16 +160,13 @@ class AgentInstrumentationTest(unittest.TestCase):
             "ankama_tag": "Conta#1234",
             "servidor": "Ogrest",
         }
-        profile_response = Mock(status_code=403, text="permission denied")
-        profile_response.json.return_value = {"message": "permission denied"}
+        profile_response = _mock_resp(403, {"message": "permission denied"}, text="permission denied")
         with patch.object(
             self.client,
             "buscar_personagens_ankama",
             return_value=(True, "1 personagem encontrado", [{"nome": "Personagem", "classe": "Cra", "nivel": 200}]),
         ), patch.object(
-            api_client.requests,
-            "post",
-            side_effect=[Mock(status_code=204), profile_response],
+            api_client.requests, "post", side_effect=[_mock_resp(204), profile_response]
         ):
             ok, mensagem, quantidade = self.client.sincronizar_personagens_ankama()
 
@@ -191,9 +206,11 @@ class AgentInstrumentationTest(unittest.TestCase):
         self.assertTrue(self.client.precisa_sincronizar_personagens_hoje())
 
     def test_cadastro_com_confirmacao_de_email_nao_inicia_sessao(self):
-        auth = Mock(status_code=200)
-        auth.json.return_value = {"user": {"id": "user-123", "email": "player@example.com"}}
-        with patch.object(api_client.requests, "post", return_value=auth):
+        respostas_post = [
+            _mock_resp(200, True),  # RPC check_nickname_available
+            _mock_resp(200, {"user": {"id": "user-123", "email": "player@example.com"}}),
+        ]
+        with patch.object(api_client.requests, "post", side_effect=respostas_post):
             ok, mensagem = self.client.registrar_conta(
                 "player@example.com", "senha-segura", "Jogador Wakfu", "Ogrest", "Conta#1234"
             )
@@ -203,7 +220,7 @@ class AgentInstrumentationTest(unittest.TestCase):
         self.assertIn("Confira seu e-mail", mensagem)
 
     def test_cadastro_rejeita_servidor_ainda_nao_disponivel(self):
-        with patch.object(api_client.requests, "post") as post:
+        with patch.object(api_client.requests, "post"):
             ok, mensagem = self.client.registrar_conta(
                 "player@example.com", "senha-segura", "Jogador Wakfu", "Rubilax", "Conta#1234"
             )
@@ -222,14 +239,12 @@ class AgentInstrumentationTest(unittest.TestCase):
 
     def test_sessao_antiga_carrega_personagens_ao_renovar_token(self):
         self.client.session_data = {"user_id": "user-123", "refresh_token": "old-refresh"}
-        refresh = Mock(status_code=200)
-        refresh.json.return_value = {
+        refresh = _mock_resp(200, {
             "access_token": "new-access",
             "refresh_token": "new-refresh",
             "user": {"user_metadata": {}},
-        }
-        perfil = Mock(status_code=200)
-        perfil.json.return_value = [{"personagens": [{"nome": "Personagem", "classe": "Cra"}]}]
+        })
+        perfil = _mock_resp(200, [{"personagens": [{"nome": "Personagem", "classe": "Cra"}]}])
         with patch.object(api_client.requests, "post", return_value=refresh), patch.object(
             api_client.requests, "get", return_value=perfil
         ):

@@ -5,7 +5,6 @@ from typing import Callable
 
 import pandas as pd
 import streamlit as st
-import streamlit.components.v1 as components
 
 from analytics.competitive_meta import MIN_PARTIDAS_RANKING
 from analytics.event_normalizer import normalizar_eventos
@@ -23,154 +22,48 @@ from services.class_detector import (
     inferir_classes_por_eventos,
     times_padrao_pvm,
 )
-from services.companion_download import carregar_companion_agent, obter_url_download_companion
 from services.database import (
     buscar_partidas_publicas,
     buscar_perfis_publicos,
     carregar_partida_publica,
     carregar_perfil_publico,
 )
-from services.icon_cache import carregar_icone_local, obter_icone_neutro_b64
+from services.icon_cache import carregar_icone_local
 from services.mvp import calcular_pontuacao_mvp, identificar_mvp_e_svp
 from services.score_tt import DEFAULT_SCORE_TT_WEIGHTS, SCORE_TT_VERSION
+from ui.changelog_view import renderizar_pagina_novidades, renderizar_resumo_novidades_home
 from ui.placar import renderizar_placar_interativo
 from ui.profile_view import renderizar_perfil_publico_opgg
 from ui.rankings_view import (
     renderizar_pagina_rankings_e_meta,
     renderizar_painel_rankings_e_meta,
 )
+from ui.shared_ui import (
+    avatar_classe_html,
+    formatar_badges_ranked_pvm,
+    navegar_query,
+    render_html,
+    renderizar_botao_copiar_link,
+    renderizar_cta_companion,
+)
 from ui.team_analysis import renderizar_analise_equipes
 from ui.timeline_view import renderizar_linha_do_tempo
 
 
-# ---------------------------------------------------------------------------
-# Helpers de HTML, avatares, CTAs e navegação
-# ---------------------------------------------------------------------------
-
-def _html_publico(conteudo: str):
-    limpo = "\n".join(linha.strip() for linha in conteudo.strip().splitlines() if linha.strip())
-    if hasattr(st, "html"):
-        st.html(limpo)
-    else:
-        st.markdown(limpo, unsafe_allow_html=True)
+def _html_publico(conteudo: str) -> None:
+    render_html(conteudo)
 
 
 def _formatar_timestamp(valor) -> str:
     return str(valor or "")[:16].replace("T", " ").strip() or "Recente"
 
 
-def _avatar_classe_html(
-    classe: str,
-    tamanho: int,
-    *,
-    borda: str = "",
-    raio: str = "50%",
-    estilo_extra: str = "",
-    fallback_emoji: str = "",
-) -> str:
-    icone = carregar_icone_local(classe or "Desconhecida")
-    borda_css = f"border:{borda};" if borda else ""
-    if icone or not fallback_emoji:
-        src = icone or obter_icone_neutro_b64()
-        return (
-            f'<img src="{src}" width="{tamanho}" height="{tamanho}" alt="Ícone de classe" '
-            f'style="border-radius:{raio};{borda_css}object-fit:cover;flex-shrink:0;{estilo_extra}">'
-        )
-    return (
-        f'<div style="width:{tamanho}px;height:{tamanho}px;border-radius:{raio};{borda_css}'
-        f'background:#010A13;display:flex;align-items:center;justify-content:center;'
-        f'font-size:{max(14, tamanho // 2)}px;flex-shrink:0;{estilo_extra}">{fallback_emoji}</div>'
-    )
-
-
-def _formatar_badges_ranked_pvm(partida: dict) -> str:
-    if not bool(partida.get("is_ranked_pvm", False)):
-        return ""
-    pills = [
-        '<span style="display:inline-block;background:rgba(10,200,185,0.16);color:#0AC8B9;'
-        'border:1px solid rgba(10,200,185,0.45);font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:4px;">🏅 PvM Rankeado</span>'
-    ]
-    if partida.get("adjusted_level"):
-        pills.append(
-            f'<span style="display:inline-block;background:rgba(200,170,110,0.14);color:#C8AA6E;'
-            f'border:1px solid rgba(200,170,110,0.4);font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:4px;">'
-            f'⚖️ Nív. {int(partida["adjusted_level"])}</span>'
-        )
-    dungeon_name = str(partida.get("dungeon_name") or "").strip()
-    if dungeon_name:
-        pills.append(
-            f'<span style="display:inline-block;background:rgba(59,130,246,0.14);color:#93C5FD;'
-            f'border:1px solid rgba(59,130,246,0.35);font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:4px;">'
-            f'🏰 {escape(dungeon_name)}</span>'
-        )
-    return " ".join(pills)
-
-
-def _navegar_query(params: dict | None = None, pagina: str | None = None):
-    st.query_params.clear()
-    for chave, valor in (params or {}).items():
-        st.query_params[chave] = valor
-    if pagina is not None:
-        st.session_state["pagina_atual"] = pagina
-    st.rerun()
-
-
 def _renderizar_estado_vazio_publico(titulo: str, mensagem: str):
     st.title(titulo)
     st.info(mensagem)
     if st.button("Voltar à página inicial"):
-        _navegar_query(pagina="inicio")
+        navegar_query(pagina="inicio")
     renderizar_rodape_publico()
-
-
-def _renderizar_cta_companion(rotulo: str = "⬇️ Baixar WakfuCombatSync.exe (Windows)"):
-    url = obter_url_download_companion()
-    if url:
-        st.link_button(rotulo, url, type="primary", use_container_width=True)
-        return
-
-    agente = carregar_companion_agent()
-    if agente:
-        st.download_button(
-            rotulo,
-            data=agente,
-            file_name="WakfuCombatSync.exe",
-            mime="application/vnd.microsoft.portable-executable",
-            type="primary",
-            use_container_width=True,
-        )
-    else:
-        st.button("⬇️ Instalador indisponível neste servidor", disabled=True, use_container_width=True)
-
-
-def _renderizar_botao_copiar_link(rotulo: str):
-    label = escape(rotulo, quote=True)
-    components.html(
-        f"""
-        <button onclick="copyPublicUrl()" style="background:#0b7775;color:#fff;border:0;border-radius:6px;padding:9px 14px;font-weight:700;cursor:pointer;width:100%;">
-          {label}
-        </button>
-        <div id="copy-status" style="margin-top:4px;text-align:center;color:#0AC8B9;font:11.5px sans-serif"></div>
-        <script>
-          async function copyPublicUrl() {{
-            const url = window.parent.location.href;
-            try {{
-              await window.parent.navigator.clipboard.writeText(url);
-              document.getElementById('copy-status').textContent = 'Link copiado!';
-            }} catch (error) {{
-              const field = window.parent.document.createElement('textarea');
-              field.value = url;
-              window.parent.document.body.appendChild(field);
-              field.select();
-              window.parent.document.execCommand('copy');
-              field.remove();
-              document.getElementById('copy-status').textContent = 'Link copiado!';
-            }}
-          }}
-        </script>
-        """,
-        height=58,
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -219,81 +112,100 @@ def renderizar_conteudo_popover_conta(
         border-left:3px solid #0AC8B9;border-radius:7px;padding:9px 11px;margin-bottom:10px;
         font-size:12px;color:#F0E6D2;line-height:1.45;">
             <b style="color:#0AC8B9;">🏅 Participe do projeto desde o início!</b><br>
-            Baixe o <b>Companion Agent</b> para criar sua conta, sincronizar suas DGs moduladas automaticamente
+            Baixe o <b>Companion Agent</b> para criar sua conta, sincronizar suas DGs moduladas (Estase 2+)
             e garantir a <b>badge exclusiva de Fundador</b> no seu perfil.
         </div>
         """)
-        _renderizar_cta_companion("⬇️ Baixar Companion Agent (Windows)")
+        renderizar_cta_companion("⬇️ Baixar Companion Agent (Windows)")
         _html_publico("""
         <div style="font-size:11.5px;color:#C8C5BD;line-height:1.55;margin-top:8px;">
             <b>Como criar sua conta:</b><br>
             1. Instale e abra o <b>WakfuCombatSync.exe</b> no Windows.<br>
             2. Selecione <b>Criar conta</b> e cadastre seu e-mail, senha e personagens.<br>
-            3. Jogue suas DGs moduladas normalmente para entrar no Ranking e desbloquear a <b>badge Fundador</b>.<br>
+            3. Vença DGs moduladas (Estase 2+) para conquistar o elo <b>🪵 Madeira de Freixo</b> e subir no Ranking.<br>
             4. Use o mesmo e-mail e senha ao lado para acessar por aqui.
         </div>
         """)
 
 
 # ---------------------------------------------------------------------------
-# Normalização de partidas públicas para Feed, Busca e Rankings
+# Normalização unificada de partidas públicas
 # ---------------------------------------------------------------------------
 
-def _normalizar_partida_para_exibicao(partida: dict) -> dict:
-    jogadores = [dict(p) for p in (partida.get("participants") or [])]
+def _analisar_estrutura_combate(partida: dict) -> dict:
+    jogadores = [dict(p) for p in (partida.get("participants") or []) if p.get("character_name")]
+    participantes = [str(p["character_name"]) for p in jogadores]
     classes_json = partida.get("classes_json") or {}
     classes = {
-        str(p.get("character_name")): str(
-            classes_json.get(p["character_name"], p.get("class_name") or "Desconhecida") or "Desconhecida"
-        )
-        for p in jogadores
-        if p.get("character_name")
+        nome: str(classes_json.get(nome, p.get("class_name") or "Desconhecida") or "Desconhecida")
+        for p, nome in zip(jogadores, participantes)
     }
 
     eventos = normalizar_eventos(partida.get("telemetry_json"), jogadores)
     classes = inferir_classes_por_eventos(classes, eventos)
-    participantes = list(classes)
-    tipo = classificar_tipo_combate(classes, partida.get("match_type"))
-    partida["_is_mob_comum_ignorado"] = tipo == "Ignorado"
-    partida["_is_unranked_pvm_ignorado"] = tipo == "PvM" and not bool(partida.get("is_ranked_pvm", False))
+    tipo_bruto = classificar_tipo_combate(classes, partida.get("match_type"))
 
-    if tipo in {"PvM", "Ignorado"}:
+    if tipo_bruto in {"PvM", "Ignorado"}:
         times = times_padrao_pvm(participantes, classes, eventos)
-        partida["match_type"] = "PvM"
+        tipo_normalizado = "PvM"
     else:
-        times = {str(p.get("character_name") or ""): str(p.get("team") or "Azul") for p in jogadores}
+        times = {str(p["character_name"]): str(p.get("team") or "Azul") for p in jogadores}
+        tipo_normalizado = tipo_bruto
+
+    knockouts = {str(nome): int(turno) for nome, turno in (partida.get("knockouts_json") or {}).items()}
+    vencedor = deduzir_vencedor_por_eliminacao(participantes, times, knockouts, partida.get("winner_team"))
 
     for jogador in jogadores:
-        nome = str(jogador.get("character_name") or "")
+        nome = str(jogador["character_name"])
         jogador["class_name"] = classes.get(nome, "Desconhecida")
         jogador["team"] = times.get(nome, jogador.get("team") or "Azul")
 
-    vencedor = deduzir_vencedor_por_eliminacao(
-        participantes,
-        times,
-        partida.get("knockouts_json") or {},
-        partida.get("winner_team"),
-    )
-    if vencedor:
-        partida["winner_team"] = vencedor
+    return {
+        "jogadores": jogadores,
+        "participantes": participantes,
+        "classes": classes,
+        "times": times,
+        "eventos": eventos,
+        "knockouts": knockouts,
+        "tipo_bruto": tipo_bruto,
+        "tipo_normalizado": tipo_normalizado,
+        "vencedor": vencedor,
+    }
 
-    partida["participants"] = jogadores
-    partida["classes_json"] = classes
+
+def _normalizar_partida_para_exibicao(partida: dict) -> dict:
+    analise = _analisar_estrutura_combate(partida)
+    partida["_is_mob_comum_ignorado"] = analise["tipo_bruto"] == "Ignorado"
+    partida["_is_unranked_pvm_ignorado"] = analise["tipo_bruto"] == "PvM" and not bool(partida.get("is_ranked_pvm", False))
+    partida["match_type"] = analise["tipo_normalizado"]
+    if analise["vencedor"]:
+        partida["winner_team"] = analise["vencedor"]
+    partida["participants"] = analise["jogadores"]
+    partida["classes_json"] = analise["classes"]
     return partida
 
 
 def _filtrar_partidas_publicas_visiveis(partidas: list) -> list:
     visiveis = []
     for partida in partidas:
-        normalizada = _normalizar_partida_para_exibicao(dict(partida))
-        if not normalizada.get("_is_mob_comum_ignorado") and not normalizada.get("_is_unranked_pvm_ignorado"):
-            visiveis.append(normalizada)
+        norm = _normalizar_partida_para_exibicao(dict(partida))
+        if not norm.get("_is_mob_comum_ignorado") and not norm.get("_is_unranked_pvm_ignorado"):
+            visiveis.append(norm)
     return visiveis
 
 
 # ---------------------------------------------------------------------------
 # Cards de busca e feed público
 # ---------------------------------------------------------------------------
+
+def _selecionar_personagem_destaque(chars: list, termo_buscado: str) -> dict | None:
+    termo_cf = termo_buscado.strip().casefold()
+    return (
+        next((c for c in chars if str(c.get("nome") or "").strip().casefold() == termo_cf), None)
+        or next((c for c in chars if termo_cf and termo_cf in str(c.get("nome") or "").casefold()), None)
+        or (chars[0] if chars else None)
+    )
+
 
 def _renderizar_card_perfil_busca(
     perfil: dict,
@@ -307,29 +219,21 @@ def _renderizar_card_perfil_busca(
     servidor_exibir = str(perfil.get("servidor") or servidor_padrao or "Ogrest")
     eh_registrado = bool(perfil.get("is_registrado", True))
 
-    termo_cf = termo_buscado.strip().casefold()
-    char_envolvido = next(
-        (c for c in chars if str(c.get("nome") or "").strip().casefold() == termo_cf),
-        None,
-    ) or next(
-        (c for c in chars if termo_cf and termo_cf in str(c.get("nome") or "").casefold()),
-        None,
-    ) or (chars[0] if chars else None)
-
+    char_envolvido = _selecionar_personagem_destaque(chars, termo_buscado)
     nome_char = str((char_envolvido or {}).get("nome") or nome_conta or termo_buscado or "Jogador")
     classe_principal = str((char_envolvido or {}).get("classe") or "Desconhecida")
     nivel_char = (char_envolvido or {}).get("nivel")
     nivel_txt = f" · Nv.{nivel_char}" if nivel_char else ""
 
     borda_cor = "#C8AA6E" if eh_registrado else "#F59E0B"
-    avatar_html = _avatar_classe_html(
+    avatar_html = avatar_classe_html(
         classe_principal, 48, borda=f"2px solid {borda_cor}", raio="10px", fallback_emoji="⚔️"
     )
 
     chip_envolvido = (
         f'<span style="display:inline-flex;align-items:center;gap:4px;background:#010A13;border:1px solid #1E2328;'
         f'border-radius:5px;padding:2px 7px;font-size:11px;color:#F0E6D2;">'
-        f'{_avatar_classe_html(classe_principal, 14, estilo_extra="vertical-align:middle;")} '
+        f'{avatar_classe_html(classe_principal, 14, estilo_extra="vertical-align:middle;")} '
         f'{escape(nome_char)} <span style="color:#A09B8C;">{escape(classe_principal)}{nivel_txt}</span></span>'
     )
     chip_conta = (
@@ -338,7 +242,6 @@ def _renderizar_card_perfil_busca(
         f'🔗 Conta TickTatics: {escape(nome_conta)}</span>'
         if eh_registrado and nome_conta else ""
     )
-
     badge_conta = (
         '<span style="background:rgba(10,200,185,0.16);color:#0AC8B9;border:1px solid rgba(10,200,185,0.4);'
         'font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;">✅ Conta Vinculada · Elegível ao Ranking</span>'
@@ -365,7 +268,43 @@ def _renderizar_card_perfil_busca(
         """)
     with c_btn:
         if st.button("Ver Perfil", key=f"{key_prefix}_search_profile_{indice}_{perfil.get('id')}", use_container_width=True):
-            _navegar_query({"player": nome_char, "server": servidor_exibir})
+            navegar_query({"player": nome_char, "server": servidor_exibir})
+
+
+def _bloco_destaque_partida(candidatos: list) -> str:
+    destaque = next((p for p in candidatos if p.get("is_mvp")), None) or (
+        max(candidatos, key=lambda p: float(p.get("score_mvp") or 0.0)) if candidatos else None
+    )
+    if not destaque:
+        return '<div style="font-size:12px;color:#A09B8C;">Sem destaque</div>'
+
+    av_mvp = avatar_classe_html(
+        destaque.get("class_name") or "Desconhecida", 34, borda="2px solid #C8AA6E", fallback_emoji="👑"
+    )
+    nome_dest = escape(str(destaque.get("character_name") or "Jogador"))
+    score_dest = float(destaque.get("score_mvp") or 0.0)
+    tag_dest = (
+        '<span style="background:#C8AA6E;color:#010A13;font-weight:800;font-size:9.5px;padding:1px 5px;border-radius:3px;">👑 MVP</span>'
+        if destaque.get("is_mvp") else
+        '<span style="color:#A09B8C;font-size:10px;">Destaque</span>'
+    )
+    return (
+        f'<div style="display:flex;align-items:center;gap:9px;min-width:0;">{av_mvp}'
+        f'<div style="min-width:0;overflow:hidden;">'
+        f'<div style="font-size:13px;font-weight:700;color:#F0E6D2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{nome_dest}</div>'
+        f'<div style="font-size:10.5px;color:#A09B8C;">{tag_dest} • <b style="color:#C8AA6E;">{score_dest:.1f} pts</b></div>'
+        f'</div></div>'
+    )
+
+
+def _lista_mini_time(lista: list) -> str:
+    itens = [
+        f'<div style="display:flex;align-items:center;font-size:11px;color:#C8C5BD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px;">'
+        f'{avatar_classe_html(p.get("class_name") or "Desconhecida", 13, estilo_extra="vertical-align:middle;margin-right:3px;")}'
+        f'<span style="overflow:hidden;text-overflow:ellipsis;">{escape(str(p.get("character_name") or "?"))}</span></div>'
+        for p in lista[:MAX_PLAYERS_PER_TEAM]
+    ]
+    return "".join(itens) or '<div style="font-size:11px;color:#78716C;">—</div>'
 
 
 def _renderizar_cartao_partida(partida: dict, indice: int, key_prefix: str = "public"):
@@ -385,48 +324,20 @@ def _renderizar_cartao_partida(partida: dict, indice: int, key_prefix: str = "pu
     ranked_info_html = ""
     if bool(partida.get("is_ranked_pvm", False)):
         lvl_str = f" • Nív. {int(partida['adjusted_level'])}" if partida.get("adjusted_level") else ""
+        stasis_str = f" • Estase {int(partida['stasis_level'])}" if partida.get("stasis_level") else ""
         dungeon_name = str(partida.get("dungeon_name") or "").strip()
         dg_str = (
             f"<div style='font-size:10px;color:#93C5FD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>"
             f"🏰 {escape(dungeon_name)}</div>"
             if dungeon_name else ""
         )
-        ranked_info_html = f"<div style='font-size:10px;font-weight:800;color:#0AC8B9;margin-top:2px;'>🏅 Rankeado{lvl_str}</div>{dg_str}"
+        ranked_info_html = (
+            f"<div style='font-size:10px;font-weight:800;color:#0AC8B9;margin-top:2px;'>"
+            f"🏅 Rankeado{lvl_str}{stasis_str}</div>{dg_str}"
+        )
 
     candidatos_destaque = azuis if partida.get("match_type") == "PvM" and azuis else jogadores
-    destaque = next((p for p in candidatos_destaque if p.get("is_mvp")), None) or (
-        max(candidatos_destaque, key=lambda p: float(p.get("score_mvp") or 0.0)) if candidatos_destaque else None
-    )
-    if destaque:
-        av_mvp = _avatar_classe_html(
-            destaque.get("class_name") or "Desconhecida", 34, borda="2px solid #C8AA6E", fallback_emoji="👑"
-        )
-        nome_dest = escape(str(destaque.get("character_name") or "Jogador"))
-        score_dest = float(destaque.get("score_mvp") or 0.0)
-        tag_dest = (
-            '<span style="background:#C8AA6E;color:#010A13;font-weight:800;font-size:9.5px;padding:1px 5px;border-radius:3px;">👑 MVP</span>'
-            if destaque.get("is_mvp") else
-            '<span style="color:#A09B8C;font-size:10px;">Destaque</span>'
-        )
-        bloco_destaque = (
-            f'<div style="display:flex;align-items:center;gap:9px;min-width:0;">{av_mvp}'
-            f'<div style="min-width:0;overflow:hidden;">'
-            f'<div style="font-size:13px;font-weight:700;color:#F0E6D2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{nome_dest}</div>'
-            f'<div style="font-size:10.5px;color:#A09B8C;">{tag_dest} • <b style="color:#C8AA6E;">{score_dest:.1f} pts</b></div>'
-            f'</div></div>'
-        )
-    else:
-        bloco_destaque = '<div style="font-size:12px;color:#A09B8C;">Sem destaque</div>'
-
-    def _mini_time(lista: list) -> str:
-        itens = [
-            f'<div style="display:flex;align-items:center;font-size:11px;color:#C8C5BD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px;">'
-            f'{_avatar_classe_html(p.get("class_name") or "Desconhecida", 13, estilo_extra="vertical-align:middle;margin-right:3px;")}'
-            f'<span style="overflow:hidden;text-overflow:ellipsis;">{escape(str(p.get("character_name") or "?"))}</span></div>'
-            for p in lista[:MAX_PLAYERS_PER_TEAM]
-        ]
-        return "".join(itens) or '<div style="font-size:11px;color:#78716C;">—</div>'
-
+    bloco_destaque = _bloco_destaque_partida(candidatos_destaque)
     timestamp = _formatar_timestamp(partida.get("match_timestamp"))
     modo = escape(str(partida.get("match_type") or "Partida"))
     turnos = partida.get("turn_count") or "?"
@@ -434,7 +345,7 @@ def _renderizar_cartao_partida(partida: dict, indice: int, key_prefix: str = "pu
     c_card, c_btn = st.columns([5.3, 1.0], vertical_alignment="center")
     with c_card:
         _html_publico(f"""
-        <div style="display:grid;grid-template-columns:126px 158px 1fr 1fr;align-items:center;gap:10px;
+        <div style="display:grid;grid-template-columns:136px 158px 1fr 1fr;align-items:center;gap:10px;
         background:{bg_card};border:1px solid #1E2328;border-left:4px solid {cor_status};border-radius:6px;padding:9px 12px;min-height:70px;">
             <div style="min-width:0;">
                 <div style="font-size:10.5px;font-weight:700;color:#A09B8C;">{modo} • {escape(timestamp)}</div>
@@ -445,17 +356,17 @@ def _renderizar_cartao_partida(partida: dict, indice: int, key_prefix: str = "pu
             {bloco_destaque}
             <div style="display:flex;flex-direction:column;gap:1px;">
                 <div style="font-size:9.5px;font-weight:800;color:#3b82f6;text-transform:uppercase;margin-bottom:2px;">Azul</div>
-                {_mini_time(azuis)}
+                {_lista_mini_time(azuis)}
             </div>
             <div style="display:flex;flex-direction:column;gap:1px;">
                 <div style="font-size:9.5px;font-weight:800;color:#ef4444;text-transform:uppercase;margin-bottom:2px;">Vermelho</div>
-                {_mini_time(vermelhos)}
+                {_lista_mini_time(vermelhos)}
             </div>
         </div>
         """)
     with c_btn:
         if st.button("Abrir", key=f"{key_prefix}_match_{indice}_{partida.get('match_id')}", use_container_width=True):
-            _navegar_query({"match": str(partida.get("match_id"))})
+            navegar_query({"match": str(partida.get("match_id"))})
 
 
 def _renderizar_lista_partidas_paginada(partidas: list, key_prefix: str):
@@ -500,7 +411,7 @@ def renderizar_busca_publica(key_prefix: str = "home", servidor_padrao: str = ""
     if buscar and termo.strip():
         match = carregar_partida_publica(termo.strip())
         if match:
-            _navegar_query({"match": str(match["match_id"])})
+            navegar_query({"match": str(match["match_id"])})
         st.session_state[chave_exec] = termo.strip()
         st.session_state[chave_srv] = servidor
 
@@ -532,14 +443,16 @@ def _conteudo_popup_ranking_meta():
     st.markdown(
         f"""
         ### Como funciona o Ranking & Meta na Temporada 0 (Beta)?
-        Nesta temporada, o **Ranking de Jogadores** e o **Meta de Classes** avaliam **exclusivamente partidas PvM em Calabouços (DGs) com nível modulado (Estase Modulado)**.
+        Nesta temporada, o **Ranking de Jogadores**, os **Elos PvM** e o **Meta de Classes** avaliam **exclusivamente partidas PvM em Calabouços (DGs) e Chefes Supremos com nível modulado (Estase 2+)**.
 
         > *Partidas PvP continuam visíveis no feed recente e no seu perfil, mas o modo PvP rankeado ficará para temporadas futuras.*
 
-        * **🏰 O que entra na conta:** Apenas runs válidas em calabouços modulados sincronizadas pela comunidade — exigindo **Estase 5+** nas faixas abaixo do nível 200 (até o nível 185) e **Estase 2+** a partir do nível 200. Para entrar na tabela oficial de jogadores da temporada, é necessário ter uma **conta vinculada** e completar no mínimo **{MIN_PARTIDAS_RANKING} partidas válidas** no servidor.
-        * **⭐ Score TT (Desempenho na DG):** Mede o seu impacto real dentro do calabouço — dano causado aos monstros e chefes, cura em aliados, geração de armadura/escudo, controle de PA/PM, remoção de resistência e sobrevivência.
-        * **👑 Índice de Ranking & MVPs:** Combina o seu Score TT médio com a taxa de vitória e conquistas de **MVP** nas DGs moduladas para definir sua posição.
-        * **📊 Meta de Classes (PvM):** Coleta dados de **todas** as partidas moduladas válidas (incluindo personagens sem conta vinculada) para calcular taxa de vitória, popularidade e Score TT médio de cada classe.
+        - **🏰 O que entra na conta:** Runs válidas em calabouços modulados sincronizadas pela comunidade a partir do **Estase 2+** (com bônus de pontos a partir do **Estase 5+**). Para entrar na tabela oficial de classificação da temporada, é necessário ter uma **conta vinculada** e completar no mínimo **{MIN_PARTIDAS_RANKING} partidas válidas** no servidor.
+        - **🪵 Escada de Elos PvM (Temporada 0):** Ao vencer sua primeira DG rankeada (**Estase 2+**), você conquista o elo **🪵 Madeira de Freixo** (1 pt). A evolução exige pontos e marcos de dificuldade:
+          - **⛏️ Ferro de Incarnam** (8 pts + 1 DG **Estase 3+**) → **🛡️ Bronze Rúnico** (20 pts + 1 DG **Estase 4+**) → **✨ Prata Astral** (35 pts + 1 DG **Estase 5+**) → **🪙 Ouro de Kama** (60 pts + 2 DGs **Estase 5+** e 1 Chefe Supremo) → **💚 Esmeralda Polida** → **💎 Diamante Polido** → **📜 Mestre dos Doze** → **⚡ Semideus** → **👑 Divindade do Inglorium**.
+        - **⭐ Score TT (Desempenho na DG):** Mede o seu impacto real dentro do calabouço — dano causado aos monstros e chefes, cura em aliados, geração de armadura/escudo, controle de PA/PM, remoção de resistência e sobrevivência.
+        - **👑 Índice de Ranking & MVPs:** Combina o seu Score TT médio com a taxa de vitória e conquistas de **MVP** nas DGs moduladas para definir sua posição.
+        - **📊 Meta de Classes (PvM):** Coleta dados de **todas** as partidas moduladas válidas (incluindo personagens sem conta vinculada) para calcular taxa de vitória, popularidade e Score TT médio de cada classe.
 
         ---
 
@@ -548,11 +461,11 @@ def _conteudo_popup_ranking_meta():
         Por isso, **baixar o nosso app de sincronização (Companion Agent) é fundamental**:
 
         1. **Sincronização automática:** Lê suas DGs em segundo plano com total segurança, sem interferir no jogo.
-        2. **Seu perfil sempre atualizado:** Cada run modulada sobe direto para o seu histórico público e atualiza sua posição no ranking.
+        2. **Seu perfil sempre atualizado:** Cada run modulada sobe direto para o seu histórico público e atualiza seu elo e posição no ranking.
         3. **Dados reais para toda a comunidade:** Quanto mais jogadores sincronizando, mais preciso fica o Meta de classes e calabouços.
         """
     )
-    _renderizar_cta_companion("⬇️ Baixar Companion Agent (Windows)")
+    renderizar_cta_companion("⬇️ Baixar Companion Agent (Windows)")
     st.caption(
         "Passo a passo: 1. Baixe e abra o WakfuCombatSync.exe • "
         "2. Crie sua conta ou entre • 3. Faça suas DGs moduladas normalmente!"
@@ -604,9 +517,16 @@ def _renderizar_faq_publico():
         (
             "Como funciona o Ranking & Meta na Temporada 0 (Beta)?",
             f"Na Temporada 0, o ranking individual e o Meta de classes avaliam **exclusivamente partidas PvM em "
-            f"Calabouços (DGs) com nível modulado** (**Estase 5+** nas faixas abaixo do nível 200 e **Estase 2+** a partir "
-            f"do nível 200). Para entrar na tabela oficial do servidor, é necessário ter uma conta vinculada e "
+            f"Calabouços (DGs) e Chefes Supremos com nível modulado a partir do Estase 2+** (com bônus de pontuação no "
+            f"Estase 5+). Para entrar na tabela oficial do servidor, é necessário ter uma conta vinculada e "
             f"completar pelo menos **{MIN_PARTIDAS_RANKING} partidas válidas**.",
+        ),
+        (
+            "Como funcionam os Elos PvM e o elo Madeira de Freixo?",
+            "Ao vencer sua primeira DG rankeada (**Estase 2+**), você desbloqueia o elo inicial **🪵 Madeira de Freixo** (1 pt). "
+            "Para subir pelos próximos tiers, você acumula pontos e cumpre marcos de dificuldade: **⛏️ Ferro de Incarnam** "
+            "(8 pts + Estase 3+), **🛡️ Bronze Rúnico** (20 pts + Estase 4+), **✨ Prata Astral** (35 pts + Estase 5+) e "
+            "**🪙 Ouro de Kama** (60 pts + 2 DGs Estase 5+ e 1 Chefe Supremo), avançando até **👑 Divindade do Inglorium**.",
         ),
         (
             "O que é o Score TT e como são definidos o MVP e o SVP?",
@@ -624,8 +544,7 @@ def _renderizar_faq_publico():
 
     col_faq_esq, col_faq_dir = st.columns(2, gap="medium")
     for idx, (pergunta, resposta) in enumerate(perguntas):
-        destino = col_faq_esq if idx % 2 == 0 else col_faq_dir
-        with destino:
+        with (col_faq_esq if idx % 2 == 0 else col_faq_dir):
             with st.expander(pergunta, expanded=False):
                 st.markdown(resposta)
 
@@ -651,22 +570,18 @@ def renderizar_rodape_publico():
 
 
 # ---------------------------------------------------------------------------
-# Página Dedicada de Rankings & Meta
+# Páginas: Rankings, Home, Perfil e Relatório de Partida
 # ---------------------------------------------------------------------------
 
 def renderizar_pagina_dedicada_rankings():
     partidas = _filtrar_partidas_publicas_visiveis(buscar_partidas_publicas(500))
     renderizar_pagina_rankings_e_meta(
         partidas,
-        on_voltar_inicio=lambda: _navegar_query(pagina="inicio"),
+        on_voltar_inicio=lambda: navegar_query(pagina="inicio"),
         on_abrir_como_funciona=_abrir_popup_ranking_meta,
     )
     renderizar_rodape_publico()
 
-
-# ---------------------------------------------------------------------------
-# Home Pública (Feed Recente + Rankings & Meta + FAQ + Rodapé)
-# ---------------------------------------------------------------------------
 
 def renderizar_home_publica():
     feed = _filtrar_partidas_publicas_visiveis(buscar_partidas_publicas(250))
@@ -691,20 +606,17 @@ def renderizar_home_publica():
             """)
         with col_acesse_rk:
             if st.button("Acesse ↗", key="btn_acesse_ranking_completo", type="primary", use_container_width=True):
-                _navegar_query({"page": "rankings"}, pagina="rankings")
+                navegar_query({"page": "rankings"}, pagina="rankings")
 
         if st.button("ℹ️ Como funciona o Ranking & Meta?", key="btn_como_funciona_ranking", use_container_width=True):
             _abrir_popup_ranking_meta()
 
         renderizar_painel_rankings_e_meta(feed)
 
+    renderizar_resumo_novidades_home()
     _renderizar_faq_publico()
     renderizar_rodape_publico()
 
-
-# ---------------------------------------------------------------------------
-# Perfil Público (Layout OP.GG unificado via ui.profile_view)
-# ---------------------------------------------------------------------------
 
 def _renderizar_perfil_publico(nome: str, servidor: str):
     perfil = carregar_perfil_publico(nome, servidor)
@@ -719,10 +631,6 @@ def _renderizar_perfil_publico(nome: str, servidor: str):
     renderizar_rodape_publico()
 
 
-# ---------------------------------------------------------------------------
-# Relatório Público de Partida
-# ---------------------------------------------------------------------------
-
 def _renderizar_relatorio_publico(match_id: str):
     partida = carregar_partida_publica(match_id)
     if not partida:
@@ -732,39 +640,22 @@ def _renderizar_relatorio_publico(match_id: str):
         )
         return
 
-    jogadores_registros = [r for r in (partida.get("participants") or []) if r.get("character_name")]
-    participantes = [r["character_name"] for r in jogadores_registros]
-    config_times = {r["character_name"]: r.get("team") or "Azul" for r in jogadores_registros}
-    classes_json = partida.get("classes_json") or {}
-    config_classes = {
-        r["character_name"]: classes_json.get(r["character_name"], r.get("class_name") or "Desconhecida")
-        for r in jogadores_registros
-    }
-    knockouts = {str(name): int(turn) for name, turn in (partida.get("knockouts_json") or {}).items()}
-    eventos = normalizar_eventos(partida.get("telemetry_json"), jogadores_registros)
-    config_classes = inferir_classes_por_eventos(config_classes, eventos)
-
-    tipo_combate = classificar_tipo_combate(config_classes, partida.get("match_type"))
-    if tipo_combate in {"PvM", "Ignorado"}:
-        config_times = times_padrao_pvm(participantes, config_classes, eventos)
-        tipo_combate = "PvM"
+    analise = _analisar_estrutura_combate(partida)
+    participantes = analise["participantes"]
+    config_times = analise["times"]
+    config_classes = analise["classes"]
+    knockouts = analise["knockouts"]
+    eventos = analise["eventos"]
+    vencedor = analise["vencedor"]
 
     df = pd.DataFrame(eventos, columns=["Turno", "Atacante", "Alvo", "Tipo", "Valor", "Magia", "Detalhe"])
     nocauteados = set(knockouts)
-    vencedor = deduzir_vencedor_por_eliminacao(participantes, config_times, knockouts, partida.get("winner_team"))
     scores, papeis = calcular_pontuacao_mvp(df, participantes, nocauteados, DEFAULT_SCORE_TT_WEIGHTS, config_times)
     mvp, svp = identificar_mvp_e_svp(participantes, config_times, scores, vencedor, nocauteados)
-    badges = (
-        calcular_badges_partida(df, participantes, config_times, config_classes, knockouts)
-        if not df.empty else {}
-    )
+    badges = calcular_badges_partida(df, participantes, config_times, config_classes, knockouts) if not df.empty else {}
 
-    resultado_txt = (
-        "AZUL VENCEU" if vencedor == "Azul"
-        else "VERMELHO VENCEU" if vencedor == "Vermelho"
-        else "INDEFINIDO"
-    )
-    titulo = f"{tipo_combate or partida.get('match_type') or 'Partida'} · {resultado_txt} · {match_id}"
+    resultado_txt = "AZUL VENCEU" if vencedor == "Azul" else ("VERMELHO VENCEU" if vencedor == "Vermelho" else "INDEFINIDO")
+    titulo = f"{analise['tipo_normalizado'] or partida.get('match_type') or 'Partida'} · {resultado_txt} · {match_id}"
     total_turnos = partida.get("turn_count") or (int(df["Turno"].max()) if not df.empty else 0)
 
     col_tit, col_btn = st.columns([4.5, 1.2], vertical_alignment="center")
@@ -774,15 +665,20 @@ def _renderizar_relatorio_publico(match_id: str):
             f"{titulo} · {_formatar_timestamp(partida.get('match_timestamp'))} · "
             f"{total_turnos} turnos · Score TT {SCORE_TT_VERSION}"
         )
-        badges_ranked = _formatar_badges_ranked_pvm(partida)
+        badges_ranked = formatar_badges_ranked_pvm(
+            is_ranked_pvm=bool(partida.get("is_ranked_pvm", False)),
+            stasis_level=partida.get("stasis_level"),
+            adjusted_level=partida.get("adjusted_level"),
+            dungeon_name=str(partida.get("dungeon_name") or ""),
+        )
         if badges_ranked:
             _html_publico(f'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;">{badges_ranked}</div>')
     with col_btn:
-        _renderizar_botao_copiar_link("🔗 Copiar Link da Partida")
+        renderizar_botao_copiar_link("🔗 Copiar Link da Partida")
 
     if not eventos:
         st.warning("A partida contém apenas estatísticas agregadas; eventos detalhados não estão disponíveis para gráficos ou timeline.")
-        st.dataframe(pd.DataFrame(jogadores_registros), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(analise["jogadores"]), use_container_width=True, hide_index=True)
         renderizar_rodape_publico()
         return
 
@@ -822,10 +718,6 @@ def _renderizar_relatorio_publico(match_id: str):
 
     renderizar_rodape_publico()
 
-
-# ---------------------------------------------------------------------------
-# Roteador público
-# ---------------------------------------------------------------------------
 
 def renderizar_rota_publica(route: dict):
     if route["type"] == "match":

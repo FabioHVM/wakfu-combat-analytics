@@ -22,16 +22,27 @@ BADGES_PERMANENTES_CATALOGO = {
 }
 
 TIERS_ELO_PVM = [
-    {"nome": "Divindade do Inglorium", "icone": "👑", "pontos_min": 300, "supremos_min": 15, "supremos_141_min": 10, "cor": "#C8AA6E", "borda": "#C8AA6E"},
-    {"nome": "Semideus", "icone": "⚡", "pontos_min": 245, "supremos_min": 11, "supremos_141_min": 7, "cor": "#0AC8B9", "borda": "rgba(10,200,185,0.55)"},
-    {"nome": "Mestre dos Doze", "icone": "📜", "pontos_min": 195, "supremos_min": 8, "supremos_141_min": 4, "cor": "#A855F7", "borda": "rgba(168,85,247,0.5)"},
-    {"nome": "Diamante Polido", "icone": "💎", "pontos_min": 140, "supremos_min": 5, "supremos_141_min": 2, "cor": "#38BDF8", "borda": "rgba(56,189,248,0.5)"},
-    {"nome": "Esmeralda Polida", "icone": "💚", "pontos_min": 90, "supremos_min": 3, "supremos_141_min": 0, "cor": "#10B981", "borda": "rgba(16,185,129,0.5)"},
-    {"nome": "Ouro de Kama", "icone": "🪙", "pontos_min": 50, "supremos_min": 1, "supremos_141_min": 0, "cor": "#EAB308", "borda": "rgba(234,179,8,0.5)"},
-    {"nome": "Prata Astral", "icone": "✨", "pontos_min": 25, "supremos_min": 0, "supremos_141_min": 0, "cor": "#CBD5E1", "borda": "rgba(148,163,184,0.45)"},
-    {"nome": "Bronze Rúnico", "icone": "🛡️", "pontos_min": 10, "supremos_min": 0, "supremos_141_min": 0, "cor": "#D97706", "borda": "rgba(217,119,6,0.45)"},
-    {"nome": "Ferro de Incarnam", "icone": "⛏️", "pontos_min": 1, "supremos_min": 0, "supremos_141_min": 0, "cor": "#94A3B8", "borda": "rgba(148,163,184,0.35)"},
+    {"nome": "Divindade do Inglorium", "icone": "👑", "pontos_min": 320, "supremos_min": 15, "supremos_141_min": 10, "estase_5_min": 2, "cor": "#C8AA6E", "borda": "#C8AA6E"},
+    {"nome": "Semideus", "icone": "⚡", "pontos_min": 260, "supremos_min": 11, "supremos_141_min": 7, "estase_5_min": 2, "cor": "#0AC8B9", "borda": "rgba(10,200,185,0.55)"},
+    {"nome": "Mestre dos Doze", "icone": "📜", "pontos_min": 205, "supremos_min": 8, "supremos_141_min": 4, "estase_5_min": 2, "cor": "#A855F7", "borda": "rgba(168,85,247,0.5)"},
+    {"nome": "Diamante Polido", "icone": "💎", "pontos_min": 150, "supremos_min": 5, "supremos_141_min": 2, "estase_5_min": 2, "cor": "#38BDF8", "borda": "rgba(56,189,248,0.5)"},
+    {"nome": "Esmeralda Polida", "icone": "💚", "pontos_min": 100, "supremos_min": 3, "supremos_141_min": 0, "estase_5_min": 2, "cor": "#10B981", "borda": "rgba(16,185,129,0.5)"},
+    {"nome": "Ouro de Kama", "icone": "🪙", "pontos_min": 60, "supremos_min": 1, "supremos_141_min": 0, "estase_5_min": 2, "cor": "#EAB308", "borda": "rgba(234,179,8,0.5)"},
+    {"nome": "Prata Astral", "icone": "✨", "pontos_min": 35, "supremos_min": 0, "supremos_141_min": 0, "estase_5_min": 1, "cor": "#CBD5E1", "borda": "rgba(148,163,184,0.45)"},
+    {"nome": "Bronze Rúnico", "icone": "🛡️", "pontos_min": 20, "supremos_min": 0, "supremos_141_min": 0, "estase_4_min": 1, "cor": "#D97706", "borda": "rgba(217,119,6,0.45)"},
+    {"nome": "Ferro de Incarnam", "icone": "⛏️", "pontos_min": 8, "supremos_min": 0, "supremos_141_min": 0, "estase_3_min": 1, "cor": "#94A3B8", "borda": "rgba(148,163,184,0.35)"},
+    {"nome": "Madeira de Freixo", "icone": "🪵", "pontos_min": 1, "supremos_min": 0, "supremos_141_min": 0, "cor": "#A16207", "borda": "rgba(161,98,7,0.45)"},
 ]
+
+_TIER_SEM_ELO = {
+    "nome": "Sem Elo",
+    "icone": "⚔️",
+    "cor": "#9BA8B5",
+    "borda": "#3C3C41",
+    "pontos_min": 0,
+    "supremos_min": 0,
+    "supremos_141_min": 0,
+}
 
 ORDEM_ELOS = {tier["nome"]: idx for idx, tier in enumerate(reversed(TIERS_ELO_PVM), start=1)}
 
@@ -47,24 +58,31 @@ def calcular_pontos_vitoria_pvm(
     estase = int(stasis_level or 0)
 
     if tipo == "ultimate_boss":
-        if nivel >= 201:
-            pontos = 8
-        elif nivel >= 141:
-            pontos = 5
-        else:
-            pontos = 3
+        pontos = 8 if nivel >= 201 else (5 if nivel >= 141 else 3)
     else:
-        if nivel >= 186:
-            pontos = 3
-        elif nivel >= 111:
-            pontos = 2
-        else:
-            pontos = 1
+        pontos = 3 if nivel >= 186 else (2 if nivel >= 111 else 1)
 
-    if estase >= 5:
-        pontos += 1
+    return pontos + (1 if estase >= 5 else 0)
 
-    return pontos
+
+def _cumpre_requisitos_tier(
+    tier: dict,
+    *,
+    pontos: int,
+    supremos: int,
+    supremos_141: int,
+    estase_3: int,
+    estase_4: int,
+    estase_5: int,
+) -> bool:
+    return (
+        pontos >= tier["pontos_min"]
+        and supremos >= tier.get("supremos_min", 0)
+        and supremos_141 >= tier.get("supremos_141_min", 0)
+        and estase_3 >= tier.get("estase_3_min", 0)
+        and estase_4 >= tier.get("estase_4_min", 0)
+        and estase_5 >= tier.get("estase_5_min", 0)
+    )
 
 
 def determinar_tier_pvm(
@@ -72,30 +90,30 @@ def determinar_tier_pvm(
     vitorias_supremo: int,
     pontos: int | None = None,
     vitorias_supremo_141: int | None = None,
+    *,
+    vitorias_estase_3: int | None = None,
+    vitorias_estase_4: int | None = None,
+    vitorias_estase_5: int | None = None,
 ) -> dict:
-    pontos_totais = (
-        int(pontos)
-        if pontos is not None
-        else (vitorias_calabouco + (vitorias_supremo * 3))
-    )
-    ub_141 = int(vitorias_supremo_141) if vitorias_supremo_141 is not None else vitorias_supremo
+    total_vitorias = int(vitorias_calabouco) + int(vitorias_supremo)
+    pontos_totais = int(pontos) if pontos is not None else (vitorias_calabouco + (vitorias_supremo * 3))
+    ub_141 = int(vitorias_supremo_141) if vitorias_supremo_141 is not None else int(vitorias_supremo)
+    e3 = int(vitorias_estase_3) if vitorias_estase_3 is not None else total_vitorias
+    e4 = int(vitorias_estase_4) if vitorias_estase_4 is not None else total_vitorias
+    e5 = int(vitorias_estase_5) if vitorias_estase_5 is not None else total_vitorias
 
-    tier_atual = {
-        "nome": "Sem Elo",
-        "icone": "⚔️",
-        "cor": "#9BA8B5",
-        "borda": "#3C3C41",
-        "pontos_min": 0,
-        "supremos_min": 0,
-        "supremos_141_min": 0,
-    }
+    tier_atual = _TIER_SEM_ELO
     proximo_tier = TIERS_ELO_PVM[-1]
 
     for idx, tier in enumerate(TIERS_ELO_PVM):
-        if (
-            pontos_totais >= tier["pontos_min"]
-            and vitorias_supremo >= tier["supremos_min"]
-            and ub_141 >= tier.get("supremos_141_min", 0)
+        if _cumpre_requisitos_tier(
+            tier,
+            pontos=pontos_totais,
+            supremos=int(vitorias_supremo),
+            supremos_141=ub_141,
+            estase_3=e3,
+            estase_4=e4,
+            estase_5=e5,
         ):
             tier_atual = tier
             proximo_tier = TIERS_ELO_PVM[idx - 1] if idx > 0 else None
@@ -108,9 +126,12 @@ def determinar_tier_pvm(
         "borda": tier_atual["borda"],
         "pontos_min_atual": tier_atual["pontos_min"],
         "pontos": pontos_totais,
-        "vitorias_calabouco": vitorias_calabouco,
-        "vitorias_supremo": vitorias_supremo,
+        "vitorias_calabouco": int(vitorias_calabouco),
+        "vitorias_supremo": int(vitorias_supremo),
         "vitorias_supremo_141": ub_141,
+        "vitorias_estase_3": e3,
+        "vitorias_estase_4": e4,
+        "vitorias_estase_5": e5,
         "proximo_tier": proximo_tier,
     }
 
@@ -120,10 +141,8 @@ def calcular_elo_temporada_historico(historico: list, temporada: dict = TEMPORAD
     dt_ini = datetime.fromisoformat(temporada["inicio"]).date()
     dt_fim = datetime.fromisoformat(temporada["fim"]).date()
 
-    vitorias_dg = 0
-    vitorias_ub = 0
-    vitorias_ub_141 = 0
-    pontos_acumulados = 0
+    vitorias_dg = vitorias_ub = vitorias_ub_141 = 0
+    e3 = e4 = e5 = pontos_acumulados = 0
 
     for item in historico or []:
         comb = item.get("combates") or item.get("match") or {}
@@ -155,6 +174,13 @@ def calcular_elo_temporada_historico(historico: list, temporada: dict = TEMPORAD
             stasis_level=stasis_level,
         )
 
+        if stasis_level >= 3:
+            e3 += 1
+        if stasis_level >= 4:
+            e4 += 1
+        if stasis_level >= 5:
+            e5 += 1
+
         if content_type == "ultimate_boss":
             vitorias_ub += 1
             if adjusted_level >= 141:
@@ -167,10 +193,24 @@ def calcular_elo_temporada_historico(historico: list, temporada: dict = TEMPORAD
         vitorias_supremo=vitorias_ub,
         pontos=pontos_acumulados,
         vitorias_supremo_141=vitorias_ub_141,
+        vitorias_estase_3=e3,
+        vitorias_estase_4=e4,
+        vitorias_estase_5=e5,
     )
     resultado["season_id"] = temporada["id"]
     resultado["season_nome"] = temporada["nome"]
     return resultado
+
+
+def _elo_do_registro_salvo(registro: dict, temporada: dict = TEMPORADA_ATUAL) -> dict:
+    elo = determinar_tier_pvm(
+        vitorias_calabouco=int(registro.get("vitorias_calabouco") or 0),
+        vitorias_supremo=int(registro.get("vitorias_supremo") or 0),
+        pontos=int(registro.get("pontos_temporada") or 0),
+    )
+    elo["season_id"] = temporada["id"]
+    elo["season_nome"] = temporada["nome"]
+    return elo
 
 
 def _garantir_badge_fundador_era_zero(client, user_id: str, badges_atuais: list[str]) -> list[str]:
@@ -187,11 +227,7 @@ def _garantir_badge_fundador_era_zero(client, user_id: str, badges_atuais: list[
     if client and user_id:
         try:
             client.table("user_badges").upsert(
-                {
-                    "user_id": str(user_id),
-                    "badge_slug": "fundador_era_zero",
-                    "destaque": True,
-                },
+                {"user_id": str(user_id), "badge_slug": "fundador_era_zero", "destaque": True},
                 on_conflict="user_id,badge_slug",
             ).execute()
         except Exception:
@@ -247,11 +283,9 @@ def carregar_badges_e_elos_perfil(
                 .order("concedida_em")
                 .execute()
             )
-            badges_permanentes = [
-                str(r["badge_slug"]) for r in (resp_b.data or []) if r.get("badge_slug")
-            ]
+            badges_permanentes = [str(r["badge_slug"]) for r in (resp_b.data or []) if r.get("badge_slug")]
         except Exception:
-            badges_permanentes = []
+            pass
 
         try:
             resp_r = (
@@ -262,7 +296,7 @@ def carregar_badges_e_elos_perfil(
             )
             ranks_salvos = list(resp_r.data or [])
         except Exception:
-            ranks_salvos = []
+            pass
 
     if sincronizar and user_id:
         badges_permanentes = _garantir_badge_fundador_era_zero(sb, str(user_id), badges_permanentes)
@@ -275,29 +309,15 @@ def carregar_badges_e_elos_perfil(
     if historico is not None:
         elo_atual = calcular_elo_temporada_historico(historico, TEMPORADA_ATUAL)
         if rank_atual_salvo and int(rank_atual_salvo.get("pontos_temporada") or 0) > elo_atual["pontos"]:
-            elo_atual = determinar_tier_pvm(
-                vitorias_calabouco=int(rank_atual_salvo.get("vitorias_calabouco") or 0),
-                vitorias_supremo=int(rank_atual_salvo.get("vitorias_supremo") or 0),
-                pontos=int(rank_atual_salvo.get("pontos_temporada") or 0),
-            )
-            elo_atual["season_id"] = TEMPORADA_ATUAL["id"]
-            elo_atual["season_nome"] = TEMPORADA_ATUAL["nome"]
+            elo_atual = _elo_do_registro_salvo(rank_atual_salvo, TEMPORADA_ATUAL)
         elif sincronizar and sb and user_id:
             _sincronizar_rank_temporada(sb, str(user_id), elo_atual, rank_atual_salvo)
     elif rank_atual_salvo:
-        elo_atual = determinar_tier_pvm(
-            vitorias_calabouco=int(rank_atual_salvo.get("vitorias_calabouco") or 0),
-            vitorias_supremo=int(rank_atual_salvo.get("vitorias_supremo") or 0),
-            pontos=int(rank_atual_salvo.get("pontos_temporada") or 0),
-        )
-        elo_atual["season_id"] = TEMPORADA_ATUAL["id"]
-        elo_atual["season_nome"] = TEMPORADA_ATUAL["nome"]
+        elo_atual = _elo_do_registro_salvo(rank_atual_salvo, TEMPORADA_ATUAL)
     else:
         elo_atual = calcular_elo_temporada_historico([], TEMPORADA_ATUAL)
 
-    historico_temporadas = [
-        r for r in ranks_salvos if str(r.get("season_id")) != TEMPORADA_ATUAL["id"]
-    ]
+    historico_temporadas = [r for r in ranks_salvos if str(r.get("season_id")) != TEMPORADA_ATUAL["id"]]
 
     return {
         "badges_permanentes": badges_permanentes,
@@ -340,12 +360,13 @@ def renderizar_badges_cabecalho_html(
             f'{elo_temporada_atual["icone"]} {escape(elo_temporada_atual["season_id"])} · {escape(elo_temporada_atual["elo"])}</span>'
         )
 
+    tiers_por_nome = {t["nome"]: t for t in TIERS_ELO_PVM}
     for reg_ant in historico_temporadas or []:
         sid = str(reg_ant.get("season_id") or "")
         elo_max = str(reg_ant.get("elo_maximo") or "")
         if not sid or not elo_max or elo_max == "Sem Elo":
             continue
-        tier_ref = next((t for t in TIERS_ELO_PVM if t["nome"] == elo_max), None)
+        tier_ref = tiers_por_nome.get(elo_max)
         cor = tier_ref["cor"] if tier_ref else "#A09B8C"
         icone = tier_ref["icone"] if tier_ref else "🏅"
         pilulas.append(
@@ -361,6 +382,37 @@ def renderizar_badges_cabecalho_html(
     return f'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">{"".join(pilulas)}</div>'
 
 
+def _listar_requisitos_faltantes(elo_info: dict, prox: dict) -> list[str]:
+    pontos = int(elo_info.get("pontos", 0))
+    v_ub = int(elo_info.get("vitorias_supremo", 0))
+    v_ub_141 = int(elo_info.get("vitorias_supremo_141", v_ub))
+
+    requisitos = []
+    faltam_pts = max(0, int(prox["pontos_min"]) - pontos)
+    if faltam_pts > 0:
+        requisitos.append(f"{faltam_pts} pt{'s' if faltam_pts > 1 else ''}")
+
+    for nivel_estase, chave_min, chave_atual in (
+        (3, "estase_3_min", "vitorias_estase_3"),
+        (4, "estase_4_min", "vitorias_estase_4"),
+        (5, "estase_5_min", "vitorias_estase_5"),
+    ):
+        faltam_estase = max(0, int(prox.get(chave_min, 0)) - int(elo_info.get(chave_atual, 0)))
+        if faltam_estase > 0:
+            requisitos.append(f"{faltam_estase} DG{'s' if faltam_estase > 1 else ''} Estase {nivel_estase}+")
+
+    faltam_ub = max(0, int(prox.get("supremos_min", 0)) - v_ub)
+    faltam_ub_141 = max(0, int(prox.get("supremos_141_min", 0)) - v_ub_141)
+    if faltam_ub > 0 and faltam_ub_141 > 0:
+        requisitos.append(f"{faltam_ub} Supremo{'s' if faltam_ub > 1 else ''} ({faltam_ub_141} Nvl 141+)")
+    elif faltam_ub > 0:
+        requisitos.append(f"{faltam_ub} Chefe{'s' if faltam_ub > 1 else ''} Supremo{'s' if faltam_ub > 1 else ''}")
+    elif faltam_ub_141 > 0:
+        requisitos.append(f"{faltam_ub_141} Supremo{'s' if faltam_ub_141 > 1 else ''} Nvl 141+")
+
+    return requisitos
+
+
 def renderizar_progresso_elo_html(elo_info: dict) -> str:
     """Card compacto de progresso do Elo PvM da temporada para a coluna lateral do perfil."""
     if not elo_info:
@@ -372,34 +424,13 @@ def renderizar_progresso_elo_html(elo_info: dict) -> str:
     pontos = int(elo_info.get("pontos", 0))
     v_dg = int(elo_info.get("vitorias_calabouco", 0))
     v_ub = int(elo_info.get("vitorias_supremo", 0))
-    v_ub_141 = int(elo_info.get("vitorias_supremo_141", v_ub))
     prox = elo_info.get("proximo_tier")
 
     if prox:
         piso = int(elo_info.get("pontos_min_atual", 0))
         alvo = int(prox["pontos_min"])
-        faixa = max(alvo - piso, 1)
-        pct = min(100, max(0, round(((pontos - piso) / faixa) * 100)))
-        faltam_pts = max(0, alvo - pontos)
-        faltam_ub = max(0, int(prox["supremos_min"]) - v_ub)
-        faltam_ub_141 = max(0, int(prox.get("supremos_141_min", 0)) - v_ub_141)
-
-        requisitos = []
-        if faltam_pts > 0:
-            requisitos.append(f"{faltam_pts} pt{'s' if faltam_pts > 1 else ''}")
-        if faltam_ub > 0 and faltam_ub_141 > 0:
-            requisitos.append(
-                f"{faltam_ub} Supremo{'s' if faltam_ub > 1 else ''} ({faltam_ub_141} Nvl 141+)"
-            )
-        elif faltam_ub > 0:
-            requisitos.append(
-                f"{faltam_ub} Chefe{'s' if faltam_ub > 1 else ''} Supremo{'s' if faltam_ub > 1 else ''}"
-            )
-        elif faltam_ub_141 > 0:
-            requisitos.append(
-                f"{faltam_ub_141} Supremo{'s' if faltam_ub_141 > 1 else ''} Nvl 141+"
-            )
-
+        pct = min(100, max(0, round(((pontos - piso) / max(alvo - piso, 1)) * 100)))
+        requisitos = _listar_requisitos_faltantes(elo_info, prox)
         txt_prox = (
             f"Faltam <b>{' e '.join(requisitos)}</b> para {prox['icone']} {escape(prox['nome'])}"
             if requisitos else f"Pronto para subir para {prox['icone']} {escape(prox['nome'])}!"

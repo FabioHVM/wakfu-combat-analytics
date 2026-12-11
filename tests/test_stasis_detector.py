@@ -31,6 +31,7 @@ class StasisDetectorTests(unittest.TestCase):
                 "modulated_level": 20,
                 "content_type": "3_room",
                 "stasis_hp": {
+                    "1": 800,
                     "2": 1000,
                     "4": 1500,
                     "5": 2000,
@@ -78,16 +79,33 @@ class StasisDetectorTests(unittest.TestCase):
         self.assertFalse(res.accepted)
         self.assertIn("Nenhum chefe", res.reason)
 
-    def test_calabouco_abaixo_nivel_200_rejeita_estase_abaixo_de_5(self):
-        res = stasis_detector.avaliar_combate_estase(
+    def test_calabouco_abaixo_nivel_200_aceita_estase_2_e_4_e_rejeita_estase_1(self):
+        res_st1 = stasis_detector.avaliar_combate_estase(
+            modo="PVM",
+            df_eventos=_df_combate(800, boss="Papatudo Real"),
+            nocautes_json={"Papatudo Real": 3},
+            dungeon_name="Calabouço dos Papatudos",
+        )
+        self.assertFalse(res_st1.accepted)
+        self.assertIn("inferior a 2", res_st1.reason)
+
+        res_st2 = stasis_detector.avaliar_combate_estase(
+            modo="PVM",
+            df_eventos=_df_combate(1000, boss="Papatudo Real"),
+            nocautes_json={"Papatudo Real": 3},
+            dungeon_name="Calabouço dos Papatudos",
+        )
+        self.assertTrue(res_st2.accepted)
+        self.assertEqual(res_st2.stasis_level, 2)
+
+        res_st4 = stasis_detector.avaliar_combate_estase(
             modo="PVM",
             df_eventos=_df_combate(1500, boss="Papatudo Real"),
             nocautes_json={"Papatudo Real": 3},
             dungeon_name="Calabouço dos Papatudos",
         )
-        self.assertFalse(res.accepted)
-        self.assertEqual(res.boss_max_hp, 1500)
-        self.assertIn("inferior a 5", res.reason)
+        self.assertTrue(res_st4.accepted)
+        self.assertEqual(res_st4.stasis_level, 4)
 
     def test_calabouco_abaixo_nivel_200_aceita_estase_5_descontando_cura(self):
         # 2400 dano - 400 cura = 2000 PV líquidos (Estase 5)

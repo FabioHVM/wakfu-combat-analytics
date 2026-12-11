@@ -5,6 +5,7 @@ from analytics.competitive_meta import (
     calcular_ranking_pvm,
     calcular_ranking_pvp,
 )
+from services.profile_badges import determinar_tier_pvm
 
 
 def _criar_partida_pvp(
@@ -135,13 +136,13 @@ class CompetitiveMetaTests(unittest.TestCase):
 
     def test_agrupamento_pvm_por_faixa_modulada_inteira_e_regra_estase(self):
         partidas = [
-            # 3 runs válidas na faixa 80 em calabouços diferentes (agrupadas juntas)
-            _criar_partida_pvm(1, "Calabouço A", adjusted_level=80, stasis_level=5),
-            _criar_partida_pvm(2, "Calabouço B", adjusted_level=80, stasis_level=6),
+            # 3 runs válidas na faixa 80 a partir do Estase 2+
+            _criar_partida_pvm(1, "Calabouço A", adjusted_level=80, stasis_level=2),
+            _criar_partida_pvm(2, "Calabouço B", adjusted_level=80, stasis_level=4),
             _criar_partida_pvm(3, "Calabouço C", adjusted_level=80, stasis_level=5),
-            # Run inválida na faixa 80 (Estase 3 < 5) -> ignorada
-            _criar_partida_pvm(4, "Calabouço D", adjusted_level=80, stasis_level=3),
-            # 3 runs válidas na faixa 200 com Estase 2 (>= 2 permitido para 200+)
+            # Run inválida na faixa 80 (Estase 1 < 2) -> ignorada
+            _criar_partida_pvm(4, "Calabouço D", adjusted_level=80, stasis_level=1),
+            # 3 runs válidas na faixa 200 com Estase 2+
             _criar_partida_pvm(5, "Calabouço 200 A", adjusted_level=200, stasis_level=2, chefe="Agonia Coração-Cristal"),
             _criar_partida_pvm(6, "Calabouço 200 B", adjusted_level=200, stasis_level=2, chefe="Agonia Coração-Cristal"),
             _criar_partida_pvm(7, "Calabouço 200 C", adjusted_level=200, stasis_level=3, chefe="Agonia Coração-Cristal"),
@@ -156,6 +157,32 @@ class CompetitiveMetaTests(unittest.TestCase):
         res_200 = calcular_ranking_pvm(partidas, season_id="season_0", faixa_modulada=200)
         self.assertEqual(res_200["total_partidas"], 3)
         self.assertEqual(len(res_200["leaderboard"]), 2)
+
+    def test_progressao_elos_madeira_de_freixo_e_requisitos_estase(self):
+        # 1 vitória em Estase 2 -> Madeira de Freixo (próximo: Ferro)
+        freixo = determinar_tier_pvm(1, 0, pontos=1, vitorias_estase_3=0, vitorias_estase_4=0, vitorias_estase_5=0)
+        self.assertEqual(freixo["elo"], "Madeira de Freixo")
+        self.assertEqual(freixo["proximo_tier"]["nome"], "Ferro de Incarnam")
+
+        # 10 pts apenas em Estase 2 -> trava em Madeira de Freixo até vencer Estase 3+
+        travado_freixo = determinar_tier_pvm(10, 0, pontos=10, vitorias_estase_3=0, vitorias_estase_4=0, vitorias_estase_5=0)
+        self.assertEqual(travado_freixo["elo"], "Madeira de Freixo")
+
+        # 10 pts + 1 vitória Estase 3 -> Ferro de Incarnam
+        ferro = determinar_tier_pvm(8, 0, pontos=10, vitorias_estase_3=1, vitorias_estase_4=0, vitorias_estase_5=0)
+        self.assertEqual(ferro["elo"], "Ferro de Incarnam")
+
+        # 22 pts + 1 vitória Estase 4 -> Bronze Rúnico
+        bronze = determinar_tier_pvm(12, 0, pontos=22, vitorias_estase_3=1, vitorias_estase_4=1, vitorias_estase_5=0)
+        self.assertEqual(bronze["elo"], "Bronze Rúnico")
+
+        # 36 pts + 1 vitória Estase 5 -> Prata Astral
+        prata = determinar_tier_pvm(15, 0, pontos=36, vitorias_estase_3=1, vitorias_estase_4=1, vitorias_estase_5=1)
+        self.assertEqual(prata["elo"], "Prata Astral")
+
+        # 65 pts + 2 vitórias Estase 5 + 1 Supremo -> Ouro de Kama
+        ouro = determinar_tier_pvm(20, 1, pontos=65, vitorias_estase_3=2, vitorias_estase_4=2, vitorias_estase_5=2)
+        self.assertEqual(ouro["elo"], "Ouro de Kama")
 
     def test_jogador_sem_conta_vinculada_fica_fora_do_ranking_mas_entra_no_meta(self):
         partidas = [

@@ -70,7 +70,7 @@ def _renderizar_legenda_elegibilidade(filtros: FiltrosRanking):
     st.caption(
         f"Critério de elegibilidade da **{filtros.season_name}** (**{filtros.servidor}** · PvM Modulado): "
         f"mínimo de **{MIN_PARTIDAS_RANKING} partidas válidas** em calabouços modulados "
-        f"(**Estase 5+** até o nível 185 / abaixo do 200 e **Estase 2+** a partir do nível 200; "
+        f"(a partir do **Estase 2+** em todas as faixas moduladas, com bônus de pontuação no **Estase 5+**; "
         f"partidas privadas excluídas e tags Ankama ocultadas respeitadas)."
     )
 
@@ -105,8 +105,8 @@ def _renderizar_filtros_ranking(
             disabled=True,
             key=f"{key_prefix}_modo_sel",
             help=(
-                "Na Temporada 0 (Beta), apenas calabouços PvM com nível modulado contam para o ranking "
-                "(Estase 5+ abaixo do nível 200 e Estase 2+ a partir do nível 200)."
+                "Na Temporada 0 (Beta), calabouços e Chefes Supremos PvM com nível modulado "
+                "a partir do Estase 2+ contam para o ranking e para a progressão de elos."
             ),
         )
 
@@ -428,6 +428,29 @@ def _renderizar_meta_calaboucos(partidas_filtradas: List[dict]):
     )
 
 
+def _preparar_recorte_ranking(partidas_publicas: List[dict], filtros: FiltrosRanking) -> tuple[List[dict], dict, List[dict]]:
+    partidas_recorte = [
+        p for p in partidas_publicas
+        if not filtros.dungeon or str(p.get("dungeon_name") or "").strip() == filtros.dungeon
+    ]
+    dados_ranking = calcular_ranking_pvm(
+        partidas_recorte,
+        season_id=filtros.season_id,
+        faixa_modulada=filtros.faixa_modulada,
+        servidor=filtros.servidor,
+        classe=filtros.classe,
+        min_partidas=MIN_PARTIDAS_RANKING,
+    )
+    dados_meta = calcular_meta_classes(
+        partidas_recorte,
+        modo="PvM",
+        season_id=filtros.season_id,
+        faixa_modulada=filtros.faixa_modulada,
+        servidor=filtros.servidor,
+    )
+    return partidas_recorte, dados_ranking, dados_meta
+
+
 # ---------------------------------------------------------------------------
 # Views exportadas: Painel Compacto (Home) e Página Dedicada Completa
 # ---------------------------------------------------------------------------
@@ -444,22 +467,7 @@ def renderizar_painel_rankings_e_meta(partidas_publicas: List[dict]):
         return
 
     _renderizar_legenda_elegibilidade(filtros)
-
-    dados_ranking = calcular_ranking_pvm(
-        partidas_publicas,
-        season_id=filtros.season_id,
-        faixa_modulada=filtros.faixa_modulada,
-        servidor=filtros.servidor,
-        classe=filtros.classe,
-        min_partidas=MIN_PARTIDAS_RANKING,
-    )
-    dados_meta = calcular_meta_classes(
-        partidas_publicas,
-        modo="PvM",
-        season_id=filtros.season_id,
-        faixa_modulada=filtros.faixa_modulada,
-        servidor=filtros.servidor,
-    )
+    _, dados_ranking, dados_meta = _preparar_recorte_ranking(partidas_publicas, filtros)
 
     sub_rank, sub_meta = st.tabs(["🏆 Classificação de Jogadores", "📊 Meta de Classes"])
 
@@ -519,33 +527,12 @@ def renderizar_pagina_rankings_e_meta(
         )
         return
 
-    partidas_recorte = [
-        p for p in partidas_publicas
-        if not filtros.dungeon or str(p.get("dungeon_name") or "").strip() == filtros.dungeon
-    ]
-
-    dados_ranking = calcular_ranking_pvm(
-        partidas_recorte,
-        season_id=filtros.season_id,
-        faixa_modulada=filtros.faixa_modulada,
-        servidor=filtros.servidor,
-        classe=filtros.classe,
-        min_partidas=MIN_PARTIDAS_RANKING,
-    )
-    dados_meta = calcular_meta_classes(
-        partidas_recorte,
-        modo="PvM",
-        season_id=filtros.season_id,
-        faixa_modulada=filtros.faixa_modulada,
-        servidor=filtros.servidor,
-    )
-
+    partidas_recorte, dados_ranking, dados_meta = _preparar_recorte_ranking(partidas_publicas, filtros)
     leaderboard = dados_ranking["leaderboard"]
     em_calibracao = dados_ranking["em_calibracao"]
 
     _renderizar_legenda_elegibilidade(filtros)
 
-    # KPIs do recorte
     runs_ranked = [
         p for p in partidas_recorte
         if bool(p.get("is_ranked_pvm", False))

@@ -11,7 +11,7 @@ import pandas as pd
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT_DIR / "config" / "dungeon_stasis_catalog.json"
 
-MIN_RANKED_STASIS = 5
+MIN_RANKED_STASIS = 2
 MIN_ENDGAME_LEVEL = 200
 MIN_ENDGAME_STASIS = 2
 DEFAULT_HP_TOLERANCE = 0.025  # 2,5% de margem para arredondamentos do servidor
@@ -121,9 +121,8 @@ def avaliar_combate_estase(
 ) -> StasisDetectionResult:
     """
     Gatekeeper principal:
-      - Combates PvP passam direto.
-      - Calabouços nível >= 200 são aceitos a partir do Estase 2.
-      - Calabouços nível < 200 são aceitos a partir do Estase 5.
+    - Combates PvP passam direto.
+    - Calabouços modulados PvM são aceitos a partir do Estase 2+ em todas as faixas.
     """
     if str(modo).upper() != "PVM":
         return StasisDetectionResult(

@@ -26,9 +26,11 @@ from ui.public_view import (
     renderizar_conteudo_popover_conta,
     renderizar_home_publica,
     renderizar_pagina_dedicada_rankings,
+    renderizar_pagina_novidades,
     renderizar_rodape_publico,
     renderizar_rota_publica,
 )
+from ui.shared_ui import renderizar_barra_topo_destaque
 
 PREFIXOS_REJEICAO_DEFINITIVA = (
     "Partida PvM ignorada:",
@@ -52,6 +54,16 @@ input[aria-label="Tag:"] { padding-left: 26px !important; }
 # Navegação e autenticação
 # ---------------------------------------------------------------------------
 
+def _resolver_pagina_ativa() -> str:
+    page_qp = str(st.query_params.get("page") or "").strip().lower()
+    if page_qp in {"novidades", "rankings"}:
+        st.session_state["pagina_atual"] = page_qp
+        return page_qp
+    if st.session_state.get("pagina_atual") in {"novidades", "rankings"} and not page_qp:
+        st.session_state["pagina_atual"] = "inicio"
+    return str(st.session_state.get("pagina_atual") or "inicio").strip().lower()
+
+
 def _ir_para_pagina(pagina: str):
     st.query_params.clear()
     st.session_state["combate_historico_aberto"] = None
@@ -64,6 +76,7 @@ def _executar_busca_rapida_navbar(termo_raw: str, servidor_sel: str):
     if not termo:
         return
     st.query_params.clear()
+    st.session_state["pagina_atual"] = "inicio"
     eh_match_id = len(termo) in (32, 36, 64) and all(c in "0123456789abcdefABCDEF-" for c in termo)
     if eh_match_id:
         st.query_params["match"] = termo
@@ -84,7 +97,7 @@ def _autenticar_para_popover(email: str, senha: str) -> dict | None:
 
 
 # ---------------------------------------------------------------------------
-# Cabeçalho: Navegação, Conta, Discord e Busca Rápida
+# Cabeçalho: Faixa em Destaque, Conta, Discord e Busca Rápida
 # ---------------------------------------------------------------------------
 
 def _renderizar_menu_usuario_logado(user: dict):
@@ -153,7 +166,9 @@ def _renderizar_popover_conta():
 
 
 def _renderizar_barra_navegacao():
-    st.markdown("#### ⚔️ Wakfu Combat Analytics · Versão Alfa")
+    pagina_ativa = _resolver_pagina_ativa()
+    renderizar_barra_topo_destaque(pagina_ativa)
+
     user = st.session_state.get("user_session")
     servidor_padrao = (user or {}).get("servidor") or "Ogrest"
     idx_srv = SERVIDORES_DISPONIVEIS.index(servidor_padrao) if servidor_padrao in SERVIDORES_DISPONIVEIS else 0
@@ -307,10 +322,13 @@ def _sincronizar_combates_usuario(user_session: dict, caminho_log: str, pesos_mv
 # ---------------------------------------------------------------------------
 
 def _renderizar_conteudo_principal():
-    if (
-        str(st.query_params.get("page") or "").strip().lower() == "rankings"
-        or st.session_state.get("pagina_atual") == "rankings"
-    ):
+    pagina_ativa = _resolver_pagina_ativa()
+
+    if pagina_ativa == "novidades":
+        renderizar_pagina_novidades()
+        return
+
+    if pagina_ativa == "rankings":
         renderizar_pagina_dedicada_rankings()
         return
 
@@ -320,7 +338,7 @@ def _renderizar_conteudo_principal():
         return
 
     user_session = st.session_state.get("user_session")
-    if not user_session or st.session_state.get("pagina_atual") == "inicio":
+    if not user_session or pagina_ativa == "inicio":
         renderizar_home_publica()
         return
 

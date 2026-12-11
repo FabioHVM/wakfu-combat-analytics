@@ -5,7 +5,6 @@ from urllib.parse import quote
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-import streamlit.components.v1 as components
 
 from analytics.event_normalizer import normalizar_eventos
 from config.constants import MAX_PLAYERS_PER_TEAM
@@ -16,9 +15,8 @@ from services.class_detector import (
     inferir_classes_por_eventos,
     times_padrao_pvm,
 )
-from services.companion_download import carregar_companion_agent, obter_url_download_companion
 from services.database import carregar_historico_publico, carregar_historico_usuario
-from services.icon_cache import carregar_icone_local, obter_icone_neutro_b64
+from services.icon_cache import carregar_icone_local
 from services.profile_badges import (
     carregar_badges_e_elos_perfil,
     renderizar_badges_cabecalho_html,
@@ -32,6 +30,16 @@ from services.profile_history import (
 from services.score_tt import DEFAULT_SCORE_TT_WEIGHTS
 from services.statistics import soma_jogador
 from ui.placar import renderizar_placar_interativo
+from ui.shared_ui import (
+    avatar_classe_html,
+    fmt_num,
+    formatar_badges_ranked_pvm,
+    limpar_html,
+    navegar_query,
+    render_html,
+    renderizar_botao_copiar_link,
+    renderizar_cta_companion,
+)
 
 EIXOS_TEIA_METRICAS = [
     "Dano Causado",
@@ -100,95 +108,6 @@ div[data-testid="stButton"]:has(button[key*="btn_toggle_"]) button:hover {
 """
 
 
-def _limpar_html(html: str) -> str:
-    return "\n".join(linha.strip() for linha in html.strip().splitlines() if linha.strip())
-
-
-def _html(conteudo: str):
-    limpo = _limpar_html(conteudo)
-    if hasattr(st, "html"):
-        st.html(limpo)
-    else:
-        st.markdown(limpo, unsafe_allow_html=True)
-
-
-def _fmt_num(valor) -> str:
-    return f"{int(valor or 0):,}".replace(",", ".")
-
-
-def _avatar_classe_html(
-    classe: str,
-    tamanho: int,
-    *,
-    borda: str = "",
-    raio: str = "50%",
-    estilo_extra: str = "",
-    fallback_emoji: str = "",
-) -> str:
-    icone = carregar_icone_local(classe or "Desconhecida")
-    borda_css = f"border:{borda};" if borda else ""
-    if icone or not fallback_emoji:
-        src = icone or obter_icone_neutro_b64()
-        return (
-            f'<img src="{src}" width="{tamanho}" height="{tamanho}" alt="Ícone de classe" '
-            f'style="border-radius:{raio};{borda_css}object-fit:cover;flex-shrink:0;{estilo_extra}">'
-        )
-    return (
-        f'<div style="width:{tamanho}px;height:{tamanho}px;border-radius:{raio};{borda_css}'
-        f'background:#010A13;display:flex;align-items:center;justify-content:center;'
-        f'font-size:{max(14, tamanho // 2)}px;flex-shrink:0;{estilo_extra}">{fallback_emoji}</div>'
-    )
-
-
-def _renderizar_cta_companion(rotulo: str = "⬇️ Baixar WakfuCombatSync.exe"):
-    url = obter_url_download_companion()
-    if url:
-        st.link_button(rotulo, url, type="primary", use_container_width=True)
-        return
-    agente = carregar_companion_agent()
-    if agente:
-        st.download_button(
-            rotulo,
-            data=agente,
-            file_name="WakfuCombatSync.exe",
-            mime="application/vnd.microsoft.portable-executable",
-            type="primary",
-            use_container_width=True,
-        )
-    else:
-        st.button("⬇️ Instalador indisponível", disabled=True, use_container_width=True)
-
-
-def _renderizar_botao_copiar_link(rotulo: str = "🔗 Copiar Link do Perfil"):
-    label = escape_html(rotulo, quote=True)
-    components.html(
-        f"""
-        <button onclick="copyPublicUrl()" style="background:#0b7775;color:#fff;border:0;border-radius:6px;padding:9px 14px;font-weight:700;cursor:pointer;width:100%;">
-          {label}
-        </button>
-        <div id="copy-status" style="margin-top:4px;text-align:center;color:#0AC8B9;font:11.5px sans-serif"></div>
-        <script>
-          async function copyPublicUrl() {{
-            const url = window.parent.location.href;
-            try {{
-              await window.parent.navigator.clipboard.writeText(url);
-              document.getElementById('copy-status').textContent = 'Link copiado!';
-            }} catch (error) {{
-              const field = window.parent.document.createElement('textarea');
-              field.value = url;
-              window.parent.document.body.appendChild(field);
-              field.select();
-              window.parent.document.execCommand('copy');
-              field.remove();
-              document.getElementById('copy-status').textContent = 'Link copiado!';
-            }}
-          }}
-        </script>
-        """,
-        height=56,
-    )
-
-
 def _mapa_dano_recebido(df_eventos: pd.DataFrame) -> dict:
     if df_eventos.empty or not {"Tipo", "Alvo", "Valor"}.issubset(df_eventos.columns):
         return {}
@@ -212,6 +131,14 @@ def _formatar_tempo_relativo(criado_em_str: str) -> str:
         return dt.strftime("%d/%m")
     except Exception:
         return str(criado_em_str)[:10]
+
+
+def _badge_mvp_svp(item: dict, fallback: str = "") -> str:
+    if item.get("is_mvp"):
+        return '<span style="background:#C8AA6E; color:#010A13; font-weight:800; font-size:10px; padding:1px 5px; border-radius:3px;">👑 MVP</span>'
+    if item.get("is_svp"):
+        return '<span style="background:#A09B8C; color:#010A13; font-weight:800; font-size:10px; padding:1px 5px; border-radius:3px;">🛡️ SVP</span>'
+    return fallback
 
 
 def _extrair_metricas_teia_partida(eventos_json: list, nome_char: str) -> dict:
@@ -309,7 +236,6 @@ def _gerar_grafico_teia_perfil(partidas_filtradas: list) -> go.Figure:
 
 
 def _padronizar_equipes(comb: dict, lista_parts: list, nome_personagem_usuario: str):
-    """Padroniza Equipe Azul como vencedora e Equipe Vermelha como perdedora."""
     time_vencedor_original = comb.get("time_vencedor")
     if not time_vencedor_original:
         nocautes = comb.get("nocautes_json") or {}
@@ -353,32 +279,30 @@ def _gerar_html_card_fechado(
 
     is_ranked_pvm = bool(comb.get("is_ranked_pvm") or reg.get("_is_ranked_pvm") or False)
     adjusted_level = comb.get("adjusted_level") or reg.get("_adjusted_level")
+    stasis_level = comb.get("stasis_level") or reg.get("_stasis_level")
     dungeon_name = str(comb.get("dungeon_name") or reg.get("_dungeon_name") or "").strip()
 
     cor_status = "#3b82f6" if user_venceu else "#ef4444"
     bg_card = "rgba(59, 130, 246, 0.07)" if user_venceu else "rgba(239, 68, 68, 0.07)"
     texto_status = "VITÓRIA" if user_venceu else "DERROTA"
 
-    img_avatar = _avatar_classe_html(
+    img_avatar = avatar_classe_html(
         reg.get("classe", "Desconhecida"), 36, borda=f"2px solid {cor_status}", fallback_emoji="⚔️"
     )
     nocautes_json = comb.get("nocautes_json") or {}
 
-    badges_html = []
-    if reg.get("is_mvp"):
-        badges_html.append('<span style="background:#C8AA6E; color:#010A13; font-weight:800; font-size:10px; padding:1px 5px; border-radius:3px;">👑 MVP</span>')
-    elif reg.get("is_svp"):
-        badges_html.append('<span style="background:#A09B8C; color:#010A13; font-weight:800; font-size:10px; padding:1px 5px; border-radius:3px;">🛡️ SVP</span>')
+    badges_html = [b for b in [_badge_mvp_svp(reg)] if b]
     if reg.get("nome_personagem") in nocautes_json:
         badges_html.append('<span style="background:#3C161D; color:#E84057; font-weight:700; font-size:10px; padding:1px 5px; border-radius:3px; border:1px solid #E84057;">💀 K.O.</span>')
 
     nivel_tag = f" • Nív. {int(adjusted_level)}" if adjusted_level else ""
     ranked_subline = ""
     if is_ranked_pvm:
+        stasis_label = f" • Estase {int(stasis_level)}" if stasis_level else ""
         dg_label = f" • {escape_html(dungeon_name)}" if dungeon_name else ""
         ranked_subline = (
             f'<div style="font-size:10px; color:#0AC8B9; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">'
-            f'🏅 PvM Rankeado{dg_label}</div>'
+            f'🏅 PvM Rankeado{stasis_label}{dg_label}</div>'
         )
 
     user_low = (nome_usuario or "").strip().lower()
@@ -388,7 +312,7 @@ def _gerar_html_card_fechado(
         for p in membros[:MAX_PLAYERS_PER_TEAM]:
             p_nome = p.get("nome_personagem", "")
             is_u = p_nome.strip().lower() == user_low
-            avatar_mini = _avatar_classe_html(
+            avatar_mini = avatar_classe_html(
                 p.get("classe", "Desconhecida"), 14, estilo_extra="vertical-align:middle; margin-right:3px;"
             )
             itens.append(
@@ -398,7 +322,7 @@ def _gerar_html_card_fechado(
             )
         return "".join(itens)
 
-    raw_html = f"""<div class="opgg-card-compact" style="background:{bg_card}; border-left:4px solid {cor_status};">
+    return limpar_html(f"""<div class="opgg-card-compact" style="background:{bg_card}; border-left:4px solid {cor_status};">
 <div class="opgg-b1">
 <div style="font-size:11px; font-weight:700; color:#A09B8C; line-height:1.2;">{modo} <span style="font-size:9.5px; opacity:0.8;">• {tempo_rel}</span></div>
 <div style="font-size:14px; font-weight:900; color:{cor_status}; letter-spacing:0.4px; margin:2px 0;">{texto_status}</div>
@@ -414,7 +338,7 @@ def _gerar_html_card_fechado(
 </div>
 <div class="opgg-b3">
 <div style="font-size:13px; font-weight:800; color:#F0E6D2;">{float(reg.get("score_mvp", 0.0)):.1f} <span style="font-size:10.5px; font-weight:500; color:#C8AA6E;">pts</span></div>
-<div style="font-size:10.5px; color:#A09B8C; line-height:1.35; margin-top:2px;">💥 {_fmt_num(reg.get("dano"))} &nbsp; 💚 {_fmt_num(reg.get("cura"))}<br>🛡️ {_fmt_num(reg.get("armadura"))}</div>
+<div style="font-size:10.5px; color:#A09B8C; line-height:1.35; margin-top:2px;">💥 {fmt_num(reg.get("dano"))} &nbsp; 💚 {fmt_num(reg.get("cura"))}<br>🛡️ {fmt_num(reg.get("armadura"))}</div>
 </div>
 <div class="opgg-b4">
 <div style="display:flex; flex-direction:column; gap:1px;">
@@ -426,21 +350,19 @@ def _gerar_html_card_fechado(
 {_render_mini_lista(time_vermelho)}
 </div>
 </div>
-</div>"""
-    return _limpar_html(raw_html)
+</div>""")
 
 
 def _renderizar_aba_visao_geral(comb: dict, time_azul: list, time_vermelho: list, nome_usuario: str):
-    df_eventos = pd.DataFrame(comb.get("eventos_json") or [])
     nocautes_json = comb.get("nocautes_json") or {}
-    dano_rec_map = _mapa_dano_recebido(df_eventos)
+    dano_rec_map = _mapa_dano_recebido(pd.DataFrame(comb.get("eventos_json") or []))
 
     todos_membros = time_azul + time_vermelho
     max_dano_global = max([int(p.get("dano", 0)) for p in todos_membros] + [1])
 
-    dano_tot_azul_fmt = _fmt_num(sum(int(p.get("dano", 0)) for p in time_azul))
+    dano_tot_azul_fmt = fmt_num(sum(int(p.get("dano", 0)) for p in time_azul))
     abates_azul = sum(1 for p in time_vermelho if p.get("nome_personagem") in nocautes_json)
-    dano_tot_verm_fmt = _fmt_num(sum(int(p.get("dano", 0)) for p in time_vermelho))
+    dano_tot_verm_fmt = fmt_num(sum(int(p.get("dano", 0)) for p in time_vermelho))
     abates_verm = sum(1 for p in time_azul if p.get("nome_personagem") in nocautes_json)
 
     ordenados = sorted(todos_membros, key=lambda x: float(x.get("score_mvp", 0.0)), reverse=True)
@@ -453,33 +375,27 @@ def _renderizar_aba_visao_geral(comb: dict, time_azul: list, time_vermelho: list
             p_nome = p.get("nome_personagem", "")
             is_u = p_nome.strip().lower() == user_low
             cls = p.get("classe", "Desconhecida")
-            avatar_html = _avatar_classe_html(cls, 26, borda=f"1px solid {cor_tema}")
-
-            if p.get("is_mvp"):
-                badge_pos = '<span style="background:#C8AA6E; color:#010A13; font-weight:800; font-size:10px; padding:1px 5px; border-radius:3px;">👑 MVP</span>'
-            elif p.get("is_svp"):
-                badge_pos = '<span style="background:#A09B8C; color:#010A13; font-weight:800; font-size:10px; padding:1px 5px; border-radius:3px;">🛡️ SVP</span>'
-            else:
-                badge_pos = f'<span style="color:#A09B8C; font-size:11px; font-weight:700;">#{posicoes_map.get(p_nome, 1)}</span>'
-
+            badge_pos = _badge_mvp_svp(
+                p, f'<span style="color:#A09B8C; font-size:11px; font-weight:700;">#{posicoes_map.get(p_nome, 1)}</span>'
+            )
             dano_val = int(p.get("dano", 0))
             pct_dano = min(100, round((dano_val / max_dano_global) * 100))
             tag_voce = "<span style='color:#C8AA6E; font-size:10px;'> (Destaque)</span>" if is_u else ""
 
             linhas.append(
                 f'<tr style="background:{"rgba(200, 170, 110, 0.08)" if is_u else "rgba(10, 20, 40, 0.35)"}; border-bottom:1px solid rgba(255,255,255,0.05);">'
-                f'<td style="padding:6px 10px; display:flex; align-items:center; gap:8px;">{avatar_html}'
+                f'<td style="padding:6px 10px; display:flex; align-items:center; gap:8px;">{avatar_classe_html(cls, 26, borda=f"1px solid {cor_tema}")}'
                 f'<div><div style="font-size:12.5px; font-weight:{"800" if is_u else "600"}; color:{"#F0E6D2" if is_u else "#C8C5BD"};">{escape_html(p_nome)}{tag_voce}</div>'
                 f'<div style="font-size:10.5px; color:#A09B8C;">{escape_html(cls)} • {escape_html(str(p.get("papel") or "Destaque"))}</div></div></td>'
                 f'<td style="padding:6px 8px; text-align:center;"><div style="font-weight:800; font-size:12px; color:#F0E6D2;">{float(p.get("score_mvp", 0.0)):.2f}</div><div>{badge_pos}</div></td>'
                 f'<td style="padding:6px 8px; width:130px;">'
                 f'<div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:700; color:#F0E6D2; margin-bottom:2px;">'
-                f'<span>{_fmt_num(dano_val)}</span><span style="font-size:10px; color:#A09B8C;">{pct_dano}%</span></div>'
+                f'<span>{fmt_num(dano_val)}</span><span style="font-size:10px; color:#A09B8C;">{pct_dano}%</span></div>'
                 f'<div style="background:rgba(255,255,255,0.08); width:100%; height:5px; border-radius:3px; overflow:hidden;">'
                 f'<div style="background:{cor_tema}; width:{pct_dano}%; height:5px; border-radius:3px;"></div></div></td>'
-                f'<td style="padding:6px 8px; text-align:center; font-size:12px; font-weight:700; color:#0AC8B9;">{_fmt_num(p.get("cura"))}</td>'
-                f'<td style="padding:6px 8px; text-align:center; font-size:12px; font-weight:700; color:#C8AA6E;">{_fmt_num(p.get("armadura"))}</td>'
-                f'<td style="padding:6px 8px; text-align:center; font-size:12px; font-weight:700; color:#E84057;">{_fmt_num(dano_rec_map.get(p_nome, 0))}</td>'
+                f'<td style="padding:6px 8px; text-align:center; font-size:12px; font-weight:700; color:#0AC8B9;">{fmt_num(p.get("cura"))}</td>'
+                f'<td style="padding:6px 8px; text-align:center; font-size:12px; font-weight:700; color:#C8AA6E;">{fmt_num(p.get("armadura"))}</td>'
+                f'<td style="padding:6px 8px; text-align:center; font-size:12px; font-weight:700; color:#E84057;">{fmt_num(dano_rec_map.get(p_nome, 0))}</td>'
                 f'</tr>'
             )
         return "".join(linhas)
@@ -495,7 +411,7 @@ def _renderizar_aba_visao_geral(comb: dict, time_azul: list, time_vermelho: list
         '</tr></thead>'
     )
 
-    _html(f"""<div style="margin-top:6px; font-family:'Segoe UI', sans-serif;">
+    render_html(f"""<div style="margin-top:6px; font-family:'Segoe UI', sans-serif;">
 <div style="background:rgba(59, 130, 246, 0.12); border:1px solid rgba(59, 130, 246, 0.3); border-radius:6px 6px 0 0; padding:7px 12px; display:flex; justify-content:space-between; align-items:center;">
 <div style="font-size:12.5px; font-weight:900; color:#3b82f6;">🔵 EQUIPE AZUL (VITÓRIA)</div>
 <div style="font-size:11.5px; color:#F0E6D2; font-weight:700;">Abates: <span style="color:#3b82f6;">{abates_azul}</span> &nbsp;•&nbsp; Dano Total: <span style="color:#3b82f6;">{dano_tot_azul_fmt}</span></div>
@@ -525,14 +441,7 @@ def _renderizar_aba_pontuacao_mvp(comb: dict, time_azul: list, time_vermelho: li
         p_nome = p.get("nome_personagem", "")
         is_u = p_nome.strip().lower() == user_low
         eh_azul = p.get("time_padronizado") == "Azul"
-
-        if p.get("is_mvp"):
-            selo = '<span style="background:#C8AA6E; color:#010A13; font-weight:800; font-size:10.5px; padding:2px 6px; border-radius:3px;">👑 MVP</span>'
-        elif p.get("is_svp"):
-            selo = '<span style="background:#A09B8C; color:#010A13; font-weight:800; font-size:10.5px; padding:2px 6px; border-radius:3px;">🛡️ SVP</span>'
-        else:
-            selo = f'<span style="font-weight:700; color:#A09B8C;">#{pos}</span>'
-
+        selo = _badge_mvp_svp(p, f'<span style="font-weight:700; color:#A09B8C;">#{pos}</span>')
         sobreviveu = "Sim" if p_nome not in nocautes_json else f"KO (T{nocautes_json[p_nome]})"
         tag_voce = "<span style='color:#C8AA6E; font-size:10px;'> (Destaque)</span>" if is_u else ""
 
@@ -542,16 +451,16 @@ def _renderizar_aba_pontuacao_mvp(comb: dict, time_azul: list, time_vermelho: li
             f'<td style="padding:6px 10px; font-weight:700; color:{"#F0E6D2" if is_u else "#C8C5BD"};">'
             f'{escape_html(p_nome)}{tag_voce}<div style="font-size:10.5px; color:#A09B8C; font-weight:400;">{escape_html(str(p.get("classe") or "Desconhecida"))}</div></td>'
             f'<td style="padding:6px 8px; text-align:center; font-weight:700; color:{"#3b82f6" if eh_azul else "#ef4444"};">{"Azul" if eh_azul else "Vermelho"}</td>'
-            f'<td style="padding:6px 8px; text-align:right; font-weight:600; color:#F0E6D2;">{_fmt_num(p.get("dano"))}</td>'
-            f'<td style="padding:6px 8px; text-align:right; font-weight:600; color:#0AC8B9;">{_fmt_num(p.get("cura"))}</td>'
-            f'<td style="padding:6px 8px; text-align:right; font-weight:600; color:#C8AA6E;">{_fmt_num(p.get("armadura"))}</td>'
-            f'<td style="padding:6px 8px; text-align:right; font-weight:600; color:#E84057;">{_fmt_num(dano_rec_map.get(p_nome, 0))}</td>'
+            f'<td style="padding:6px 8px; text-align:right; font-weight:600; color:#F0E6D2;">{fmt_num(p.get("dano"))}</td>'
+            f'<td style="padding:6px 8px; text-align:right; font-weight:600; color:#0AC8B9;">{fmt_num(p.get("cura"))}</td>'
+            f'<td style="padding:6px 8px; text-align:right; font-weight:600; color:#C8AA6E;">{fmt_num(p.get("armadura"))}</td>'
+            f'<td style="padding:6px 8px; text-align:right; font-weight:600; color:#E84057;">{fmt_num(dano_rec_map.get(p_nome, 0))}</td>'
             f'<td style="padding:6px 8px; text-align:center; font-size:11px; font-weight:700; color:{"#0AC8B9" if p_nome not in nocautes_json else "#E84057"};">{sobreviveu}</td>'
             f'<td style="padding:6px 10px; text-align:right; font-weight:900; font-size:13px; color:#F0E6D2;">{float(p.get("score_mvp", 0.0)):.2f}</td>'
             f'</tr>'
         )
 
-    _html(f"""<div style="margin-top:6px; font-family:'Segoe UI', sans-serif;">
+    render_html(f"""<div style="margin-top:6px; font-family:'Segoe UI', sans-serif;">
 <table style="width:100%; border-collapse:collapse; background:#07101E; border-radius:6px; overflow:hidden;">
 <thead>
 <tr style="color:#A09B8C; font-size:10.5px; text-transform:uppercase; border-bottom:1px solid rgba(255,255,255,0.08); background:#091428;">
@@ -585,13 +494,10 @@ def _renderizar_aba_analise_equipe(comb: dict, time_azul: list, time_vermelho: l
         ]
 
     metricas = ["Abates", "Escudo", "Cura", "Dano Recebido", "Dano Causado"]
-    vals_az = _totais(time_azul, time_vermelho)
-    vals_vm = _totais(time_vermelho, time_azul)
-
     fig = go.Figure()
     for nome_serie, valores, cor in (
-        ("Equipe Azul (Vitória)", vals_az, "#3b82f6"),
-        ("Equipe Vermelha (Derrota)", vals_vm, "#ef4444"),
+        ("Equipe Azul (Vitória)", _totais(time_azul, time_vermelho), "#3b82f6"),
+        ("Equipe Vermelha (Derrota)", _totais(time_vermelho, time_azul), "#ef4444"),
     ):
         fig.add_trace(go.Bar(
             y=metricas,
@@ -599,7 +505,7 @@ def _renderizar_aba_analise_equipe(comb: dict, time_azul: list, time_vermelho: l
             name=nome_serie,
             orientation="h",
             marker=dict(color=cor),
-            text=[_fmt_num(v) for v in valores],
+            text=[fmt_num(v) for v in valores],
             textposition="auto",
         ))
 
@@ -631,21 +537,21 @@ def _renderizar_aba_timeline(comb: dict):
     cards_turno = []
     for t in sorted(df["Turno"].unique()):
         df_t = df[df["Turno"] == t]
-        dano_t_fmt = _fmt_num(df_t[df_t["Tipo"] == "Dano"]["Valor"].sum())
-        cura_t_fmt = _fmt_num(df_t[df_t["Tipo"] == "Cura"]["Valor"].sum())
+        dano_t_fmt = fmt_num(df_t[df_t["Tipo"] == "Dano"]["Valor"].sum())
+        cura_t_fmt = fmt_num(df_t[df_t["Tipo"] == "Cura"]["Valor"].sum())
         kos_t = [p for p, turn in nocautes_json.items() if turn == t]
 
         hits = df_t[df_t["Tipo"] == "Dano"]
         hit_str = ""
         if not hits.empty:
             m_hit = hits.loc[hits["Valor"].idxmax()]
-            hit_str = f"💥 <b>{escape_html(str(m_hit['Atacante']))}</b> causou <b>{_fmt_num(m_hit['Valor'])} PV</b> em {escape_html(str(m_hit['Alvo']))} ({escape_html(str(m_hit.get('Magia', 'Ataque')))})"
+            hit_str = f"💥 <b>{escape_html(str(m_hit['Atacante']))}</b> causou <b>{fmt_num(m_hit['Valor'])} PV</b> em {escape_html(str(m_hit['Alvo']))} ({escape_html(str(m_hit.get('Magia', 'Ataque')))})"
 
         curas = df_t[df_t["Tipo"] == "Cura"]
         cura_str = ""
         if not curas.empty and curas["Valor"].max() > 0:
             m_cura = curas.loc[curas["Valor"].idxmax()]
-            cura_str = f"💚 <b>{escape_html(str(m_cura['Atacante']))}</b> curou <b>{_fmt_num(m_cura['Valor'])} PV</b> em {escape_html(str(m_cura['Alvo']))} ({escape_html(str(m_cura.get('Magia', 'Cura')))})"
+            cura_str = f"💚 <b>{escape_html(str(m_cura['Atacante']))}</b> curou <b>{fmt_num(m_cura['Valor'])} PV</b> em {escape_html(str(m_cura['Alvo']))} ({escape_html(str(m_cura.get('Magia', 'Cura')))})"
 
         badges_ko = "".join(
             f'<span style="background:#3C161D; color:#E84057; font-weight:800; padding:1px 6px; border-radius:3px; margin-left:6px; font-size:10.5px;">💀 Nocaute: {escape_html(str(k))}</span>'
@@ -663,7 +569,7 @@ def _renderizar_aba_timeline(comb: dict):
             f'</div></div>'
         )
 
-    _html(f'<div style="max-height:360px; overflow-y:auto; padding-right:4px;">{"".join(cards_turno)}</div>')
+    render_html(f'<div style="max-height:360px; overflow-y:auto; padding-right:4px;">{"".join(cards_turno)}</div>')
 
 
 def _renderizar_detalhes_partida_expandida(
@@ -675,33 +581,29 @@ def _renderizar_detalhes_partida_expandida(
 ):
     st.html('<div class="opgg-expanded-panel">')
 
-    is_ranked_pvm = bool(comb.get("is_ranked_pvm") or reg.get("_is_ranked_pvm") or False)
-    adjusted_level = comb.get("adjusted_level") or reg.get("_adjusted_level")
-    dungeon_name = str(comb.get("dungeon_name") or reg.get("_dungeon_name") or "").strip()
+    pills_html = formatar_badges_ranked_pvm(
+        is_ranked_pvm=bool(comb.get("is_ranked_pvm") or reg.get("_is_ranked_pvm") or False),
+        stasis_level=comb.get("stasis_level") or reg.get("_stasis_level"),
+        adjusted_level=comb.get("adjusted_level") or reg.get("_adjusted_level"),
+        dungeon_name=str(comb.get("dungeon_name") or reg.get("_dungeon_name") or ""),
+        rotulo_nivel="Nível Modulado:",
+        font_size="11px",
+        padding="2px 8px",
+    )
     match_id_alvo = str(comb.get("match_id") or reg.get("match_id") or comb.get("id") or "").strip()
 
-    pills = []
-    if is_ranked_pvm:
-        pills.append('<span style="background:rgba(10,200,185,0.16); color:#0AC8B9; border:1px solid rgba(10,200,185,0.45); font-size:11px; font-weight:800; padding:2px 8px; border-radius:4px;">🏅 PvM Rankeado</span>')
-        if adjusted_level:
-            pills.append(f'<span style="background:rgba(200,170,110,0.14); color:#C8AA6E; border:1px solid rgba(200,170,110,0.4); font-size:11px; font-weight:700; padding:2px 8px; border-radius:4px;">⚖️ Nível Modulado: {int(adjusted_level)}</span>')
-        if dungeon_name:
-            pills.append(f'<span style="background:rgba(59,130,246,0.14); color:#93C5FD; border:1px solid rgba(59,130,246,0.35); font-size:11px; font-weight:600; padding:2px 8px; border-radius:4px;">🏰 {escape_html(dungeon_name)}</span>')
-
-    if pills or match_id_alvo:
+    if pills_html or match_id_alvo:
         col_pills, col_abrir = st.columns([4.3, 1.4], vertical_alignment="center")
         with col_pills:
-            if pills:
-                _html(f'<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:4px;">{"".join(pills)}</div>')
+            if pills_html:
+                render_html(f'<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:4px;">{pills_html}</div>')
         with col_abrir:
             if match_id_alvo and st.button(
                 "🔗 Abrir página do combate",
                 key=f"perfil_open_match_{match_id_alvo}_{reg.get('id', '')}",
                 use_container_width=True,
             ):
-                st.query_params.clear()
-                st.query_params["match"] = match_id_alvo
-                st.rerun()
+                navegar_query({"match": match_id_alvo})
 
     tab_placar, tab_visao, tab_mvp, tab_analise, tab_timeline = st.tabs([
         "Placar interativo",
@@ -780,7 +682,6 @@ def _resolver_identidade_perfil(
     else:
         nick_plat = nome_buscado or nick_raw or "Jogador"
 
-    # Conta Ankama é exibida apenas no perfil privado do próprio dono (nunca no perfil público).
     tag_formatada = ""
     if not is_publico:
         tag_ankama_raw = (user_session.get("ankama_tag") or "").strip() if user_session.get("ankama_tag_publica", True) else ""
@@ -791,25 +692,17 @@ def _resolver_identidade_perfil(
             tag_formatada = tag_ankama_raw
 
     nomes_proprios = {
-        str(p.get("nome", "")).strip() for p in personagens_conta if p.get("nome")
+        str(v).strip()
+        for v in [*(p.get("nome") for p in personagens_conta), user_session.get("nickname_wakfu"), nome_buscado]
+        if v
     }
-    if user_session.get("nickname_wakfu"):
-        nomes_proprios.add(str(user_session["nickname_wakfu"]).strip())
-    if nome_buscado:
-        nomes_proprios.add(str(nome_buscado).strip())
 
-    # Localiza os dados específicos do personagem envolvido/buscado (sem expor outros alts).
-    char_envolvido = None
-    if nome_buscado:
-        char_envolvido = next(
-            (p for p in personagens_conta if str(p.get("nome") or "").strip().casefold() == nome_buscado.strip().casefold()),
-            None,
-        )
+    char_envolvido = next(
+        (p for p in personagens_conta if str(p.get("nome") or "").strip().casefold() == nome_buscado.strip().casefold()),
+        None,
+    ) if nome_buscado else None
     if char_envolvido is None and personagens_conta:
         char_envolvido = personagens_conta[0]
-
-    classe_principal = (char_envolvido or {}).get("classe") or "Desconhecida"
-    nivel_principal = (char_envolvido or {}).get("nivel", "")
 
     return {
         "uid": user_session.get("id") or user_session.get("user_id"),
@@ -818,8 +711,8 @@ def _resolver_identidade_perfil(
         "char_envolvido": char_envolvido,
         "tag_formatada": tag_formatada,
         "servidor": user_session.get("servidor") or "Ogrest",
-        "classe_principal": classe_principal,
-        "nivel_principal": nivel_principal,
+        "classe_principal": (char_envolvido or {}).get("classe") or "Desconhecida",
+        "nivel_principal": (char_envolvido or {}).get("nivel", ""),
         "personagens": personagens_conta,
         "nomes_proprios": nomes_proprios,
         "eh_registrado": eh_registrado,
@@ -828,7 +721,6 @@ def _resolver_identidade_perfil(
 
 
 def _adaptar_historico_publico_para_opgg(historico_publico: list) -> list[dict]:
-    """Converte o formato de `carregar_historico_publico` para o formato esperado pelos cards OP.GG."""
     adaptado: list[dict] = []
 
     for idx, item in enumerate(historico_publico):
@@ -849,9 +741,7 @@ def _adaptar_historico_publico_para_opgg(historico_publico: list) -> list[dict]:
         participantes_nomes = list(classes)
 
         tipo = classificar_tipo_combate(classes, partida.get("match_type"))
-        if tipo == "Ignorado":
-            continue
-        if tipo == "PvM" and not bool(partida.get("is_ranked_pvm", False)):
+        if tipo == "Ignorado" or (tipo == "PvM" and not bool(partida.get("is_ranked_pvm", False))):
             continue
 
         if tipo == "PvM":
@@ -862,12 +752,7 @@ def _adaptar_historico_publico_para_opgg(historico_publico: list) -> list[dict]:
             modo_exibir = str(partida.get("match_type") or "PvP")
 
         knockouts = {str(k): int(v) for k, v in (partida.get("knockouts_json") or {}).items()}
-        vencedor = deduzir_vencedor_por_eliminacao(
-            participantes_nomes,
-            times,
-            knockouts,
-            partida.get("winner_team"),
-        )
+        vencedor = deduzir_vencedor_por_eliminacao(participantes_nomes, times, knockouts, partida.get("winner_team"))
 
         nome_proprio = str(item.get("character_name") or "")
         combate_participantes = []
@@ -895,6 +780,11 @@ def _adaptar_historico_publico_para_opgg(historico_publico: list) -> list[dict]:
             })
 
         match_id = str(partida.get("match_id") or partida.get("id") or f"pub_{idx}")
+        is_ranked = bool(partida.get("is_ranked_pvm", False))
+        adj_lvl = partida.get("adjusted_level")
+        stasis_lvl = partida.get("stasis_level")
+        dg_name = partida.get("dungeon_name")
+
         comb_dict = {
             "id": match_id,
             "match_id": match_id,
@@ -902,9 +792,10 @@ def _adaptar_historico_publico_para_opgg(historico_publico: list) -> list[dict]:
             "turnos": int(partida.get("turn_count") or 1),
             "time_vencedor": vencedor,
             "criado_em": partida.get("match_timestamp") or "",
-            "is_ranked_pvm": bool(partida.get("is_ranked_pvm", False)),
-            "adjusted_level": partida.get("adjusted_level"),
-            "dungeon_name": partida.get("dungeon_name"),
+            "is_ranked_pvm": is_ranked,
+            "adjusted_level": adj_lvl,
+            "stasis_level": stasis_lvl,
+            "dungeon_name": dg_name,
             "eventos_json": eventos,
             "nocautes_json": knockouts,
             "combate_participantes": combate_participantes,
@@ -924,9 +815,10 @@ def _adaptar_historico_publico_para_opgg(historico_publico: list) -> list[dict]:
             "papel": item.get("role") or "Destaque",
             "is_mvp": bool(item.get("is_mvp")),
             "is_svp": bool(item.get("is_svp")),
-            "_is_ranked_pvm": bool(partida.get("is_ranked_pvm", False)),
-            "_adjusted_level": partida.get("adjusted_level"),
-            "_dungeon_name": partida.get("dungeon_name"),
+            "_is_ranked_pvm": is_ranked,
+            "_adjusted_level": adj_lvl,
+            "_stasis_level": stasis_lvl,
+            "_dungeon_name": dg_name,
             "combates": comb_dict,
         })
 
@@ -944,13 +836,11 @@ def _renderizar_cabecalho_perfil(identidade: dict, badges_cabecalho_html: str):
     nick_plat = identidade["nick_plat"]
     nome_buscado = identidade["nome_buscado"]
     char_envolvido = identidade["char_envolvido"]
-
-    # Título principal: mostra o personagem envolvido na busca (ou nickname da conta)
     titulo_principal = nome_buscado or nick_plat
 
     col_head_info, col_head_btn = st.columns([4.1, 1.25], vertical_alignment="center")
     with col_head_info:
-        avatar_html = _avatar_classe_html(
+        avatar_html = avatar_classe_html(
             identidade["classe_principal"],
             74,
             borda="2px solid #C8AA6E" if eh_registrado else "2px solid #F59E0B",
@@ -968,21 +858,16 @@ def _renderizar_cabecalho_perfil(identidade: dict, badges_cabecalho_html: str):
         tag_fmt = identidade["tag_formatada"]
         tag_sub_html = f'<span style="color:#3b82f6;font-weight:700;font-size:14px;">{escape_html(tag_fmt)}</span> • ' if tag_fmt else ""
 
-        if eh_registrado:
-            status_badge = (
-                '<span style="background:rgba(10,200,185,0.16);color:#0AC8B9;border:1px solid rgba(10,200,185,0.45);'
-                'font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;">'
-                '✅ Conta Vinculada · Elegível ao Ranking de DGs</span>'
-            )
-        else:
-            status_badge = (
-                '<span style="background:rgba(245,158,11,0.16);color:#FBBF24;border:1px solid rgba(245,158,11,0.45);'
-                'font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;">'
-                '⚠️ Personagem sem conta vinculada · Fora do Ranking de DGs</span>'
-            )
+        status_badge = (
+            '<span style="background:rgba(10,200,185,0.16);color:#0AC8B9;border:1px solid rgba(10,200,185,0.45);'
+            'font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;">'
+            '✅ Conta Vinculada · Elegível ao Ranking de DGs</span>'
+            if eh_registrado else
+            '<span style="background:rgba(245,158,11,0.16);color:#FBBF24;border:1px solid rgba(245,158,11,0.45);'
+            'font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;">'
+            '⚠️ Personagem sem conta vinculada · Fora do Ranking de DGs</span>'
+        )
 
-        # Exibe SOMENTE o personagem envolvido e o link para a conta TickTatics (se houver),
-        # sem expor outros personagens vinculados à mesma conta.
         blocos_contexto = []
         nome_char_exibir = (char_envolvido or {}).get("nome") or titulo_principal
         cls_char_exibir = (char_envolvido or {}).get("classe") or identidade["classe_principal"]
@@ -993,7 +878,7 @@ def _renderizar_cabecalho_perfil(identidade: dict, badges_cabecalho_html: str):
             blocos_contexto.append(
                 f'<span style="display:inline-flex;align-items:center;gap:5px;background:rgba(200,170,110,0.12);'
                 f'border:1px solid rgba(200,170,110,0.45);border-radius:6px;padding:3px 9px;font-size:11.5px;color:#F0E6D2;">'
-                f'{_avatar_classe_html(cls_char_exibir, 14)} '
+                f'{avatar_classe_html(cls_char_exibir, 14)} '
                 f'<b>{escape_html(str(nome_char_exibir))}</b>'
                 f'<span style="color:#A09B8C;">{escape_html(str(cls_char_exibir))}{nvl_char_txt}</span></span>'
             )
@@ -1011,11 +896,10 @@ def _renderizar_cabecalho_perfil(identidade: dict, badges_cabecalho_html: str):
             f'<div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;">{"".join(blocos_contexto)}</div>'
             if blocos_contexto else ""
         )
-
-        badges_limpo = _limpar_html(badges_cabecalho_html) if (eh_registrado and badges_cabecalho_html) else ""
-
+        badges_limpo = limpar_html(badges_cabecalho_html) if (eh_registrado and badges_cabecalho_html) else ""
         borda_esq = "#C8AA6E" if eh_registrado else "#F59E0B"
-        _html(
+
+        render_html(
             f'<div style="display:flex; align-items:center; gap:18px; background:linear-gradient(135deg,#0A1428 0%,#091428 100%); '
             f'border:1px solid #3C3C41; border-left:4px solid {borda_esq}; border-radius:10px; padding:16px 20px;">'
             f'<div style="display:flex; flex-direction:column; align-items:center;">{avatar_html}{badge_nvl}</div>'
@@ -1032,7 +916,7 @@ def _renderizar_cabecalho_perfil(identidade: dict, badges_cabecalho_html: str):
 
     with col_head_btn:
         if is_publico:
-            _renderizar_botao_copiar_link("🔗 Copiar Link do Perfil")
+            renderizar_botao_copiar_link("🔗 Copiar Link do Perfil", height=56)
         elif st.button("🔄 Atualizar Histórico", use_container_width=True, help="Recarrega suas partidas mais recentes"):
             st.session_state["combates_sincronizados_sessao"] = set()
             st.toast("Histórico atualizado!", icon="✅")
@@ -1041,7 +925,7 @@ def _renderizar_cabecalho_perfil(identidade: dict, badges_cabecalho_html: str):
     if not eh_registrado:
         col_aviso, col_cta = st.columns([3.9, 1.4], vertical_alignment="center")
         with col_aviso:
-            _html("""
+            render_html("""
             <div style="background:rgba(245,158,11,0.10); border:1px solid rgba(245,158,11,0.40);
             border-left:4px solid #F59E0B; border-radius:8px; padding:11px 14px; margin-top:8px;
             color:#F0E6D2; font-size:12.5px; line-height:1.5;">
@@ -1053,7 +937,7 @@ def _renderizar_cabecalho_perfil(identidade: dict, badges_cabecalho_html: str):
             </div>
             """)
         with col_cta:
-            _renderizar_cta_companion("⬇️ Criar Conta & Baixar Sync")
+            renderizar_cta_companion("⬇️ Criar Conta & Baixar Sync")
 
 
 def _renderizar_barra_filtros_perfil(uid, historico_bruto: list, nomes_proprios: set) -> tuple[str, list, str]:
@@ -1134,9 +1018,9 @@ def _renderizar_coluna_lateral_perfil(
     key_prefix: str = "auth",
 ):
     if eh_registrado:
-        _html(renderizar_progresso_elo_html(elo_atual))
+        render_html(renderizar_progresso_elo_html(elo_atual))
     else:
-        _html("""
+        render_html("""
         <div style="background:#091428; border:1px solid #1E2328; border-left:4px solid #F59E0B;
         border-radius:8px; padding:12px 14px; margin-bottom:10px;">
             <div style="font-size:10.5px; font-weight:800; color:#FBBF24; text-transform:uppercase;">
@@ -1173,7 +1057,7 @@ def _renderizar_coluna_lateral_perfil(
             cor_pos = "#C8AA6E" if pos == 1 else ("#3b82f6" if pos == 2 else "#A09B8C")
             nivel_str = f" • Nvl {ch['nivel']}" if ch["nivel"] else ""
 
-            _html(
+            render_html(
                 f'<div style="display:flex; align-items:center; justify-content:space-between; '
                 f'background:#091428; border:1px solid #1E2328; border-radius:8px; padding:9px 12px; margin-bottom:8px;">'
                 f'<div style="display:flex; align-items:center; gap:10px;">'
@@ -1205,7 +1089,7 @@ def _renderizar_coluna_lateral_perfil(
                 f'<td style="text-align:right;padding:5px 2px;">{stats["win_rate"]:.0f}%</td>'
                 f'<td style="text-align:right;padding:5px 2px;">{stats["score_tt_medio"]:.1f}</td></tr>'
             )
-        _html(
+        render_html(
             '<table style="width:100%;border-collapse:collapse;font-size:10.5px;color:#C8C5BD;">'
             '<thead><tr style="color:#A09B8C;border-bottom:1px solid #1E2328;">'
             '<th style="text-align:left;padding:4px 2px;">Classe</th><th style="text-align:right;padding:4px 2px;">J</th>'
@@ -1215,7 +1099,7 @@ def _renderizar_coluna_lateral_perfil(
         st.markdown("#### Jogou recentemente com")
         for aliado in calcular_aliados_frequentes(historico, limite=5):
             href = f'?player={quote(aliado["nome"], safe="")}&amp;server={quote(str(servidor), safe="")}'
-            _html(
+            render_html(
                 f'<div style="display:flex;justify-content:space-between;gap:6px;padding:5px 1px;border-bottom:1px solid #1E2328;font-size:10.5px;">'
                 f'<a href="{href}" target="_self" style="color:#F0E6D2;text-decoration:none;font-weight:700;">{escape_html(aliado["nome"])}</a>'
                 f'<span style="color:#A09B8C;white-space:nowrap;">{aliado["partidas_juntos"]}J · {aliado["win_rate"]:.0f}% WR</span></div>'
@@ -1242,13 +1126,13 @@ def _renderizar_resumo_desempenho_e_radar(historico: list):
         st.plotly_chart(_gerar_grafico_rosca_recente(vitorias, derrotas, mvps, svps), use_container_width=True, config={"displayModeBar": False})
     with c_kpis:
         taxa_mvp_svp = round(((mvps + svps) / total_j) * 100)
-        _html(
+        render_html(
             f'<div style="background:#091428; border:1px solid #1E2328; border-radius:8px; padding:12px; margin-top:18px;">'
             f'<div style="font-size:11px; color:#A09B8C;">TAXA MVP / SVP</div>'
             f'<div style="font-size:20px; font-weight:800; color:#C8AA6E;">{taxa_mvp_svp}%</div>'
             f'<div style="font-size:11.5px; color:#F0E6D2; margin-top:6px;">'
-            f'💥 Dano Médio: <b>{_fmt_num(media_dano)}</b><br>'
-            f'💚 Cura Média: <b>{_fmt_num(media_cura)}</b><br>'
+            f'💥 Dano Médio: <b>{fmt_num(media_dano)}</b><br>'
+            f'💚 Cura Média: <b>{fmt_num(media_cura)}</b><br>'
             f'⭐ Score TT: <b>{media_score:.1f} pts</b>'
             f'</div></div>'
         )
@@ -1284,7 +1168,7 @@ def _renderizar_lista_historico_partidas(
 
         c_card, c_arrow = st.columns([11.3, 0.7], vertical_alignment="center")
         with c_card:
-            _html(_gerar_html_card_fechado(reg, comb, user_venceu, time_azul, time_vermelho, nome_char_user))
+            render_html(_gerar_html_card_fechado(reg, comb, user_venceu, time_azul, time_vermelho, nome_char_user))
         with c_arrow:
             st.write("")
             if st.button("⌃" if is_open else "⌄", key=f"btn_toggle_{uid}_{match_id}_{idx}", use_container_width=True, help="Expandir / Recolher detalhes"):
@@ -1312,7 +1196,7 @@ def _renderizar_corpo_perfil_opgg(
     limite_historico: int = 40,
     permitir_busca_remota: bool = True,
 ):
-    st.html(f"<style>{_limpar_html(CSS_PERFIL_OPGG)}</style>")
+    st.html(f"<style>{limpar_html(CSS_PERFIL_OPGG)}</style>")
 
     uid = identidade["uid"]
     nomes_proprios = identidade["nomes_proprios"]

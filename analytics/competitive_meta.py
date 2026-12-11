@@ -16,6 +16,7 @@ from services.class_detector import (
 )
 
 MIN_PARTIDAS_RANKING = 3
+STASIS_MINIMO_PVM = 2
 SERVIDOR_FALLBACK = "Ogrest"
 
 _CLASSES_IGNORADAS = frozenset({
@@ -107,8 +108,7 @@ def _eh_entidade_nao_jogavel(nome: str, classe: str) -> bool:
 def _mascarar_identidade_publica(participante: dict) -> Optional[str]:
     if participante.get("ankama_tag_publica") is False:
         return None
-    tag = str(participante.get("ankama_tag") or "").strip()
-    return tag or None
+    return str(participante.get("ankama_tag") or "").strip() or None
 
 
 def _extrair_profile_id(participante: dict) -> Optional[str]:
@@ -137,8 +137,7 @@ def _eh_pvm_competitivo_valido(partida: dict) -> bool:
 
     stasis = partida.get("stasis_level")
     if isinstance(stasis, int):
-        stasis_minimo = 2 if faixa >= 200 else 5
-        return stasis >= stasis_minimo
+        return stasis >= STASIS_MINIMO_PVM
 
     return bool(partida.get("is_ranked_pvm"))
 
@@ -154,9 +153,7 @@ def _filtrar_partidas_competitivas(
     resultado: List[dict] = []
 
     for partida in partidas:
-        if not _eh_partida_publica(partida):
-            continue
-        if not partida_pertence_a_temporada(partida, season_id=season_id):
+        if not _eh_partida_publica(partida) or not partida_pertence_a_temporada(partida, season_id=season_id):
             continue
 
         vencedor = str(partida.get("winner_team") or partida.get("time_vencedor") or "").strip()
@@ -168,9 +165,8 @@ def _filtrar_partidas_competitivas(
                 continue
             if faixa_modulada is not None and partida.get("adjusted_level") != faixa_modulada:
                 continue
-        else:
-            if str(partida.get("match_type") or partida.get("modo") or "").strip().casefold() != "pvp":
-                continue
+        elif str(partida.get("match_type") or partida.get("modo") or "").strip().casefold() != "pvp":
+            continue
 
         resultado.append(partida)
 
@@ -300,11 +296,7 @@ def _agregar_desempenho_jogadores(
         total = reg.partidas
         winrate = round((reg.vitorias / total) * 100.0, 1) if total else 0.0
         score_medio = round(reg.score_tt_soma / total, 2) if total else 0.0
-        classe_principal = (
-            reg.classes_counter.most_common(1)[0][0]
-            if reg.classes_counter
-            else "Desconhecida"
-        )
+        classe_principal = reg.classes_counter.most_common(1)[0][0] if reg.classes_counter else "Desconhecida"
         calibrado = total >= min_partidas
 
         entrada = {
@@ -323,10 +315,7 @@ def _agregar_desempenho_jogadores(
             "calibrado": calibrado,
             "partidas_restantes": max(0, min_partidas - total),
         }
-        if calibrado:
-            leaderboard.append(entrada)
-        else:
-            em_calibracao.append(entrada)
+        (leaderboard if calibrado else em_calibracao).append(entrada)
 
     leaderboard.sort(
         key=lambda item: (
@@ -340,11 +329,7 @@ def _agregar_desempenho_jogadores(
         item["rank"] = pos
 
     em_calibracao.sort(
-        key=lambda item: (
-            -item["partidas"],
-            -item["score_tt_medio"],
-            item["character_name"].casefold(),
-        )
+        key=lambda item: (-item["partidas"], -item["score_tt_medio"], item["character_name"].casefold())
     )
 
     return {
@@ -355,15 +340,23 @@ def _agregar_desempenho_jogadores(
     }
 
 
-def calcular_ranking_pvp(
+def _calcular_ranking_modo(
     partidas: Iterable[dict],
+    *,
+    modo: str,
     season_id: str = DEFAULT_SEASON_ID,
+    faixa_modulada: Optional[int] = None,
     servidor: Optional[str] = None,
     classe: Optional[str] = None,
     min_partidas: int = MIN_PARTIDAS_RANKING,
     exigir_conta_vinculada: bool = True,
 ) -> Dict[str, object]:
-    validas = _filtrar_partidas_competitivas(partidas, modo="PvP", season_id=season_id)
+    validas = _filtrar_partidas_competitivas(
+        partidas,
+        modo=modo,
+        season_id=season_id,
+        faixa_modulada=faixa_modulada,
+    )
     resultado = _agregar_desempenho_jogadores(
         validas,
         servidor=servidor,
@@ -372,8 +365,29 @@ def calcular_ranking_pvp(
         exigir_conta_vinculada=exigir_conta_vinculada,
     )
     resultado["season_id"] = season_id
-    resultado["modo"] = "PvP"
+    resultado["modo"] = modo
+    if modo.casefold() == "pvm":
+        resultado["faixa_modulada"] = faixa_modulada
     return resultado
+
+
+def calcular_ranking_pvp(
+    partidas: Iterable[dict],
+    season_id: str = DEFAULT_SEASON_ID,
+    servidor: Optional[str] = None,
+    classe: Optional[str] = None,
+    min_partidas: int = MIN_PARTIDAS_RANKING,
+    exigir_conta_vinculada: bool = True,
+) -> Dict[str, object]:
+    return _calcular_ranking_modo(
+        partidas,
+        modo="PvP",
+        season_id=season_id,
+        servidor=servidor,
+        classe=classe,
+        min_partidas=min_partidas,
+        exigir_conta_vinculada=exigir_conta_vinculada,
+    )
 
 
 def calcular_ranking_pvm(
@@ -386,23 +400,16 @@ def calcular_ranking_pvm(
     exigir_conta_vinculada: bool = True,
 ) -> Dict[str, object]:
     """Calcula o ranking PvM modulado apenas com jogadores que possuem conta vinculada."""
-    validas = _filtrar_partidas_competitivas(
+    return _calcular_ranking_modo(
         partidas,
         modo="PvM",
         season_id=season_id,
         faixa_modulada=faixa_modulada,
-    )
-    resultado = _agregar_desempenho_jogadores(
-        validas,
         servidor=servidor,
         classe=classe,
         min_partidas=min_partidas,
         exigir_conta_vinculada=exigir_conta_vinculada,
     )
-    resultado["season_id"] = season_id
-    resultado["modo"] = "PvM"
-    resultado["faixa_modulada"] = faixa_modulada
-    return resultado
 
 
 def calcular_meta_classes(
