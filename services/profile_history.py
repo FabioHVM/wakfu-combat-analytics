@@ -293,11 +293,7 @@ def filtrar_historico_perfil(
                 for participante in (combate.get("combate_participantes") or [])
                 if participante.get("nome_personagem")
             }
-        classes_desconhecidas = bool(classes) and all(
-            str(classe or "Desconhecida").strip().casefold() == "desconhecida"
-            for classe in classes.values()
-        )
-        modo_salvo = combate.get("modo") if classes_desconhecidas else None
+        modo_salvo = combate.get("modo") or None
         modo_detectado = classificar_tipo_combate(classes, modo_salvo) if classes else combate.get("modo", "")
         if modo_detectado == "Ignorado":
             continue

@@ -282,7 +282,7 @@ def carregar_historico_publico(
         else:
             consulta = consulta.eq("profile_id", profile_id)
 
-        participantes = consulta.limit(teto).execute().data or []
+        participantes = consulta.order("created_at", desc=True).limit(teto).execute().data or []
         match_ids = list(dict.fromkeys(r["match_id"] for r in participantes if r.get("match_id")))
         if not match_ids:
             return []
