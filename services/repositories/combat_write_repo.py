@@ -14,24 +14,22 @@ from services.class_detector import (
     times_padrao_pvm,
 )
 from services.repositories._shared import get_supabase_client
-from services.stasis_detector import avaliar_combate_estase
+from services.stasis_detector import StasisDetectionResult, avaliar_combate_estase
 from services.statistics import soma_jogador
 
 
 def gerar_hash_luta(df: pd.DataFrame, participantes: List[str]) -> str:
-    """Compatibilidade temporária: delega ao match_id canonico do contrato 1.0."""
+    """Compatibilidade temporária: delega ao match_id canônico do contrato 1.0."""
     from services.telemetry import gerar_match_id
     return gerar_match_id(df, participantes)
 
 
-def _mapear_donos_participantes(sb: Client, participantes: List[str], user_session: dict) -> Dict[str, Optional[str]]:
-    """
-    Mapeia cada participante da luta ao user_id da conta dona do personagem:
-    - Verifica primeiro os personagens da própria conta logada (match exato).
-    - Consulta todos os perfis cadastrados na plataforma para vincular lutadores
-      pertencentes a outras contas (ex: lutas assistidas como espectador em torneios).
-    - Jogadores sem conta cadastrada recebem None (ficam no repositório global).
-    """
+def _mapear_donos_participantes(
+    sb: Client,
+    participantes: List[str],
+    user_session: dict,
+) -> Dict[str, Optional[str]]:
+    """Mapeia cada participante ao user_id da conta proprietária do personagem."""
     mapa_donos: Dict[str, Optional[str]] = {p: None for p in participantes}
     uid_atual = user_session.get("id") or user_session.get("user_id")
 
@@ -103,6 +101,7 @@ def _inferir_classes_comunitarias(
         )
     except Exception:
         return resultado
+
     servers = {str(row["id"]): row.get("servidor") for row in profiles if row.get("id")}
     referencia = datetime.now(timezone.utc)
     for nome in pendentes:
@@ -122,7 +121,7 @@ def _carregar_historico_classe_comunitaria(
     servidor: str,
     referencia: datetime,
 ) -> List[dict]:
-    """Load only recent, public, validated matches for class inference."""
+    """Carrega apenas partidas públicas, recentes e validadas para inferência de classe."""
     from analytics.class_inference_community import (
         HISTORY_WINDOW_DAYS,
         MIN_CONFIDENCE_SCORE,
@@ -180,6 +179,165 @@ def _carregar_historico_classe_comunitaria(
         return []
 
 
+def _buscar_amostras_pv_chefe(sb: Client, boss_name: Optional[str]) -> List[dict]:
+    """Busca intervalos de PV [pv_piso, pv_teto] já calibrados por baú para o chefe."""
+    if not boss_name:
+        return []
+    try:
+        res = (
+            sb.table("boss_stasis_hp_samples")
+            .select("stasis_level, pv_piso, pv_teto")
+            .eq("boss_name", boss_name)
+            .execute()
+        )
+        return res.data or []
+    except Exception:
+        return []
+
+
+def _registrar_e_cruzar_estase_nuvem(
+    sb: Client,
+    boss_name: Optional[str],
+    dungeon_name: Optional[str],
+    stasis_para_amostra: Optional[int],
+    pv_piso: int,
+    pv_teto: int,
+    match_id: str,
+) -> Optional[int]:
+    """
+    Grava a amostra de PV (quando stasis_para_amostra está entre 2 e 10) e consulta
+    se outro Companion do mesmo grupo (match_id) já validou um Estase para esta luta.
+    """
+    try:
+        res = sb.rpc(
+            "registrar_amostra_estase_e_cruzar",
+            {
+                "p_boss_name": boss_name,
+                "p_dungeon_name": dungeon_name,
+                "p_stasis_level": stasis_para_amostra,
+                "p_pv_piso": int(pv_piso or 0),
+                "p_pv_teto": int(pv_teto or 0),
+                "p_match_id": match_id,
+            },
+        ).execute()
+        dados = res.data if isinstance(res.data, dict) else None
+        if dados and dados.get("stasis_level") is not None:
+            return int(dados["stasis_level"])
+    except Exception:
+        pass
+    return None
+
+
+def _buscar_estase_match_existente(sb: Client, match_id: str) -> Tuple[bool, Optional[int]]:
+    """Verifica se a partida já foi registrada como PvM ranqueada por outro membro do grupo."""
+    try:
+        res = (
+            sb.table("matches")
+            .select("is_ranked_pvm, stasis_level")
+            .eq("match_id", match_id)
+            .limit(1)
+            .execute()
+        )
+        if res.data:
+            row = res.data[0]
+            stasis = int(row["stasis_level"]) if row.get("stasis_level") is not None else None
+            return bool(row.get("is_ranked_pvm")), stasis
+    except Exception:
+        pass
+    return False, None
+
+
+def _resolver_metadados_pvm(
+    sb: Client,
+    combate,
+    modo: str,
+    df: pd.DataFrame,
+    nocautes_dict: dict,
+    hash_luta: str,
+) -> Tuple[bool, str, Optional[int], Optional[str], Optional[int], Optional[int], Optional[str]]:
+    """
+    Valida lutas PvM ranqueadas, calibra faixas de PV quando há Baú do Calabouço e
+    cruza dados entre múltiplos Companions via match_id.
+    """
+    is_ranked_local = bool(getattr(combate, "is_ranked_pvm", False))
+    adjusted_level = getattr(combate, "adjusted_level", None)
+    dungeon_name = getattr(combate, "dungeon_name", None)
+    chest_count = int(getattr(combate, "chest_count", 0) or 0)
+    token_count = int(getattr(combate, "dungeon_token_count", 0) or 0)
+
+    # Avaliação inicial para localizar o chefe e calcular [pv_piso, pv_teto]
+    res_estase: StasisDetectionResult = avaliar_combate_estase(
+        modo=modo,
+        df_eventos=df,
+        nocautes_json=nocautes_dict,
+        dungeon_name=dungeon_name,
+        chest_count=chest_count,
+        dungeon_token_count=token_count,
+    )
+    if not res_estase.accepted:
+        return False, f"Partida PvM ignorada: {res_estase.reason}", None, dungeon_name, None, None, None
+
+    # Sem baú: consulta amostras já calibradas no banco para identificar o Estase exato pelo PV
+    if chest_count <= 0 and res_estase.boss_name:
+        amostras_db = _buscar_amostras_pv_chefe(sb, res_estase.boss_name)
+        if amostras_db:
+            res_estase = avaliar_combate_estase(
+                modo=modo,
+                df_eventos=df,
+                nocautes_json=nocautes_dict,
+                dungeon_name=dungeon_name,
+                chest_count=0,
+                dungeon_token_count=token_count,
+                amostras_db=amostras_db,
+            )
+
+    dungeon_final = res_estase.dungeon_name or dungeon_name
+    adjusted_final = adjusted_level or res_estase.modulated_level
+    stasis_final = res_estase.stasis_level
+
+    # Grava amostra apenas quando há Baú do Calabouço (Estase 2..10 confirmado)
+    # e sempre cruza match_id para aproveitar validações de outros Companions do grupo.
+    stasis_amostra = stasis_final if (chest_count >= 2 and stasis_final and 2 <= stasis_final <= 10) else None
+    estase_cruzado = _registrar_e_cruzar_estase_nuvem(
+        sb=sb,
+        boss_name=res_estase.boss_name,
+        dungeon_name=dungeon_final,
+        stasis_para_amostra=stasis_amostra,
+        pv_piso=res_estase.pv_piso,
+        pv_teto=res_estase.pv_teto,
+        match_id=hash_luta,
+    )
+
+    ranked_existente, estase_existente = _buscar_estase_match_existente(sb, hash_luta)
+    is_ranked_final = is_ranked_local or (estase_cruzado is not None) or ranked_existente
+
+    if not is_ranked_final:
+        return (
+            False,
+            "Partida PvM ignorada: personagem sem modulação confirmada e sem outro Companion validado no grupo.",
+            adjusted_final,
+            dungeon_final,
+            None,
+            res_estase.boss_max_hp,
+            res_estase.content_type,
+        )
+
+    if estase_cruzado is not None and (chest_count <= 0 or estase_cruzado > (stasis_final or 0)):
+        stasis_final = estase_cruzado
+    elif estase_existente is not None and (chest_count <= 0 or estase_existente > (stasis_final or 0)):
+        stasis_final = estase_existente
+
+    return (
+        True,
+        "OK",
+        adjusted_final,
+        dungeon_final,
+        stasis_final,
+        res_estase.boss_max_hp,
+        res_estase.content_type,
+    )
+
+
 def _sincronizar_modelo_canonico(
     sb,
     combate,
@@ -203,7 +361,7 @@ def _sincronizar_modelo_canonico(
     adjusted_level_override: Optional[int] = None,
     is_ranked_pvm_override: Optional[bool] = None,
 ) -> None:
-    """Replica a partida no modelo canonico e propaga falhas ao fluxo de ingestao."""
+    """Replica a partida no modelo canônico e propaga falhas ao fluxo de ingestão."""
     servidor_por_perfil: Dict[str, str] = {}
     perfis_ids = list({pid for pid in mapa_donos.values() if pid})
     if perfis_ids:
@@ -264,7 +422,7 @@ def _sincronizar_modelo_canonico(
         "turn_count": turnos_tot,
         "sent_by": uid,
         "is_public": True,
-        "parser_version": getattr(combate, "parser_version", "1.1"),
+        "parser_version": getattr(combate, "parser_version", "1.3"),
         "schema_version": "1.0",
         "confidence_score": qualidade.confidence,
         "is_ranked_pvm": is_ranked_pvm,
@@ -312,7 +470,7 @@ def salvar_combate_nuvem(
     mvp_jogador: Optional[str],
     svp_jogador: Optional[str],
     time_vencedor: Optional[str],
-    user_session: dict
+    user_session: dict,
 ) -> Tuple[bool, str]:
     """
     Salva o combate no Supabase (requer usuário logado):
@@ -377,7 +535,6 @@ def salvar_combate_nuvem(
         detalhes = "; ".join(qualidade.errors)
         return False, f"Partida rejeitada pela validação de integridade: {detalhes}"
 
-    # Gatekeeper de Estase para PvM (DG >= 200: Estase >= 2 | DG < 200: Estase >= 5)
     is_ranked_pvm = bool(getattr(combate, "is_ranked_pvm", False))
     adjusted_level = getattr(combate, "adjusted_level", None)
     dungeon_name = getattr(combate, "dungeon_name", None)
@@ -386,21 +543,18 @@ def salvar_combate_nuvem(
     content_type: Optional[str] = None
 
     if modo == "PvM":
-        resultado_estase = avaliar_combate_estase(
-            modo=modo,
-            df_eventos=df,
-            nocautes_json=nocautes_dict,
-            dungeon_name=dungeon_name,
-        )
-        if not resultado_estase.accepted:
-            return False, f"Partida PvM ignorada: {resultado_estase.reason}"
-
+        (
+            aceito_pvm,
+            motivo_pvm,
+            adjusted_level,
+            dungeon_name,
+            stasis_level,
+            boss_max_hp,
+            content_type,
+        ) = _resolver_metadados_pvm(sb, combate, modo, df, nocautes_dict, hash_luta)
+        if not aceito_pvm:
+            return False, motivo_pvm
         is_ranked_pvm = True
-        dungeon_name = resultado_estase.dungeon_name or dungeon_name
-        adjusted_level = adjusted_level or resultado_estase.modulated_level
-        stasis_level = resultado_estase.stasis_level
-        boss_max_hp = resultado_estase.boss_max_hp
-        content_type = resultado_estase.content_type
 
     mapa_donos = _mapear_donos_participantes(sb, participantes, user_session)
     config_classes = _inferir_classes_comunitarias(
@@ -417,6 +571,18 @@ def salvar_combate_nuvem(
             existente = sb.table("combates").select("id").eq("hash_luta", hash_luta).execute().data
         if existente:
             combate_id = existente[0]["id"]
+            if is_ranked_pvm:
+                campos_atualizacao = {
+                    "is_ranked_pvm": True,
+                    "adjusted_level": adjusted_level,
+                    "dungeon_name": dungeon_name,
+                    "boss_max_hp": boss_max_hp,
+                    "content_type": content_type,
+                }
+                if stasis_level is not None:
+                    campos_atualizacao["stasis_level"] = stasis_level
+                sb.table("combates").update(campos_atualizacao).eq("id", combate_id).execute()
+
             _sincronizar_modelo_canonico(
                 sb, combate, uid, hash_luta, modo, config_times, config_classes,
                 scores_mvp, detalhes_papel, mvp_jogador, svp_jogador,
@@ -444,7 +610,7 @@ def salvar_combate_nuvem(
         resultado_insert = sb.table("combates").insert({
             "hash_luta": hash_luta,
             "match_id": hash_luta,
-            "parser_version": getattr(combate, "parser_version", "1.1"),
+            "parser_version": getattr(combate, "parser_version", "1.3"),
             "schema_version": "1.0",
             "confidence_score": qualidade.confidence,
             "quality_errors": qualidade.errors,
@@ -462,14 +628,14 @@ def salvar_combate_nuvem(
             "content_type": content_type,
             "eventos_json": df.to_dict(orient="records"),
             "classes_json": config_classes,
-            "nocautes_json": {k: int(v) for k, v in nocautes_dict.items()}
+            "nocautes_json": {k: int(v) for k, v in nocautes_dict.items()},
         }).execute()
         combate_inserido = True
         novo_combate = resultado_insert.data or sb.table("combates").select("id").eq(
             "match_id", hash_luta
         ).eq("enviado_por", uid).execute().data
         if not novo_combate:
-            raise RuntimeError("A partida legada foi inserida, mas nao foi possivel recuperar seu id.")
+            raise RuntimeError("A partida legada foi inserida, mas não foi possível recuperar seu id.")
         combate_id = novo_combate[0]["id"]
         combate_id_criado = combate_id
 
@@ -487,7 +653,7 @@ def salvar_combate_nuvem(
                 "is_svp": p == svp_jogador,
                 "dano": metricas["damage"][p],
                 "cura": metricas["healing"][p],
-                "armadura": metricas["armor"][p]
+                "armadura": metricas["armor"][p],
             })
 
         sb.table("combate_participantes").insert(linhas_part).execute()
@@ -535,41 +701,5 @@ def salvar_combate_nuvem(
 
         mensagem = f"Erro ao salvar no banco: {e}"
         if erros_limpeza:
-            mensagem += " A compensacao da gravacao parcial tambem falhou: " + "; ".join(erros_limpeza)
+            mensagem += " A compensação da gravação parcial também falhou: " + "; ".join(erros_limpeza)
         return False, mensagem
-
-
-def buscar_logs_pendentes_usuario(user_session: dict) -> List[dict]:
-    sb = get_supabase_client()
-    if not sb or not user_session:
-        return []
-    if user_session.get("access_token"):
-        sb.postgrest.auth(user_session["access_token"])
-    uid = user_session.get("id") or user_session.get("user_id")
-    if not uid:
-        return []
-    try:
-        res = (
-            sb.table("logs_pendentes")
-            .select("id, linhas_combate")
-            .eq("user_id", uid)
-            .eq("processado", False)
-            .order("criado_em", desc=False)
-            .limit(20)
-            .execute()
-        )
-        return res.data or []
-    except Exception:
-        return []
-
-
-def marcar_log_pendente_processado(log_id: str, user_session: dict):
-    sb = get_supabase_client()
-    if not sb or not user_session:
-        return
-    if user_session.get("access_token"):
-        sb.postgrest.auth(user_session["access_token"])
-    try:
-        sb.table("logs_pendentes").update({"processado": True}).eq("id", log_id).execute()
-    except Exception:
-        pass

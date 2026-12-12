@@ -19,7 +19,8 @@ PREFIXOS_JOGO = (
     "[Information (jeu)]",
 )
 
-MARCADORES_ESTADO_JOGO = (
+# Estado persistente entre lutas (modulação e grupo)
+MARCADORES_PERSISTENTES_JOGO = (
     "nível ajustado",
     "nível real",
     "adjusted to level",
@@ -28,12 +29,19 @@ MARCADORES_ESTADO_JOGO = (
     "nivel real",
     "niveau modulé",
     "niveau réel",
-    "Baú do Calabouço",
-    "Dungeon Chest",
-    "Cofre de mazmorra",
-    "Coffre de donjon",
     "saiu do grupo",
     "left the group",
+)
+
+# Recompensas pontuais da luta atual (não devem vazar para lutas futuras)
+MARCADORES_RECOMPENSA_JOGO = (
+    "baú do calabouço",
+    "dungeon chest",
+    "cofre de mazmorra",
+    "coffre de donjon",
+    "ficha ",
+    "token",
+    "jeton",
 )
 
 GATILHOS_FIM_COMBATE = (
@@ -50,11 +58,21 @@ GATILHOS_FIM_COMBATE = (
 )
 
 
+def _eh_linha_persistente_jogo(linha: str) -> bool:
+    if not any(pref in linha for pref in PREFIXOS_JOGO):
+        return False
+    low = linha.lower()
+    return any(m in low for m in MARCADORES_PERSISTENTES_JOGO)
+
+
 def _eh_linha_relevante(linha: str) -> bool:
     if any(pref in linha for pref in PREFIXOS_COMBATE):
         return True
     if any(pref in linha for pref in PREFIXOS_JOGO):
-        return any(m.lower() in linha.lower() for m in MARCADORES_ESTADO_JOGO)
+        low = linha.lower()
+        return any(m in low for m in MARCADORES_PERSISTENTES_JOGO) or any(
+            m in low for m in MARCADORES_RECOMPENSA_JOGO
+        )
     return False
 
 
@@ -94,7 +112,7 @@ def _bibliotecas_steam(raizes: List[str]) -> List[str]:
                 conteudo = arquivo.read()
         except OSError:
             continue
-        for caminho in re.findall(r'"path"\s+"([^\"]+)"', conteudo):
+        for caminho in re.findall(r'"path"\s+"([^"]+)"', conteudo):
             bibliotecas.append(caminho.replace("\\\\", "\\"))
     return list(dict.fromkeys(os.path.normpath(caminho) for caminho in bibliotecas))
 
@@ -175,10 +193,10 @@ def extrair_ultimo_combate_do_arquivo(caminho_log: str, max_linhas: int = 15000)
             idx_inicio = i + 1
             break
 
-    # Preserva linhas de estado de modulação ocorridas antes da luta (lobby / início do calabouço)
+    # Preserva apenas estado de modulação/grupo anterior à luta (sem baús/fichas antigos)
     contexto_previo = [
         l for l in linhas_relevantes[:idx_inicio]
-        if any(pref in l for pref in PREFIXOS_JOGO)
+        if _eh_linha_persistente_jogo(l)
     ][-100:]
 
     bloco_luta = linhas_relevantes[idx_inicio:idx_fim + 1]
@@ -213,7 +231,10 @@ class WakfuLogWatcher:
                     pass
 
     def iniciar(self):
-        from windows_startup import wakfu_esta_aberto
+        try:
+            from companion_agent.windows_startup import wakfu_esta_aberto
+        except ImportError:
+            from windows_startup import wakfu_esta_aberto
 
         self._rodando = True
         posicao_atual = 0
@@ -276,9 +297,10 @@ class WakfuLogWatcher:
             linha_limpa = linha.strip()
 
             if any(pref in linha_limpa for pref in PREFIXOS_JOGO):
-                self.historico_estado_jogo.append(linha_limpa)
-                if len(self.historico_estado_jogo) > 200:
-                    self.historico_estado_jogo = self.historico_estado_jogo[-200:]
+                if _eh_linha_persistente_jogo(linha_limpa):
+                    self.historico_estado_jogo.append(linha_limpa)
+                    if len(self.historico_estado_jogo) > 200:
+                        self.historico_estado_jogo = self.historico_estado_jogo[-200:]
                 self.buffer_combate.append(linha_limpa)
                 continue
 

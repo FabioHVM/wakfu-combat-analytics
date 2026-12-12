@@ -1,13 +1,16 @@
-"""Integração nativa com Windows: inicialização automática e detecção do processo Wakfu."""
+"""Integração nativa com Windows: inicialização automática e detecção do cliente Wakfu."""
 
+from contextlib import contextmanager
 import ctypes
 from ctypes import wintypes
 import os
+import subprocess
 import sys
 from typing import Tuple
 
 RUN_KEY_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
 APP_RUN_NAME = "WakfuCombatSync"
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def _comando_inicializacao() -> str:
@@ -17,12 +20,19 @@ def _comando_inicializacao() -> str:
     return f'"{os.path.abspath(sys.executable)}" "{script}" --minimized'
 
 
+@contextmanager
+def _abrir_chave_run(acesso: int):
+    import winreg
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY_PATH, 0, acesso) as chave:
+        yield chave
+
+
 def esta_iniciando_com_windows() -> bool:
     if os.name != "nt":
         return False
     try:
         import winreg
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY_PATH, 0, winreg.KEY_READ) as chave:
+        with _abrir_chave_run(winreg.KEY_READ) as chave:
             valor, _ = winreg.QueryValueEx(chave, APP_RUN_NAME)
             return bool(valor)
     except OSError:
@@ -34,7 +44,7 @@ def definir_iniciar_com_windows(ativar: bool) -> Tuple[bool, str]:
         return False, "Disponível apenas no Windows."
     try:
         import winreg
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY_PATH, 0, winreg.KEY_SET_VALUE) as chave:
+        with _abrir_chave_run(winreg.KEY_SET_VALUE) as chave:
             if ativar:
                 winreg.SetValueEx(chave, APP_RUN_NAME, 0, winreg.REG_SZ, _comando_inicializacao())
             else:
@@ -47,44 +57,7 @@ def definir_iniciar_com_windows(ativar: bool) -> Tuple[bool, str]:
         return False, f"Não foi possível alterar o registro do Windows: {exc}"
 
 
-def wakfu_esta_aberto() -> bool:
-    """Detecta se o cliente do Wakfu está em execução no Windows (Ankama Launcher ou Steam)."""
-    if os.name != "nt":
-        return True
-
-    # 1. Verifica processos via CreateToolhelp32Snapshot (wakfu.exe)
-    TH32CS_SNAPPROCESS = 0x00000002
-
-    class PROCESSENTRY32W(ctypes.Structure):
-        _fields_ = [
-            ("dwSize", wintypes.DWORD),
-            ("cntUsage", wintypes.DWORD),
-            ("th32ProcessID", wintypes.DWORD),
-            ("th32DefaultHeapID", ctypes.POINTER(ctypes.c_ulong)),
-            ("th32ModuleID", wintypes.DWORD),
-            ("cntThreads", wintypes.DWORD),
-            ("th32ParentProcessID", wintypes.DWORD),
-            ("pcPriClassBase", ctypes.c_long),
-            ("dwFlags", wintypes.DWORD),
-            ("szExeFile", wintypes.WCHAR * 260),
-        ]
-
-    snapshot = ctypes.windll.kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
-    if snapshot != -1:
-        try:
-            entry = PROCESSENTRY32W()
-            entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
-            if ctypes.windll.kernel32.Process32FirstW(snapshot, ctypes.byref(entry)):
-                while True:
-                    nome_exe = entry.szExeFile.lower()
-                    if nome_exe == "wakfu.exe":
-                        return True
-                    if not ctypes.windll.kernel32.Process32NextW(snapshot, ctypes.byref(entry)):
-                        break
-        finally:
-            ctypes.windll.kernel32.CloseHandle(snapshot)
-
-    # 2. Fallback: cliente Java com janela titulada "WAKFU"
+def _tem_janela_wakfu() -> bool:
     encontrado = False
     WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 
@@ -97,7 +70,7 @@ def wakfu_esta_aberto() -> bool:
             buf = ctypes.create_unicode_buffer(tamanho + 1)
             ctypes.windll.user32.GetWindowTextW(hwnd, buf, tamanho + 1)
             titulo = buf.value.strip().upper()
-            if titulo == "WAKFU" or titulo.startswith("WAKFU -"):
+            if "WAKFU" in titulo and "WAKFU COMBAT" not in titulo and "WAKFUSYNC" not in titulo:
                 encontrado = True
                 return False
         return True
@@ -106,5 +79,45 @@ def wakfu_esta_aberto() -> bool:
         ctypes.windll.user32.EnumWindows(WNDENUMPROC(_callback), 0)
     except Exception:
         pass
-
     return encontrado
+
+
+def _tem_processo_wakfu() -> bool:
+    try:
+        tasks = subprocess.check_output(
+            ["tasklist", "/FO", "CSV", "/NH"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=2.0,
+            creationflags=_NO_WINDOW,
+        ).lower()
+    except Exception:
+        return False
+
+    if '"wakfu.exe"' in tasks:
+        return True
+    if '"javaw.exe"' not in tasks and '"java.exe"' not in tasks:
+        return False
+
+    try:
+        cmd = subprocess.check_output(
+            [
+                "powershell", "-NoProfile", "-NonInteractive", "-Command",
+                "(Get-CimInstance Win32_Process -Filter \"Name='javaw.exe' OR Name='java.exe'\" "
+                "| Select-Object -ExpandProperty CommandLine) -join \"`n\"",
+            ],
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=2.5,
+            creationflags=_NO_WINDOW,
+        ).lower()
+        return "wakfuclient" in cmd or "com.ankamagames.wakfu" in cmd
+    except Exception:
+        return False
+
+
+def wakfu_esta_aberto() -> bool:
+    """Detecta se o cliente do Wakfu está em execução no Windows (Ankama Launcher, Java ou Steam)."""
+    if os.name != "nt":
+        return True
+    return _tem_janela_wakfu() or _tem_processo_wakfu()
