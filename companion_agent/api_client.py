@@ -11,6 +11,7 @@ from config.constants import SERVIDORES_DISPONIVEIS
 from models.telemetry_contract import PARSER_VERSION, TELEMETRY_SCHEMA_VERSION
 from parser.combat_parser import extrair_combates_do_log
 from services.ankama_profile import buscar_personagens_ankama
+from services.class_detector import classificar_tipo_combate
 from services.telemetry import gerar_match_id
 
 _TIPOS_EVENTO_DIAGNOSTICO = {"sync_match", "offline_queue", "parse_ignored", "parser_ignored"}
@@ -517,13 +518,33 @@ class SupabaseAgentClient:
             return "erro", "Sessão inválida: user_id não encontrado."
 
         combates_extraidos = extrair_combates_do_log(linhas_combate)
-        if combates_extraidos:
-            primeiro = combates_extraidos[0]
-            match_id = primeiro.match_id or gerar_match_id(primeiro.df, primeiro.participantes)
-            parser_version = primeiro.parser_version
-        else:
-            match_id = hashlib.sha256("\n".join(linhas_combate[:25]).encode("utf-8")).hexdigest()
-            parser_version = "1.0"
+        if not combates_extraidos:
+            self.registrar_evento_local(
+                event_type="parse_ignored",
+                outcome="ignorado",
+                detail="Bloco de log sem combate valido (ignorado).",
+            )
+            return "ignorado", "Combate sem eventos validos (ignorado)."
+
+        primeiro = combates_extraidos[0]
+        tipo_combate = classificar_tipo_combate(primeiro.classes, primeiro.mode)
+        is_ranked_pvm = bool(getattr(primeiro, "is_ranked_pvm", False))
+        if tipo_combate == "Ignorado" or (tipo_combate == "PvM" and not is_ranked_pvm):
+            motivo_ig = (
+                "Sala comum de calabouco / mob comum (ignorado localmente)."
+                if tipo_combate == "Ignorado"
+                else "PvM sem modulacao rankeada confirmada (ignorado localmente)."
+            )
+            self.registrar_evento_local(
+                event_type="parse_ignored",
+                outcome="ignorado",
+                match_id=primeiro.match_id,
+                detail=motivo_ig,
+            )
+            return "ignorado", motivo_ig
+
+        match_id = primeiro.match_id or gerar_match_id(primeiro.df, primeiro.participantes)
+        parser_version = primeiro.parser_version
 
         if match_id in self._marcas_sincronizadas().get(str(uid), []):
             self.registrar_evento_local(

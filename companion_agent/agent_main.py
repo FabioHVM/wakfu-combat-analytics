@@ -146,6 +146,7 @@ class WakfuCompanionApp:
         if self.caminho_log:
             salvar_caminho_log(self.caminho_log)
         self.partidas_enviadas = 0
+        self.partidas_ignoradas = 0
         self.partidas_processadas = 0
         self._sync_personagens_em_andamento = False
         self._wakfu_detectado = False
@@ -573,7 +574,7 @@ class WakfuCompanionApp:
         self.lbl_status.pack(anchor="w", pady=(4, 8))
 
         self.lbl_contador = tk.Label(
-            self.container, text=f"Partidas enviadas nesta sessão: {self.partidas_enviadas}",
+            self.container, text=f"Rankeadas enviadas: {self.partidas_enviadas} | Ignoradas (salas comuns): {self.partidas_ignoradas}",
             font=("Segoe UI", 9, "bold"), fg="#C8AA6E", bg="#010A13"
         )
         self.lbl_contador.pack(anchor="w", pady=(0, 8))
@@ -676,6 +677,8 @@ class WakfuCompanionApp:
             status, msg = self.client.enviar_combate_bruto(linhas_combate)
             if status == "ok":
                 self.partidas_enviadas += 1
+            elif status == "ignorado":
+                self.partidas_ignoradas += 1
             self.root.after(0, lambda: self._atualizar_labels_status(msg))
         except Exception as exc:
             self.root.after(0, lambda: self._atualizar_labels_status(f"Erro no envio: {exc}"))
@@ -684,9 +687,9 @@ class WakfuCompanionApp:
         if hasattr(self, "lbl_status"):
             self.lbl_status.config(text=f"Último evento: {msg}")
         if hasattr(self, "lbl_contador"):
-            self.lbl_contador.config(text=f"Enviadas: {self.partidas_enviadas} | Processadas: {self.partidas_processadas}")
+            self.lbl_contador.config(text=f"Rankeadas enviadas: {self.partidas_enviadas} | Ignoradas (salas comuns): {self.partidas_ignoradas}")
         if hasattr(self, "lbl_parser"):
-            self.lbl_parser.config(text=f"Parser: processou {self.partidas_processadas} partida(s) nesta sessão")
+            self.lbl_parser.config(text=f"Parser: {self.partidas_processadas} luta(s) lida(s) ({self.partidas_enviadas} rankeada(s), {self.partidas_ignoradas} ignorada(s))")
         self._atualizar_status_operacional()
 
     def _refresh_status_periodico(self):
