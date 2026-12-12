@@ -703,3 +703,38 @@ def salvar_combate_nuvem(
         if erros_limpeza:
             mensagem += " A compensação da gravação parcial também falhou: " + "; ".join(erros_limpeza)
         return False, mensagem
+
+def buscar_logs_pendentes_usuario(user_session: dict) -> List[dict]:
+    sb = get_supabase_client()
+    if not sb or not user_session:
+        return []
+    if user_session.get("access_token"):
+        sb.postgrest.auth(user_session["access_token"])
+    uid = user_session.get("id") or user_session.get("user_id")
+    if not uid:
+        return []
+    try:
+        res = (
+            sb.table("logs_pendentes")
+            .select("id, linhas_combate")
+            .eq("user_id", uid)
+            .eq("processado", False)
+            .order("criado_em", desc=False)
+            .limit(20)
+            .execute()
+        )
+        return res.data or []
+    except Exception:
+        return []
+
+
+def marcar_log_pendente_processado(log_id: str, user_session: dict):
+    sb = get_supabase_client()
+    if not sb or not user_session:
+        return
+    if user_session.get("access_token"):
+        sb.postgrest.auth(user_session["access_token"])
+    try:
+        sb.table("logs_pendentes").update({"processado": True}).eq("id", log_id).execute()
+    except Exception:
+        pass
