@@ -293,8 +293,15 @@ def filtrar_historico_perfil(
                 for participante in (combate.get("combate_participantes") or [])
                 if participante.get("nome_personagem")
             }
-        modo_salvo = combate.get("modo") or None
+        classes_desconhecidas = bool(classes) and all(
+            str(classe or "Desconhecida").strip().casefold() == "desconhecida"
+            for classe in classes.values()
+        )
+        is_ranked_pvm_flag = bool(combate.get("is_ranked_pvm", False))
+        modo_salvo = combate.get("modo") if (classes_desconhecidas or is_ranked_pvm_flag) else None
         modo_detectado = classificar_tipo_combate(classes, modo_salvo) if classes else combate.get("modo", "")
+        if is_ranked_pvm_flag and modo_detectado == "Ignorado":
+            modo_detectado = "PvM"
         if modo_detectado == "Ignorado":
             continue
 

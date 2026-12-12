@@ -1,5 +1,6 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
+import re
 from typing import Dict, List, Optional, Tuple
 import pandas as pd
 
@@ -31,6 +32,10 @@ _GATILHOS_FIM = (
 _GATILHOS_EXP = (
     "pontos de exp", "experience points", "puntos de exp", "points d'exp",
 )
+_RE_NIVEL_ESTADO_COMBATE = re.compile(
+    r"^(.+?):\s+.+?\((?:N[ií]v\.|Lv\.|Niv\.)\s*(\d+)\)",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -40,12 +45,14 @@ class _ContextoCalaboucoLuta:
     qtd_baus: int = 0
     qtd_fichas: int = 0
     vitoria_exp: bool = False
+    niveis_estados_jogadores: Dict[str, set] = field(default_factory=dict)
 
     def reset(self) -> None:
         self.bau_calabouco = None
         self.qtd_baus = 0
         self.qtd_fichas = 0
         self.vitoria_exp = False
+        self.niveis_estados_jogadores.clear()
 
     @property
     def tem_bau_calabouco(self) -> bool:
@@ -157,7 +164,13 @@ def _avaliar_ranked_pvm(
 
     niveis_mod: List[int] = []
     for jogador in jogadores:
-        st = estado_modulacao.get(jogador.strip().casefold())
+        chave_j = jogador.strip().casefold()
+        st = estado_modulacao.get(chave_j)
+        if st is None and expected_level is not None:
+            niveis_obs = ctx_luta.niveis_estados_jogadores.get(chave_j) or set()
+            if expected_level in niveis_obs and not any(n > expected_level for n in niveis_obs):
+                st = {"modulated": True, "level": expected_level}
+                estado_modulacao[chave_j] = st
         if st is None or not st.get("modulated"):
             return False, expected_level, dungeon_name
         lvl = st.get("level")
@@ -170,6 +183,24 @@ def _avaliar_ranked_pvm(
         return False, expected_level, dungeon_name
 
     return True, expected_level or niveis_mod[0], dungeon_name
+
+
+def _registrar_nivel_estado_combate(
+    conteudo: str,
+    state: CombatParserState,
+    ctx_luta: Optional[_ContextoCalaboucoLuta],
+) -> None:
+    if ctx_luta is None:
+        return
+    m = _RE_NIVEL_ESTADO_COMBATE.match(conteudo)
+    if not m:
+        return
+    nivel = int(m.group(2))
+    if nivel < 20:
+        return
+    alvo = _resolver_dono(state, m.group(1).strip())
+    if alvo and alvo != "Sistema":
+        ctx_luta.niveis_estados_jogadores.setdefault(alvo.strip().casefold(), set()).add(nivel)
 
 
 def _processar_evento_combate(conteudo: str, state: CombatParserState) -> None:
@@ -375,13 +406,15 @@ def extrair_combates_do_log(
     ultima_hora_lida = "00:00:00"
 
     def encerrar_bloco(hora_fim: str) -> None:
+        teve_eventos = bool(state.eventos_atuais)
         combate = _construir_combate(
             len(combates) + 1, hora_fim, state, estado_modulacao, ctx_luta, somente_ranked_pvm
         )
         if combate is not None:
             combates.append(combate)
         state.reset()
-        ctx_luta.reset()
+        if teve_eventos:
+            ctx_luta.reset()
 
     for linha in linhas:
         linha_limpa = linha.strip()
@@ -416,6 +449,7 @@ def extrair_combates_do_log(
             encerrar_bloco(hora)
             continue
 
+        _registrar_nivel_estado_combate(conteudo, state, ctx_luta)
         _processar_evento_combate(conteudo, state)
 
     if state.eventos_atuais:

@@ -1276,11 +1276,17 @@ def renderizar_perfil_pessoal_opgg(user_session: dict):
     limite_visivel_inicial = int(st.session_state.setdefault(chave_paginacao_inicial, 10))
     limite_historico = max(15, limite_visivel_inicial + 5)
 
-    historico_bruto = carregar_historico_usuario(
+    historico_legado = carregar_historico_usuario(
         uid,
         limite=limite_historico,
         nomes_personagens=sorted(identidade["nomes_proprios"]),
     )
+    historico_pub = carregar_historico_publico(
+        str(uid),
+        limite=max(50, limite_historico),
+        somente_ranked_pvm=True,
+    )
+    historico_bruto = historico_legado + _adaptar_historico_publico_para_opgg(historico_pub)
     _renderizar_corpo_perfil_opgg(
         identidade,
         historico_bruto,

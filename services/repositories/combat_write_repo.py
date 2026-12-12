@@ -277,7 +277,8 @@ def _resolver_metadados_pvm(
     if not res_estase.accepted:
         return False, f"Partida PvM ignorada: {res_estase.reason}", None, dungeon_name, None, None, None
 
-    # Sem baú: consulta amostras já calibradas no banco para identificar o Estase exato pelo PV
+    # Sem bau: consulta amostras ja calibradas no banco para identificar o Estase exato pelo PV
+    inferido_por_calibracao = False
     if chest_count <= 0 and res_estase.boss_name:
         amostras_db = _buscar_amostras_pv_chefe(sb, res_estase.boss_name)
         if amostras_db:
@@ -290,6 +291,17 @@ def _resolver_metadados_pvm(
                 dungeon_token_count=token_count,
                 amostras_db=amostras_db,
             )
+            mod_lvl = res_estase.modulated_level or adjusted_level or 0
+            if res_estase.stasis_level and res_estase.stasis_level >= 2 and mod_lvl > 0 and not df.empty:
+                jogadores_humanos = [
+                    p for p in getattr(combate, "participantes", [])
+                    if not eh_chefe_pvm(p) and not eh_monstro_comum(p) and not eh_monstro_ou_invocacao(p)
+                ]
+                danos_jogadores = df[(df["Tipo"] == "Dano") & (df["Atacante"].isin(jogadores_humanos))]["Valor"]
+                maior_golpe = int(danos_jogadores.max()) if not danos_jogadores.empty else 0
+                teto_golpe_modulado = max(650, int(mod_lvl) * 22)
+                if 0 < maior_golpe <= teto_golpe_modulado:
+                    inferido_por_calibracao = True
 
     dungeon_final = res_estase.dungeon_name or dungeon_name
     adjusted_final = adjusted_level or res_estase.modulated_level
@@ -309,7 +321,7 @@ def _resolver_metadados_pvm(
     )
 
     ranked_existente, estase_existente = _buscar_estase_match_existente(sb, hash_luta)
-    is_ranked_final = is_ranked_local or (estase_cruzado is not None) or ranked_existente
+    is_ranked_final = is_ranked_local or inferido_por_calibracao or (estase_cruzado is not None) or ranked_existente
 
     if not is_ranked_final:
         return (
