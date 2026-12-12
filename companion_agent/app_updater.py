@@ -5,7 +5,7 @@ import re
 from typing import Optional, Tuple
 import requests
 
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.2.0"
 DEFAULT_GITHUB_REPO = os.environ.get("WAKFU_SYNC_GITHUB_REPO", "FabioHVM/wakfu-combat-analytics")
 
 
